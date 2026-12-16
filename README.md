@@ -198,6 +198,19 @@ Trình duyệt không đọc được hình học bên trong `.rfa`. Muốn gõ 
 
 Web áp quy tắc ngay khi tải trang, nên family **đã upload không cần upload lại**. Có sẵn ví dụ thật: **Cửa đi 4 cánh – Trượt gập** (`door_bifold`).
 
+### 5.0 Builder trực quan (khuyên dùng, không cần code)
+
+Mở `https://dh2xd-git.github.io/dh2-family-library/builder.html`, hoặc trên thư viện mở family rồi bấm **Tạo builder** / **Sửa builder**.
+
+1. **Family để thử** (thanh trên): chọn family. Bấm **Lấy tham số từ family** để tạo sẵn ô nhập cho mọi tham số số và Yes/No của family. Xoá bớt các tham số không ảnh hưởng hình.
+2. **Tab 2 · Hình khối**: bấm **+ Hộp / + Trụ / + Nón**. Bấm một khối để chọn: khối tô **vàng** trong 3D, kéo các mũi tên để di chuyển (bước kéo chọn ở góc dưới).
+3. Mỗi ô (vị trí, kích thước, xoay) nhận **số mm** hoặc **công thức** theo mã tham số, ví dụ `W/2 - FRAME/2`. Bấm các mã hiện sẵn để chèn vào ô đang gõ. Ô viền đỏ là công thức sai, rê chuột vào để xem lý do.
+4. **Lặp** (ví dụ `N/2`) để nhân bản khối, dùng `i` = 0, 1, 2… trong công thức. **Hiện khi** để bật/tắt khối theo tham số Yes/No hoặc điều kiện như `W > 1000`.
+5. Ô **Thử thông số** ở dưới hình 3D: gõ thử giá trị để kiểm tra hình đổi đúng (không lưu).
+6. **Lưu lên GitHub**: dán token (cùng token của add-in). Thư viện cập nhật sau 1–2 phút, áp cho mọi family khớp mục "Áp dụng cho file .rfa có tên chứa".
+
+Có sẵn ví dụ: builder **Cửa đi xếp trượt gập** (`cua-truot-gap`) cho family cửa Xingfa. Builder trực quan lưu trong mục `"visual"` của `docs/builders.json`. Các mục 5.1–5.4 dưới đây là cách viết builder **bằng code** cho hình phức tạp.
+
 ### 5.1 Xem tên tham số của family
 Mở family trên web: các family chưa có builder hiện bảng *Thông số type (chỉ đọc)* với đúng tên tham số Revit. Hoặc trong Revit mở **Family Types**. Chọn những tham số **ảnh hưởng hình dạng**: kích thước, góc, số lượng, bật/tắt.
 
@@ -229,6 +242,8 @@ door_bifold: {
 | Toạ độ | Giống Revit: **X** dọc, **Y** ngang, **Z** lên trên, đơn vị mm. `R` = đổi độ sang radian (`v.ANGLE * R`) |
 
 ### 5.3 Nối builder với family trong `docs/builders.json`
+
+Ví dụ dưới đây chỉ để minh hoạ cách nối builder viết bằng code vào mục `"rules"`. Family cửa Xingfa hiện dùng builder trực quan `cua-truot-gap`, vì builder trực quan được ưu tiên.
 
 ```json
 { "match": "CuaDi4CanhTruotGap|Truot ?gap",

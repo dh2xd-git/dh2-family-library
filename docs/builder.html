@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Builder trực quan · dh2 Family Library</title>
+<meta name="claude:search" content="Trình tạo builder trực quan cho thư viện family Revit: chọn family, lấy tham số, thêm khối hộp, trụ, nón, kéo thả trong 3D, nhập kích thước bằng số hoặc công thức theo tham số, xem hình cập nhật ngay và lưu lên GitHub. Giao diện thanh trên màu xám đậm, nút xanh dương.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@600;700&family=Red+Hat+Text:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eef1f5,#0f1620);--panel:light-dark(#fff,#17212d);--side:#22303f;--ink:light-dark(#16202b,#e6edf5);--mute:light-dark(#5b6878,#97a6b8);--line:light-dark(#dde3ea,#2a3746);--acc:#2f8fdc;--acc2:light-dark(#e6f1fb,#183450);--view:light-dark(#f5f7fa,#0b1118);--bad:#e0115f;--sel:#f59e0b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Red Hat Display",system-ui,sans-serif;line-height:1.1;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:0 14px;border-radius:999px;border:1.5px solid var(--acc);background:var(--acc);color:#fff;font-weight:600;font-size:14px;text-decoration:none;cursor:pointer;white-space:nowrap}
+.btn.ghost{background:transparent;color:var(--acc)}
+.btn.sm{min-height:34px;padding:0 11px;font-size:13px}
+.btn.danger{background:transparent;border-color:var(--bad);color:var(--bad)}
+.btn:disabled{opacity:.45;cursor:default}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--side);color:#fff;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;padding:12px clamp(14px,2.5vw,24px)}
+.top h1{font-size:22px;color:#4aa8f0}
+.top a.back{color:#9fb3c8;font-size:14px;text-decoration:none}
+.top label{display:flex;flex-direction:column;gap:2px;font-size:12px;color:#9fb3c8}
+.top select{min-height:38px;border-radius:9px;border:1px solid #4a6178;background:#2b3b4d;color:#fff;padding:0 8px;font-size:15px;max-width:260px}
+.top .sp{flex:1}
+.top .btn.ghost{color:#cfe3f5;border-color:#4a6178}
+</style>
+<header class="top">
+  <div><a class="back" href="index.html">← Thư viện</a><h1>Builder trực quan</h1></div>
+  <label>Builder<select id="selB" aria-label="Chọn builder"></select></label>
+  <label>Family để thử<select id="selF" aria-label="Family để thử"></select></label>
+  <label>Type<select id="selT" aria-label="Type"></select></label>
+  <span class="sp"></span>
+  <button class="btn ghost sm" id="undo" type="button" title="Hoàn tác (Ctrl+Z)">↶ Hoàn tác</button>
+  <button class="btn ghost sm" id="redo" type="button" title="Làm lại (Ctrl+Y)">↷</button>
+  <button class="btn ghost sm" id="copyJson" type="button">Copy JSON</button>
+  <button class="btn sm" id="save" type="button">Lưu lên GitHub</button>
+</header>
+
+<style>
+.bapp{display:grid;grid-template-columns:minmax(340px,430px) minmax(0,1fr);height:calc(100vh - 66px);min-height:620px}
+.side{display:flex;flex-direction:column;background:var(--panel);border-right:1px solid var(--line);overflow:hidden}
+.tabs{display:flex;border-bottom:1px solid var(--line)}
+.tabs button{flex:1;border:0;background:none;min-height:46px;font-weight:600;cursor:pointer;color:var(--mute);border-bottom:3px solid transparent}
+.tabs button[aria-selected=true]{color:var(--acc);border-bottom-color:var(--acc)}
+.pane{flex:1;overflow:auto;padding:12px 14px 30px}
+.pane[hidden]{display:none}
+.pane h3{font-size:13px;color:var(--acc);margin:14px 0 6px}
+.f{display:flex;flex-direction:column;gap:2px;font-size:12px;color:var(--mute)}
+.f input,.f select{min-height:36px;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:0 8px;font-size:15px;color:var(--ink);width:100%}
+.f.bad input{border-color:var(--bad);background:light-dark(#fff0f4,#3a1020)}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.help{font-size:12.5px;color:var(--mute);margin:4px 0 0}
+.match{font-size:12.5px;margin-top:4px;color:var(--mute)}
+.match b{color:var(--ink)}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.card{border:1px solid var(--line);border-radius:10px;margin:8px 0;background:var(--panel)}
+.card.on{border-color:var(--sel);box-shadow:inset 0 0 0 1.5px var(--sel)}
+.ch{display:flex;align-items:center;gap:6px;padding:6px 8px;cursor:pointer}
+.ch .dot{width:14px;height:14px;border-radius:4px;flex:none;border:1px solid #0003}
+.ch input{flex:1;border:1px solid transparent;background:none;min-height:32px;border-radius:6px;padding:0 6px;font-weight:600}
+.ch input:focus{border-color:var(--line);background:var(--bg)}
+.ch .k{font-size:12px;color:var(--mute);white-space:nowrap}
+.ib{border:0;background:none;min-width:32px;min-height:32px;border-radius:6px;cursor:pointer;color:var(--mute);font-size:15px}
+.ib:hover{background:var(--acc2);color:var(--ink)}
+.cb{padding:2px 10px 10px;display:grid;gap:8px}
+.cb .lbl{font-size:12px;font-weight:600;color:var(--ink);margin-top:2px}
+.err{font-size:12.5px;color:var(--bad)}
+.chips{display:flex;flex-wrap:wrap;gap:5px;margin:4px 0 2px}
+.chips button{border:1px solid var(--line);background:var(--acc2);border-radius:6px;padding:2px 8px;font:12.5px ui-monospace,Consolas,monospace;cursor:pointer;min-height:28px}
+.pc .cb{grid-template-columns:repeat(3,minmax(0,1fr))}
+.pc .cb .wide{grid-column:span 3}
+.pc .cb .w2{grid-column:span 2}
+</style>
+<main class="bapp">
+  <aside class="side">
+    <div class="tabs" role="tablist">
+      <button type="button" role="tab" id="tabP" aria-selected="true">1 · Tham số</button>
+      <button type="button" role="tab" id="tabS" aria-selected="false">2 · Hình khối</button>
+    </div>
+
+    <section class="pane" id="paneP">
+      <div class="g2">
+        <label class="f">Tên builder<input id="bTitle" autocomplete="off"></label>
+        <label class="f">Mã (id)<input id="bId" autocomplete="off" placeholder="vd: cot-2-cap"></label>
+      </div>
+      <label class="f" style="margin-top:8px">Áp dụng cho file .rfa có tên chứa<input id="bMatch" autocomplete="off" placeholder="vd: dh2-Cot|Cot 2 lever"></label>
+      <div class="match" id="matchInfo"></div>
+      <p class="help">Dùng <b>|</b> để ghi nhiều mẫu, ví dụ <code>Cot 2 lever|Cot 3 lever</code>. Không phân biệt hoa thường.</p>
+
+      <h3>Tham số</h3>
+      <p class="help">Mỗi tham số là một ô nhập trên web. <b>Mã</b> dùng trong công thức (chữ không dấu, số, dấu _). <b>Tham số Revit</b> là tên gốc trong family, để lấy giá trị và Copy sang Revit.</p>
+      <div class="row">
+        <button class="btn sm" id="importP" type="button">Lấy tham số từ family</button>
+        <button class="btn ghost sm" id="addP" type="button">+ Thêm tham số</button>
+      </div>
+      <div id="plist"></div>
+    </section>
+
+    <section class="pane" id="paneS" hidden>
+      <div class="row">
+        <button class="btn sm" type="button" data-add="box">+ Hộp</button>
+        <button class="btn sm" type="button" data-add="cyl">+ Trụ</button>
+        <button class="btn sm" type="button" data-add="cone">+ Nón</button>
+      </div>
+      <p class="help">Bấm một khối để chọn, rồi kéo mũi tên trong 3D để di chuyển. Mỗi ô nhận <b>số</b> (mm) hoặc <b>công thức</b>, ví dụ <code>W/2 - 25</code>. Bấm vào mã bên dưới để chèn vào ô đang gõ.</p>
+      <div class="chips" id="chips"></div>
+      <div id="slist"></div>
+    </section>
+  </aside>
+
+<style>
+.view{position:relative;display:flex;flex-direction:column;background:var(--view);overflow:hidden}
+.stage{position:relative;flex:1 1 auto;min-height:280px}
+#three{position:absolute;inset:0}
+#three canvas{display:block;width:100%!important;height:100%!important;touch-action:none}
+.ov{position:absolute;font-size:13px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:4px 10px}
+#dims{left:12px;top:12px;font-weight:600}
+#axes{right:12px;top:12px;color:var(--mute)}
+#axes b:nth-child(1){color:#e5484d}#axes b:nth-child(2){color:#30a46c}#axes b:nth-child(3){color:#3e63dd}
+#errs{left:12px;bottom:60px;right:12px;color:var(--bad);display:none}
+.vt{position:absolute;left:12px;right:12px;bottom:12px;display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;pointer-events:none}
+.seg{display:flex;background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;pointer-events:auto;align-items:center}
+.seg button{border:0;background:none;min-height:38px;min-width:42px;padding:0 11px;font-size:13.5px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--acc);color:#fff}
+.seg label{font-size:13px;padding:0 4px 0 10px;color:var(--mute)}
+.seg select{border:0;background:none;min-height:38px;font-size:14px}
+.test{flex:0 0 auto;max-height:34%;overflow:auto;border-top:1px solid var(--line);background:var(--panel);padding:8px 14px 12px}
+.test h3{font-size:13px;color:var(--acc);margin:4px 0 6px}
+.tg{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:6px 12px}
+.tg .f input{min-height:34px}
+.tg .chk{display:flex;gap:8px;align-items:center;font-size:14px;min-height:34px;margin-top:14px}
+@media (max-width:900px){.bapp{grid-template-columns:1fr;height:auto}.side{max-height:none;border-right:0}.view{height:80vh}.pane{max-height:60vh}}
+</style>
+  <section class="view">
+    <div class="stage">
+      <div id="three"></div>
+      <div class="ov" id="dims">–</div>
+      <div class="ov" id="axes"><b>X</b> · <b>Y</b> · <b>Z</b> (lên)</div>
+      <div class="ov" id="errs"></div>
+      <div class="vt">
+        <div class="seg" id="views"><button type="button" data-v="iso">3D</button><button type="button" data-v="top">Top</button><button type="button" data-v="front">Front</button><button type="button" data-v="right">Right</button></div>
+        <div class="seg"><label for="snap">Bước kéo</label><select id="snap"><option value="1">1 mm</option><option value="5">5 mm</option><option value="10" selected>10 mm</option><option value="50">50 mm</option><option value="100">100 mm</option></select></div>
+      </div>
+    </div>
+    <div class="test">
+      <h3>Thử thông số (không lưu, chỉ để xem hình đổi)</h3>
+      <div class="tg" id="tvals"></div>
+    </div>
+  </section>
+</main>
+
+<style>
+.modal{position:fixed;inset:0;background:#0008;display:grid;place-items:center;z-index:50;padding:16px}
+.modal[hidden]{display:none}
+.box{background:var(--panel);border-radius:14px;padding:18px 20px;width:min(520px,100%);max-height:90vh;overflow:auto;display:grid;gap:10px}
+.box h2{font-size:20px}
+.box textarea{width:100%;height:220px;font:12.5px/1.4 ui-monospace,Consolas,monospace;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);padding:8px}
+.box .msg{font-size:14px}
+.box .ok{color:#15803d}.box .no{color:var(--bad)}
+.box .right{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+</style>
+<div class="modal" id="mSave" hidden>
+  <div class="box" role="dialog" aria-labelledby="mSaveT">
+    <h2 id="mSaveT">Lưu builder lên GitHub</h2>
+    <p class="help">Ghi builder vào <code>docs/builders.json</code> của repo. Thư viện cập nhật sau 1–2 phút. Token cần quyền <b>Contents: Read and write</b> (dùng token của add-in).</p>
+    <div class="g2">
+      <label class="f">Repo (owner/repo)<input id="gRepo" autocomplete="off"></label>
+      <label class="f">Branch<input id="gBranch" value="main" autocomplete="off"></label>
+    </div>
+    <label class="f">GitHub token<input id="gToken" type="password" autocomplete="off" placeholder="github_pat_… hoặc ghp_…"></label>
+    <label style="display:flex;gap:8px;align-items:center;font-size:14px"><input type="checkbox" id="gRemember"> Nhớ token trên trình duyệt này (chỉ máy cá nhân)</label>
+    <div class="msg" id="gMsg"></div>
+    <div class="right">
+      <button class="btn danger sm" id="gDelete" type="button">Xoá builder này</button>
+      <span style="flex:1"></span>
+      <button class="btn ghost sm" type="button" data-close>Đóng</button>
+      <button class="btn sm" id="gGo" type="button">Lưu</button>
+    </div>
+  </div>
+</div>
+<div class="modal" id="mJson" hidden>
+  <div class="box" role="dialog" aria-labelledby="mJsonT">
+    <h2 id="mJsonT">JSON của builder</h2>
+    <p class="help">Dán vào mảng <code>"visual"</code> trong <code>docs/builders.json</code> nếu không dùng nút Lưu.</p>
+    <textarea id="jText" readonly aria-label="JSON"></textarea>
+    <div class="msg" id="jMsg"></div>
+    <div class="right"><button class="btn ghost sm" type="button" data-close>Đóng</button></div>
+  </div>
+</div>
+
+<div class="modal" id="mMsg" hidden>
+  <div class="box" role="alertdialog" aria-labelledby="mMsgT">
+    <p class="msg no" id="mMsgT"></p>
+    <div class="right"><button class="btn sm" type="button" data-close>OK</button></div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/TransformControls.js"></script>
+<script src="vbuilder.js"></script>
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const R = Math.PI / 180;
+const COLORS = {body:['Xám', '#b7c0ca'], dark:['Xám đậm', '#66717d'], grille:['Trắng', '#f0f2f5'], conn:['Xanh', '#2f8fdc']};
+const TYPE_NAME = {box:'Hộp', cyl:'Trụ', cone:'Nón'};
+
+/* ---------------- dữ liệu ---------------- */
+let CAT = {families:[]}, CFG = {rules:[], visual:[]};
+let def = null, fam = null, typeIdx = 0, vals = {}, sel = -1;
+const undoS = [], redoS = [];
+let lastSnap = '';
+
+const blankDef = () => ({id:'', title:'Builder mới', match:'', params:[], shapes:[]});
+const keysOf = () => def.params.map(p => p.key);
+function snapshot() { const s = JSON.stringify(def); if (s !== lastSnap) { undoS.push(lastSnap); if (undoS.length > 200) undoS.shift(); redoS.length = 0; lastSnap = s; } syncUndo(); }
+function syncUndo() { $('#undo').disabled = !undoS.length || !undoS[undoS.length - 1]; $('#redo').disabled = !redoS.length; }
+function restore(s) { def = JSON.parse(s); lastSnap = s; fillMeta(); renderParams(); renderShapes(); resetVals(); draw(true); syncUndo(); }
+$('#undo').onclick = () => { if (!undoS.length || !undoS[undoS.length - 1]) return; redoS.push(lastSnap); restore(undoS.pop()); };
+$('#redo').onclick = () => { if (!redoS.length) return; undoS.push(lastSnap); restore(redoS.pop()); };
+addEventListener('keydown', e => {
+  if (!(e.ctrlKey || e.metaKey)) return;
+  if (e.key === 'z' && !e.shiftKey) { e.preventDefault(); $('#undo').click(); }
+  if (e.key === 'y' || (e.key === 'z' && e.shiftKey)) { e.preventDefault(); $('#redo').click(); }
+});
+
+function toKey(name, taken) {
+  let k = String(name).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D')
+          .replace(/[^\w]+/g, '_').replace(/^_+|_+$/g, '') || 'P';
+  if (/^\d/.test(k)) k = 'P_' + k;
+  let out = k, n = 2;
+  while (taken.has(out) || !VB.validKey(out)) out = k + '_' + n++;
+  taken.add(out); return out;
+}
+const slug = s => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/gi, 'd').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const reEsc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/* ---------------- tham số ---------------- */
+function fillMeta() {
+  $('#bTitle').value = def.title || ''; $('#bId').value = def.id || ''; $('#bMatch').value = def.match || '';
+  matchInfo();
+}
+function matchInfo() {
+  let re; try { re = def.match ? new RegExp(def.match, 'i') : null; } catch (e) { $('#matchInfo').innerHTML = '<span class="err">Mẫu tên file không hợp lệ</span>'; return; }
+  const hits = re ? CAT.families.filter(f => re.test(f.file)) : [];
+  $('#matchInfo').innerHTML = re ? `Khớp <b>${hits.length}</b> family${hits.length ? ': ' + hits.slice(0, 4).map(f => esc(f.name)).join(', ') + (hits.length > 4 ? '…' : '') : ''}` : 'Chưa áp dụng cho family nào';
+}
+for (const [id, k] of [['#bTitle', 'title'], ['#bId', 'id'], ['#bMatch', 'match']]) {
+  $(id).addEventListener('input', e => { def[k] = k === 'id' ? slug(e.target.value) : e.target.value; if (k === 'match') matchInfo(); });
+  $(id).addEventListener('change', () => { if (k === 'id') $('#bId').value = def.id; snapshot(); });
+}
+
+function revitNames() {
+  const t = fam?.types?.[typeIdx]; const v = (t && (t.raw || t.v)) || {};
+  return Object.keys(v);
+}
+function renderParams() {
+  const names = revitNames();
+  $('#plist').innerHTML = def.params.map((p, i) => `
+    <div class="card pc" data-pi="${i}">
+      <div class="ch"><input value="${esc(p.label || p.key)}" data-pf="label" aria-label="Nhãn hiển thị"><span class="k">${p.type === 'bool' ? 'Yes/No' : 'Số'}</span>
+        <button class="ib" type="button" data-pdel title="Xoá tham số">✕</button></div>
+      <div class="cb">
+        <label class="f ${VB.validKey(p.key) ? '' : 'bad'}">Mã<input value="${esc(p.key)}" data-pf="key"></label>
+        <label class="f w2">Tham số Revit<select data-pf="revit"><option value="">(không nối)</option>${[...new Set([...(p.revit ? [p.revit] : []), ...names])].map(n => `<option ${n === p.revit ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>
+        ${p.type === 'bool'
+          ? `<label class="f">Mặc định<select data-pf="def"><option value="true" ${p.def ? 'selected' : ''}>Có</option><option value="false" ${p.def ? '' : 'selected'}>Không</option></select></label>`
+          : `<label class="f">Mặc định<input type="number" value="${esc(p.def)}" data-pf="def" step="any"></label>
+             <label class="f">Min<input type="number" value="${esc(p.min ?? '')}" data-pf="min" step="any"></label>
+             <label class="f">Max<input type="number" value="${esc(p.max ?? '')}" data-pf="max" step="any"></label>
+             <label class="f">Bước<input type="number" value="${esc(p.step ?? 1)}" data-pf="step" step="any"></label>
+             <label class="f">Đơn vị<select data-pf="unit">${[['mm', 'mm'], ['°', 'độ (°)'], ['', 'số lượng']].map(([u, l]) => `<option value="${u}" ${(p.unit ?? 'mm') === u ? 'selected' : ''}>${l}</option>`).join('')}</select></label>`}
+        <label class="f ${p.type === 'bool' ? 'w2' : ''}">Nhóm<input value="${esc(p.group || '')}" data-pf="group" placeholder="vd: Thân"></label>
+      </div>
+    </div>`).join('') || '<p class="help">Chưa có tham số. Chọn family ở trên rồi bấm <b>Lấy tham số từ family</b>.</p>';
+  renderChips(); renderTest();
+}
+$('#plist').addEventListener('input', e => {
+  const c = e.target.closest('[data-pi]'), f = e.target.dataset.pf; if (!c || !f) return;
+  const p = def.params[+c.dataset.pi], v = e.target.value;
+  if (f === 'key') { p.key = v.trim(); e.target.closest('.f').classList.toggle('bad', !VB.validKey(p.key)); }
+  else if (f === 'def') p.def = p.type === 'bool' ? v === 'true' : +v;
+  else if (['min', 'max', 'step'].includes(f)) p[f] = v === '' ? undefined : +v;
+  else p[f] = v;
+  if (f === 'def' || f === 'revit') { resetVals(); }
+  draw(false);
+});
+$('#plist').addEventListener('change', e => {
+  const f = e.target.dataset.pf;
+  if (f === 'key' || f === 'revit') { resetVals(); renderParams(); renderShapes(); }
+  snapshot();
+});
+$('#plist').addEventListener('click', e => {
+  const b = e.target.closest('[data-pdel]'); if (!b) return;
+  def.params.splice(+b.closest('[data-pi]').dataset.pi, 1); snapshot(); renderParams(); renderShapes(); resetVals(); draw(false);
+});
+$('#addP').onclick = () => {
+  const taken = new Set(keysOf());
+  def.params.push({key:toKey('P' + (def.params.length + 1), taken), label:'Tham số ' + (def.params.length + 1), def:500, min:0, max:5000, step:1, unit:'mm', group:''});
+  snapshot(); renderParams(); resetVals(); tab('P');
+};
+$('#importP').onclick = () => {
+  const t = fam?.types?.[typeIdx];
+  if (!t) return alertBox('Chọn "Family để thử" ở thanh trên trước.');
+  const raw = t.raw || t.v || {}, have = new Set(def.params.map(p => p.revit)), taken = new Set(keysOf());
+  let added = 0;
+  for (const [name, val] of Object.entries(raw)) {
+    if (have.has(name)) continue;
+    if (typeof val === 'number') {
+      const angle = /goc|góc|angle|quay|rot/i.test(name), count = Number.isInteger(val) && val < 50 && /^(so|số|n|count|num|sl)\b/i.test(name);
+      def.params.push({key:toKey(name, taken), label:name, revit:name, def:val, min:angle ? -360 : 0, max:angle ? 360 : Math.max(1000, Math.ceil(val * 5)), step:angle || count ? 1 : 0.5, unit:angle ? '°' : count ? '' : 'mm', group:''});
+      added++;
+    } else if (typeof val === 'boolean') {
+      def.params.push({key:toKey(name, taken), label:name, revit:name, type:'bool', def:val, group:''}); added++;
+    }
+  }
+  if (!def.match && fam) def.match = reEsc(fam.file.replace(/\.rfa$/i, ''));
+  if (!def.id && fam) def.id = slug(fam.name).slice(0, 40);
+  if ((def.title === 'Builder mới' || !def.title) && fam) def.title = fam.name;
+  snapshot(); fillMeta(); renderParams(); renderShapes(); resetVals(); draw(true);
+  flash(`Đã thêm ${added} tham số. Xoá bớt những tham số không ảnh hưởng hình dạng.`);
+};
+
+/* ---------------- hình khối ---------------- */
+const FIELDS = {
+  box: [['Vị trí tâm', [['x', 'X'], ['y', 'Y'], ['z', 'Z']]], ['Kích thước', [['dx', 'Dài X'], ['dy', 'Rộng Y'], ['dz', 'Cao Z']]], ['Xoay (độ)', [['rx', 'Quanh X'], ['ry', 'Quanh Y'], ['rz', 'Quanh Z']]]],
+  cyl: [['Vị trí tâm', [['x', 'X'], ['y', 'Y'], ['z', 'Z']]], ['Kích thước', [['r', 'Bán kính'], ['len', 'Dài'], ['axis', 'Trục']]]],
+  cone: [['Vị trí tâm', [['x', 'X'], ['y', 'Y'], ['z', 'Z']]], ['Kích thước', [['r', 'Bán kính đáy'], ['r2', 'Bán kính đỉnh'], ['len', 'Dài']]], ['Hướng', [['axis', 'Trục']]]]
+};
+let errMap = new Map();
+function renderShapes() {
+  $('#slist').innerHTML = def.shapes.map((s, i) => {
+    const on = i === sel, col = COLORS[s.color || (s.type === 'box' ? 'body' : 'conn')];
+    const fld = (k, l) => k === 'axis'
+      ? `<label class="f">${l}<select data-sf="axis">${['x', 'y', 'z'].map(a => `<option ${(s.axis || 'z') === a ? 'selected' : ''}>${a}</option>`).join('')}</select></label>`
+      : `<label class="f ${errMap.has(i + ':' + k) ? 'bad' : ''}" title="${esc(errMap.get(i + ':' + k) || '')}">${l}<input value="${esc(s[k] ?? '')}" data-sf="${k}" placeholder="${k === 'repeat' ? '1' : k === 'if' ? 'luôn hiện' : '0'}" spellcheck="false" autocomplete="off"></label>`;
+    const errs = [...errMap].filter(([k]) => k.startsWith(i + ':')).map(([k, m]) => `${k.split(':')[1]}: ${m}`);
+    return `<div class="card ${on ? 'on' : ''}" data-si="${i}">
+      <div class="ch" data-pick><span class="dot" style="background:${col[1]}"></span><input value="${esc(s.name || TYPE_NAME[s.type])}" data-sf="name" aria-label="Tên khối"><span class="k">${TYPE_NAME[s.type]}${s.repeat ? ' ×' + esc(s.repeat) : ''}</span>
+        <button class="ib" type="button" data-act="hide" title="${s.hidden ? 'Hiện' : 'Ẩn'}">${s.hidden ? '◌' : '●'}</button>
+        <button class="ib" type="button" data-act="up" title="Lên">↑</button><button class="ib" type="button" data-act="down" title="Xuống">↓</button>
+        <button class="ib" type="button" data-act="dup" title="Nhân bản">⧉</button><button class="ib" type="button" data-act="del" title="Xoá">✕</button></div>
+      ${on ? `<div class="cb">
+        ${FIELDS[s.type].map(([g, fs]) => `<div><div class="lbl">${g}</div><div class="g3">${fs.map(([k, l]) => fld(k, l)).join('')}</div></div>`).join('')}
+        <div><div class="lbl">Khác</div><div class="g3">
+          <label class="f">Màu<select data-sf="color">${Object.entries(COLORS).map(([k, [l]]) => `<option value="${k}" ${(s.color || (s.type === 'box' ? 'body' : 'conn')) === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+          ${fld('repeat', 'Lặp (số lần)')}${fld('if', 'Hiện khi')}
+        </div><p class="help">Lặp: dùng <code>i</code> (0, 1, 2…) trong công thức để dịch từng bản, ví dụ X = <code>i * 300</code>. Hiện khi: tên tham số Yes/No, hoặc điều kiện như <code>W &gt; 1000</code>.</p></div>
+        ${errs.length ? `<div class="err">${errs.map(esc).join('<br>')}</div>` : ''}
+      </div>` : ''}
+    </div>`;
+  }).join('') || '<p class="help">Chưa có khối nào. Bấm <b>+ Hộp</b> để bắt đầu.</p>';
+}
+function renderChips() {
+  $('#chips').innerHTML = [...keysOf(), 'i', 'rad(', 'sin(', 'cos(', 'min(', 'max('].map(k => `<button type="button" data-ins="${esc(k)}">${esc(k)}</button>`).join('');
+}
+let lastField = null;
+$('#slist').addEventListener('focusin', e => { if (e.target.matches('input[data-sf]') && e.target.dataset.sf !== 'name') lastField = e.target; });
+$('#chips').addEventListener('mousedown', e => e.preventDefault());
+$('#chips').addEventListener('click', e => {
+  const b = e.target.closest('[data-ins]'); if (!b || !lastField || !document.body.contains(lastField)) return flash('Bấm vào một ô của khối trước, rồi bấm mã để chèn.');
+  const t = lastField, a = t.selectionStart ?? t.value.length, z = t.selectionEnd ?? a, ins = b.dataset.ins;
+  t.value = t.value.slice(0, a) + ins + t.value.slice(z); t.focus(); t.setSelectionRange(a + ins.length, a + ins.length);
+  t.dispatchEvent(new Event('input', {bubbles:true})); t.dispatchEvent(new Event('change', {bubbles:true}));
+});
+$('#slist').addEventListener('input', e => {
+  const c = e.target.closest('[data-si]'), f = e.target.dataset.sf; if (!c || !f) return;
+  def.shapes[+c.dataset.si][f] = e.target.value; draw(false);
+});
+$('#slist').addEventListener('change', e => {
+  const f = e.target.dataset.sf; if (!f) return;
+  snapshot(); if (['color', 'repeat', 'name'].includes(f)) { const a = document.activeElement?.dataset?.sf; renderShapes(); refocus(a); }
+});
+function refocus(sf) { if (!sf) return; const el = $(`#slist .card.on [data-sf="${sf}"]`); if (el) el.focus(); }
+$('#slist').addEventListener('click', e => {
+  const c = e.target.closest('[data-si]'); if (!c) return;
+  const i = +c.dataset.si, act = e.target.closest('[data-act]')?.dataset.act;
+  if (act) {
+    const sh = def.shapes;
+    if (act === 'del') { sh.splice(i, 1); if (sel >= sh.length) sel = sh.length - 1; }
+    if (act === 'dup') { sh.splice(i + 1, 0, JSON.parse(JSON.stringify(sh[i]))); sh[i + 1].name = (sh[i].name || TYPE_NAME[sh[i].type]) + ' (2)'; sel = i + 1; }
+    if (act === 'up' && i > 0) { [sh[i - 1], sh[i]] = [sh[i], sh[i - 1]]; sel = i - 1; }
+    if (act === 'down' && i < sh.length - 1) { [sh[i + 1], sh[i]] = [sh[i], sh[i + 1]]; sel = i + 1; }
+    if (act === 'hide') sh[i].hidden = !sh[i].hidden;
+    snapshot(); renderShapes(); draw(false); return;
+  }
+  if (e.target.closest('[data-pick]') && sel !== i) { select(i); }
+});
+document.querySelectorAll('[data-add]').forEach(b => b.onclick = () => {
+  const t = b.dataset.add, k = keysOf();
+  const base = t === 'box' ? {type:'box', x:'0', y:'0', z:'250', dx:'500', dy:'500', dz:'500', color:'body'}
+             : t === 'cyl' ? {type:'cyl', x:'0', y:'0', z:'250', r:'100', len:'500', axis:'z', color:'conn'}
+             : {type:'cone', x:'0', y:'0', z:'250', r:'200', r2:'50', len:'300', axis:'z', color:'grille'};
+  base.name = TYPE_NAME[t] + ' ' + (def.shapes.filter(s => s.type === t).length + 1);
+  def.shapes.push(base); sel = def.shapes.length - 1; snapshot(); renderShapes(); draw(false);
+  if (!k.length) flash('Mẹo: thêm tham số ở tab 1 để kích thước khối đổi theo family.');
+});
+function select(i) { sel = i; renderShapes(); applySel(); attachGizmo(); }
+
+/* ---------------- thử thông số ---------------- */
+function resetVals() {
+  vals = {};
+  const t = fam?.types?.[typeIdx], raw = (t && (t.raw || t.v)) || {};
+  for (const p of def.params) vals[p.key] = p.revit && p.revit in raw ? raw[p.revit] : p.def;
+  renderTest();
+}
+function renderTest() {
+  $('#tvals').innerHTML = def.params.map(p => p.type === 'bool'
+    ? `<label class="chk"><input type="checkbox" data-tk="${esc(p.key)}" ${vals[p.key] ? 'checked' : ''}>${esc(p.label || p.key)}</label>`
+    : `<label class="f">${esc(p.label || p.key)}${p.unit === '' ? '' : ` (${esc(p.unit ?? 'mm')})`}<input type="number" step="any" data-tk="${esc(p.key)}" value="${esc(vals[p.key])}"></label>`).join('')
+    || '<p class="help">Thêm tham số ở tab 1 để thử.</p>';
+}
+$('#tvals').addEventListener('input', e => {
+  const k = e.target.dataset.tk; if (!k) return;
+  vals[k] = e.target.type === 'checkbox' ? e.target.checked : +e.target.value; draw(false);
+});
+
+/* ---------------- 3D ---------------- */
+const MAT = {
+  body:   new THREE.MeshStandardMaterial({color:0xb7c0ca, metalness:.3, roughness:.55, side:THREE.DoubleSide}),
+  dark:   new THREE.MeshStandardMaterial({color:0x66717d, metalness:.3, roughness:.6, side:THREE.DoubleSide}),
+  grille: new THREE.MeshStandardMaterial({color:0xf0f2f5, metalness:.1, roughness:.7, side:THREE.DoubleSide}),
+  conn:   new THREE.MeshStandardMaterial({color:0x2f8fdc, metalness:.2, roughness:.5, side:THREE.DoubleSide}),
+  sel:    new THREE.MeshStandardMaterial({color:0xf59e0b, metalness:.1, roughness:.5, side:THREE.DoubleSide, emissive:0x3a2200}),
+  edge:   new THREE.LineBasicMaterial({color:0x2b3540})
+};
+function kit(g) {
+  const add = (geo, m, x, y, z, rot) => {
+    const me = new THREE.Mesh(geo, MAT[m] || MAT.body);
+    me.position.set(x, y, z); if (rot) me.rotation.set(rot[0], rot[1], rot[2]);
+    me.userData.mat = me.material;
+    me.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo, 25), MAT.edge));
+    g.add(me); return me;
+  };
+  return {
+    box: (x, y, z, sx, sy, sz, m = 'body', rot) => add(new THREE.BoxGeometry(Math.max(Math.abs(sx), .5), Math.max(Math.abs(sy), .5), Math.max(Math.abs(sz), .5)), m, x, y, z, rot),
+    cyl: (x, y, z, r, len, ax = 'z', m = 'conn', rTop) => add(new THREE.CylinderGeometry(Math.max(Math.abs(rTop ?? r), .5), Math.max(Math.abs(r), .5), Math.max(Math.abs(len), .5), 40), m, x, y, z,
+           ax === 'z' ? [Math.PI / 2, 0, 0] : ax === 'x' ? [0, 0, -Math.PI / 2] : null)
+  };
+}
+const host = $('#three');
+const renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+host.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+scene.add(new THREE.HemisphereLight(0xffffff, 0x8090a0, .95));
+const sun = new THREE.DirectionalLight(0xffffff, .75); sun.position.set(.6, 1, .8); scene.add(sun);
+const root = new THREE.Group(); root.rotation.x = -Math.PI / 2; scene.add(root);
+const camera = new THREE.PerspectiveCamera(35, 1, 1, 1e6);
+const orbit = new THREE.OrbitControls(camera, renderer.domElement); orbit.enableDamping = true;
+const gizmo = new THREE.TransformControls(camera, renderer.domElement);
+gizmo.setSize(.9); gizmo.setTranslationSnap(10); scene.add(gizmo);
+let model = null, grid = null, axes = null, dragging = false, dragStart = null;
+gizmo.addEventListener('dragging-changed', e => {
+  orbit.enabled = !e.value; dragging = e.value;
+  if (e.value) dragStart = gizmo.object ? gizmo.object.position.clone() : null;
+  else commitDrag();
+});
+$('#snap').onchange = e => gizmo.setTranslationSnap(+e.target.value);
+
+function bgSync() { const c = new THREE.Color(); try { c.setStyle(getComputedStyle($('.view')).backgroundColor); } catch (e) { c.set(0xf5f7fa); } renderer.setClearColor(c); }
+bgSync(); matchMedia('(prefers-color-scheme: dark)').addEventListener('change', bgSync);
+new MutationObserver(bgSync).observe(document.documentElement, {attributes:true, attributeFilter:['data-theme']});
+function resize() { const w = host.clientWidth, h = host.clientHeight; if (!w || !h) return; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+const ro = new ResizeObserver(resize); ro.observe(host);
+renderer.setAnimationLoop(() => { orbit.update(); renderer.render(scene, camera); });
+
+let pending = false, wantFit = false;
+function draw(fit) { wantFit = wantFit || fit; if (pending || dragging) return; pending = true; requestAnimationFrame(() => { pending = false; build(); }); }
+function build() {
+  if (model) { root.remove(model); model.traverse(o => o.geometry && o.geometry.dispose()); }
+  model = new THREE.Group();
+  const errs = VB.draw(def, vals, kit(model), (mesh, si, i) => { mesh.userData.si = si; mesh.userData.i = i; });
+  root.add(model);
+  const prev = errMap; errMap = new Map(errs.map(e => [e.si + ':' + e.field, e.msg]));
+  if (JSON.stringify([...prev]) !== JSON.stringify([...errMap])) markErrors();
+  $('#errs').style.display = errs.length ? 'block' : 'none';
+  $('#errs').textContent = errs.length ? `${errs.length} ô công thức bị lỗi (viền đỏ trong tab Hình khối). Lỗi đầu: khối ${errs[0].si + 1}, ô ${errs[0].field}: ${errs[0].msg}` : '';
+  const b = new THREE.Box3().setFromObject(model);
+  $('#dims').textContent = b.isEmpty() ? 'Chưa có khối' : (() => { const s = b.getSize(new THREE.Vector3()); return `Bao: ${Math.round(s.x)} × ${Math.round(s.z)} × ${Math.round(s.y)} mm`; })();
+  applySel(); attachGizmo();
+  if (wantFit) { wantFit = false; fit('iso'); }
+}
+function markErrors() {
+  document.querySelectorAll('#slist [data-si]').forEach(c => {
+    const i = +c.dataset.si;
+    c.querySelectorAll('input[data-sf]').forEach(inp => {
+      const k = i + ':' + inp.dataset.sf, f = inp.closest('.f');
+      if (f) { f.classList.toggle('bad', errMap.has(k)); f.title = errMap.get(k) || ''; }
+    });
+  });
+}
+function applySel() {
+  if (!model) return;
+  model.traverse(o => { if (o.isMesh) o.material = o.userData.si === sel ? MAT.sel : o.userData.mat; });
+}
+function attachGizmo() {
+  let target = null;
+  if (model && sel >= 0) model.traverse(o => { if (!target && o.isMesh && o.userData.si === sel && o.userData.i === 0) target = o; });
+  if (target) gizmo.attach(target); else gizmo.detach();
+}
+function commitDrag() {
+  const o = gizmo.object; if (!o || !dragStart || sel < 0) return;
+  const s = def.shapes[sel], d = o.position.clone().sub(dragStart);
+  let moved = false;
+  for (const [ax, f] of [['x', 'x'], ['y', 'y'], ['z', 'z']]) {
+    const dv = Math.round(d[ax] * 10) / 10;
+    if (Math.abs(dv) < .05) continue;
+    const old = String(s[f] ?? '0').trim() || '0';
+    s[f] = /^-?\d+(\.\d+)?$/.test(old) ? String(Math.round((+old + dv) * 10) / 10) : `${old} ${dv < 0 ? '-' : '+'} ${Math.abs(dv)}`;
+    moved = true;
+  }
+  dragStart = null;
+  if (moved) { snapshot(); renderShapes(); }
+  draw(false);
+}
+const DIRS = {iso:[1, .75, 1.25], top:[0, 1, .0001], front:[0, .0001, 1], right:[1, .0001, 0]};
+function fit(view) {
+  const box = new THREE.Box3().setFromObject(root);
+  if (box.isEmpty()) box.set(new THREE.Vector3(-500, 0, -500), new THREE.Vector3(500, 1000, 500));
+  const sp = box.getBoundingSphere(new THREE.Sphere()), d = new THREE.Vector3(...DIRS[view]).normalize();
+  const dist = Math.max(sp.radius, 300) / Math.sin(camera.fov * R / 2) * 1.15;
+  camera.position.copy(sp.center).addScaledVector(d, dist); camera.near = dist / 100; camera.far = dist * 100; camera.updateProjectionMatrix();
+  orbit.target.copy(sp.center); orbit.update();
+  const size = Math.ceil(Math.max(sp.radius, 300) * 4 / 100) * 100;
+  if (grid) { scene.remove(grid); grid.geometry.dispose(); }
+  grid = new THREE.GridHelper(size, 20, 0x9aa8b6, 0xd3dae2); grid.material.transparent = true; grid.material.opacity = .45; scene.add(grid);
+  if (axes) root.remove(axes);
+  axes = new THREE.AxesHelper(size / 5); root.add(axes);
+}
+$('#views').addEventListener('click', e => { const v = e.target.dataset.v; if (v) fit(v); });
+/* click chọn khối trong 3D */
+const ray = new THREE.Raycaster(), ptr = new THREE.Vector2(); let downAt = null;
+renderer.domElement.addEventListener('pointerdown', e => { downAt = [e.clientX, e.clientY]; });
+renderer.domElement.addEventListener('pointerup', e => {
+  if (!downAt || dragging || Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 5 || !model) return;
+  const r = renderer.domElement.getBoundingClientRect();
+  ptr.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
+  ray.setFromCamera(ptr, camera);
+  const hit = ray.intersectObjects(model.children, false)[0];
+  if (hit && hit.object.userData.si !== undefined) { select(hit.object.userData.si); tab('S'); const c = $(`#slist [data-si="${sel}"]`); if (c) c.scrollIntoView({block:'nearest'}); }
+});
+
+/* ---------------- tab, chọn builder / family ---------------- */
+function tab(t) {
+  $('#tabP').setAttribute('aria-selected', t === 'P'); $('#tabS').setAttribute('aria-selected', t === 'S');
+  $('#paneP').hidden = t !== 'P'; $('#paneS').hidden = t !== 'S';
+}
+$('#tabP').onclick = () => tab('P'); $('#tabS').onclick = () => tab('S');
+
+function fillBuilderSelect() {
+  $('#selB').innerHTML = (CFG.visual || []).map(d => `<option value="${esc(d.id)}" ${def && d.id === def.id ? 'selected' : ''}>${esc(d.title || d.id)}</option>`).join('')
+    + `<option value="" ${def && !(CFG.visual || []).some(d => d.id === def.id) ? 'selected' : ''}>+ Builder mới</option>`;
+}
+function fillFamilySelect() {
+  $('#selF').innerHTML = '<option value="">(không chọn)</option>' + CAT.families.map(f => `<option value="${esc(f.id)}" ${fam && f.id === fam.id ? 'selected' : ''}>${esc(f.name)}</option>`).join('');
+  $('#selT').innerHTML = (fam?.types || []).map((t, i) => `<option value="${i}">${esc(t.name)}</option>`).join('');
+}
+function loadDef(d) {
+  def = d ? JSON.parse(JSON.stringify(d)) : blankDef();
+  def.params = def.params || []; def.shapes = def.shapes || [];
+  lastSnap = JSON.stringify(def); undoS.length = 0; redoS.length = 0; sel = def.shapes.length ? 0 : -1;
+  if (!fam && def.match) { try { const re = new RegExp(def.match, 'i'); fam = CAT.families.find(f => re.test(f.file)) || null; typeIdx = 0; } catch (e) {} }
+  fillBuilderSelect(); fillFamilySelect(); fillMeta(); renderParams(); renderShapes(); resetVals(); draw(true); syncUndo();
+}
+$('#selB').onchange = e => { const d = (CFG.visual || []).find(x => x.id === e.target.value); loadDef(d || null); if (!d) tab('P'); };
+$('#selF').onchange = e => { fam = CAT.families.find(f => f.id === e.target.value) || null; typeIdx = 0; fillFamilySelect(); renderParams(); resetVals(); draw(true); };
+$('#selT').onchange = e => { typeIdx = +e.target.value; resetVals(); draw(false); };
+
+/* ---------------- lưu / copy ---------------- */
+function cleanDef() {
+  const d = JSON.parse(JSON.stringify(def));
+  d.shapes = d.shapes.map(s => Object.fromEntries(Object.entries(s).filter(([k, v]) => v !== '' && v !== undefined && v !== false)));
+  d.params = d.params.map(p => Object.fromEntries(Object.entries(p).filter(([k, v]) => v !== '' && v !== undefined)));
+  return d;
+}
+function validate() {
+  if (!/^[a-z0-9-]{2,60}$/.test(def.id || '')) return 'Đặt "Mã (id)" cho builder: chữ thường không dấu, số, dấu -.';
+  const ks = keysOf(), bad = ks.find(k => !VB.validKey(k));
+  if (bad !== undefined) return `Mã tham số "${bad}" không hợp lệ (chỉ chữ không dấu, số, _; không bắt đầu bằng số; không trùng tên hàm).`;
+  if (new Set(ks).size !== ks.length) return 'Có 2 tham số trùng mã.';
+  try { if (def.match) new RegExp(def.match, 'i'); } catch (e) { return 'Mẫu tên file không hợp lệ.'; }
+  if (!def.shapes.length) return 'Builder chưa có khối nào.';
+  return '';
+}
+function openModal(id) { $(id).hidden = false; }
+document.querySelectorAll('.modal').forEach(m => m.addEventListener('click', e => { if (e.target === m || e.target.closest('[data-close]')) m.hidden = true; }));
+addEventListener('keydown', e => { if (e.key === 'Escape') document.querySelectorAll('.modal').forEach(m => m.hidden = true); });
+$('#copyJson').onclick = async () => {
+  const txt = JSON.stringify(cleanDef(), null, 2);
+  $('#jText').value = txt; openModal('#mJson');
+  try { await navigator.clipboard.writeText(txt); $('#jMsg').innerHTML = '<span class="ok">Đã copy vào clipboard.</span>'; }
+  catch (e) { $('#jMsg').textContent = 'Chọn và copy nội dung ở trên.'; }
+};
+function guessRepo() {
+  try { const r = localStorage.getItem('dh2.repo'); if (r) return r; } catch (e) {}
+  const h = location.hostname;
+  if (h.endsWith('.github.io')) { const o = h.split('.')[0], seg = location.pathname.split('/').filter(Boolean)[0]; return o + '/' + (seg && !seg.includes('.') ? seg : o + '.github.io'); }
+  return '';
+}
+$('#save').onclick = () => {
+  const v = validate(); if (v) return alertBox(v);
+  $('#gRepo').value = guessRepo();
+  try { const t = localStorage.getItem('dh2.token'); if (t) { $('#gToken').value = t; $('#gRemember').checked = true; } } catch (e) {}
+  $('#gMsg').textContent = ''; $('#gDelete').hidden = !(CFG.visual || []).some(d => d.id === def.id);
+  openModal('#mSave');
+};
+const b64e = s => btoa(unescape(encodeURIComponent(s)));
+const b64d = s => decodeURIComponent(escape(atob(s.replace(/\s/g, ''))));
+async function gh(method, url, token, body) {
+  const r = await fetch(url, {method, headers:{Authorization:'Bearer ' + token, Accept:'application/vnd.github+json', ...(body ? {'Content-Type':'application/json'} : {})}, body:body ? JSON.stringify(body) : undefined, cache:'no-store'});
+  const j = await r.json().catch(() => ({}));
+  return {ok:r.ok, status:r.status, j};
+}
+async function writeConfig(mutate, message) {
+  const repo = $('#gRepo').value.trim(), branch = $('#gBranch').value.trim() || 'main', token = $('#gToken').value.trim();
+  if (!/^[\w.-]+\/[\w.-]+$/.test(repo)) throw new Error('Repo phải có dạng owner/repo.');
+  if (!token) throw new Error('Nhập GitHub token.');
+  try { localStorage.setItem('dh2.repo', repo); if ($('#gRemember').checked) localStorage.setItem('dh2.token', token); else localStorage.removeItem('dh2.token'); } catch (e) {}
+  const url = `https://api.github.com/repos/${repo}/contents/docs/builders.json`;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const g = await gh('GET', url + '?ref=' + encodeURIComponent(branch), token);
+    if (g.status === 401) throw new Error('401: GitHub không nhận token (sai hoặc hết hạn).');
+    let cfg = {rules:[], visual:[]}, sha;
+    if (g.ok) { sha = g.j.sha; cfg = JSON.parse(b64d(g.j.content || '')); } else if (g.status !== 404) throw new Error('Đọc builders.json lỗi ' + g.status + (g.j.message ? ': ' + g.j.message : ''));
+    cfg.visual = cfg.visual || [];
+    mutate(cfg);
+    const p = await gh('PUT', url, token, {message, branch, content:b64e(JSON.stringify(cfg, null, 2) + '\n'), ...(sha ? {sha} : {})});
+    if (p.ok) { CFG = cfg; return; }
+    if (p.status === 409 && attempt === 0) continue;   // có người vừa sửa: đọc lại rồi ghi
+    if (p.status === 403 || p.status === 404) throw new Error(p.status + ': token không được ghi vào ' + repo + '. Sửa token: Contents = Read and write cho repo này.');
+    throw new Error('Ghi lỗi ' + p.status + (p.j.message ? ': ' + p.j.message : ''));
+  }
+}
+$('#gGo').onclick = async () => {
+  const d = cleanDef(), btn = $('#gGo'); btn.disabled = true; $('#gMsg').textContent = 'Đang lưu…';
+  try {
+    await writeConfig(cfg => { const i = cfg.visual.findIndex(x => x.id === d.id); if (i >= 0) cfg.visual[i] = d; else cfg.visual.push(d); }, 'Builder trực quan: ' + (d.title || d.id));
+    fillBuilderSelect(); $('#gDelete').hidden = false;
+    $('#gMsg').innerHTML = `<span class="ok">Đã lưu. Thư viện cập nhật sau 1–2 phút.</span> <a href="index.html${fam ? '#' + encodeURIComponent(fam.id) : ''}">Mở thư viện</a>`;
+  } catch (e) { $('#gMsg').innerHTML = `<span class="no">${esc(e.message)}</span>`; }
+  btn.disabled = false;
+};
+let delArm = 0;
+$('#gDelete').onclick = async () => {
+  if (Date.now() - delArm > 4000) { delArm = Date.now(); $('#gMsg').innerHTML = '<span class="no">Bấm "Xoá builder này" lần nữa để xác nhận.</span>'; return; }
+  const id = def.id; $('#gMsg').textContent = 'Đang xoá…';
+  try { await writeConfig(cfg => { cfg.visual = cfg.visual.filter(x => x.id !== id); }, 'Xoá builder trực quan: ' + id); $('#gMsg').innerHTML = '<span class="ok">Đã xoá builder.</span>'; loadDef(null); }
+  catch (e) { $('#gMsg').innerHTML = `<span class="no">${esc(e.message)}</span>`; }
+};
+let flashT;
+function flash(t) { $('#errs').style.display = 'block'; $('#errs').style.color = 'var(--ink)'; $('#errs').textContent = t; clearTimeout(flashT); flashT = setTimeout(() => { $('#errs').style.color = ''; build(); }, 3500); }
+function alertBox(t) { $('#mMsgT').textContent = t; openModal('#mMsg'); }
+
+/* ---------------- khởi động ---------------- */
+const getJson = u => fetch(u, {cache:'no-cache'}).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
+Promise.all([getJson('catalog.json').catch(() => ({families:[]})), getJson('builders.json').catch(() => ({rules:[], visual:[]}))]).then(([c, b]) => {
+  CAT = c; CFG = b; CFG.visual = CFG.visual || [];
+  const q = new URLSearchParams(location.search);
+  fam = CAT.families.find(f => f.id === q.get('fam')) || null;
+  const d = CFG.visual.find(x => x.id === q.get('b'));
+  loadDef(d || null);
+  if (!d && fam) { tab('P'); flash('Bấm "Lấy tham số từ family" để bắt đầu.'); }
+});
+}
+</script>
+</body>
+</html>

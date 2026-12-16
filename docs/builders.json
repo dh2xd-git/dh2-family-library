@@ -1,18 +1,6 @@
 {
-  "_note": "Family khớp 'match' (biểu thức tìm theo tên file .rfa, không phân biệt hoa thường) được chỉnh tham số trên web bằng builder cùng tên trong docs/index.html (mục BUILDERS). 'map' = khoá của builder -> tên tham số trong family Revit. Web áp quy tắc ngay khi tải trang, không cần upload lại.",
+  "_note": "Family khớp 'match' (biểu thức tìm theo tên file .rfa, không phân biệt hoa thường) được chỉnh tham số trên web bằng builder cùng tên trong docs/index.html (mục BUILDERS). 'map' = khoá của builder -> tên tham số trong family Revit. Web áp quy tắc ngay khi tải trang, không cần upload lại. Mục 'visual' = builder trực quan, tạo/sửa bằng trang builder.html (không cần code).",
   "rules": [
-    {
-      "match": "CuaDi4CanhTruotGap|Truot ?gap",
-      "builder": "door_bifold",
-      "map": {
-        "W": "Width",
-        "H": "Height",
-        "LEAF_W": "Rong canh",
-        "LEAF_H": "Cao canh",
-        "GAP": "Canh cach san",
-        "ANGLE": "Goc quay"
-      }
-    },
     {
       "match": "首長チャンバー|^CHN_",
       "builder": "airbox_neck",
@@ -94,5 +82,164 @@
     "Duct Accessories": "Chamber",
     "Mechanical Equipment": "Thiết bị",
     "Plumbing Fixtures": "Thiết bị vệ sinh"
-  }
+  },
+  "visual": [
+    {
+      "id": "cua-truot-gap",
+      "title": "Cửa đi xếp trượt gập",
+      "match": "CuaDi4CanhTruotGap|Truot ?gap",
+      "params": [
+        {
+          "key": "W",
+          "label": "Width",
+          "revit": "Width",
+          "min": 600,
+          "max": 8000,
+          "step": 10,
+          "group": "Lỗ cửa",
+          "def": 3000
+        },
+        {
+          "key": "H",
+          "label": "Height",
+          "revit": "Height",
+          "min": 1500,
+          "max": 4000,
+          "step": 10,
+          "group": "Lỗ cửa",
+          "def": 2400
+        },
+        {
+          "key": "FRAME",
+          "label": "Khung",
+          "min": 20,
+          "max": 150,
+          "step": 5,
+          "group": "Lỗ cửa",
+          "def": 50
+        },
+        {
+          "key": "LEAF_W",
+          "label": "Rong canh",
+          "revit": "Rong canh",
+          "min": 200,
+          "max": 2000,
+          "step": 0.5,
+          "group": "Cánh",
+          "def": 735.5
+        },
+        {
+          "key": "LEAF_H",
+          "label": "Cao canh",
+          "revit": "Cao canh",
+          "min": 1000,
+          "max": 4000,
+          "step": 1,
+          "group": "Cánh",
+          "def": 2308
+        },
+        {
+          "key": "THK",
+          "label": "Dày cánh",
+          "min": 20,
+          "max": 100,
+          "step": 1,
+          "group": "Cánh",
+          "def": 40
+        },
+        {
+          "key": "N",
+          "label": "Số cánh",
+          "min": 2,
+          "max": 12,
+          "step": 2,
+          "unit": "",
+          "group": "Cánh",
+          "def": 4
+        },
+        {
+          "key": "GAP",
+          "label": "Canh cach san",
+          "revit": "Canh cach san",
+          "min": 0,
+          "max": 200,
+          "step": 1,
+          "group": "Cánh",
+          "def": 32
+        },
+        {
+          "key": "ANGLE",
+          "label": "Goc quay",
+          "revit": "Goc quay",
+          "min": 0,
+          "max": 90,
+          "step": 1,
+          "unit": "°",
+          "group": "Cánh",
+          "def": 60
+        }
+      ],
+      "shapes": [
+        {
+          "type": "box",
+          "name": "Khuôn trái",
+          "color": "dark",
+          "x": "-W/2 + FRAME/2",
+          "y": "0",
+          "z": "H/2",
+          "dx": "FRAME",
+          "dy": "100",
+          "dz": "H"
+        },
+        {
+          "type": "box",
+          "name": "Khuôn phải",
+          "color": "dark",
+          "x": "W/2 - FRAME/2",
+          "y": "0",
+          "z": "H/2",
+          "dx": "FRAME",
+          "dy": "100",
+          "dz": "H"
+        },
+        {
+          "type": "box",
+          "name": "Khuôn trên",
+          "color": "dark",
+          "x": "0",
+          "y": "0",
+          "z": "H - FRAME/2",
+          "dx": "W",
+          "dy": "100",
+          "dz": "FRAME"
+        },
+        {
+          "type": "box",
+          "name": "Cánh trái",
+          "color": "grille",
+          "repeat": "N/2",
+          "x": "-(W/2 - FRAME) + cos(rad(ANGLE)) * LEAF_W * (i + 0.5)",
+          "y": "sin(rad(ANGLE)) * LEAF_W / 2",
+          "z": "GAP + LEAF_H/2",
+          "dx": "LEAF_W",
+          "dy": "THK",
+          "dz": "LEAF_H",
+          "rz": "(i % 2 ? -1 : 1) * ANGLE"
+        },
+        {
+          "type": "box",
+          "name": "Cánh phải",
+          "color": "grille",
+          "repeat": "N/2",
+          "x": "(W/2 - FRAME) - cos(rad(ANGLE)) * LEAF_W * (i + 0.5)",
+          "y": "sin(rad(ANGLE)) * LEAF_W / 2",
+          "z": "GAP + LEAF_H/2",
+          "dx": "LEAF_W",
+          "dy": "THK",
+          "dz": "LEAF_H",
+          "rz": "(i % 2 ? 1 : -1) * ANGLE"
+        }
+      ]
+    }
+  ]
 }

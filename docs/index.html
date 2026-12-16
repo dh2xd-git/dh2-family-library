@@ -36,6 +36,7 @@ button,input,select{font:inherit;color:inherit}
   <div><h1>dh2 Family Library</h1><small>Thư viện family Revit · lưu trên GitHub</small></div>
   <label class="search"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="q" type="search" placeholder="Tìm theo tên, mã, hãng, loại…" aria-label="Tìm family" autocomplete="off"></label>
   <span class="count" id="count">Đang tải catalog…</span>
+  <a class="btn ghost" href="builder.html" style="color:#cfe3f5;border-color:#4a6178">Builder trực quan</a>
 </header>
 
 <style>
@@ -121,6 +122,7 @@ button,input,select{font:inherit;color:inherit}
         <select id="vType" aria-label="Type"></select>
         <a class="btn" id="vDl" href="#" target="_blank" rel="noopener">Tải .rfa</a>
         <button class="btn ghost" id="vShare" type="button" title="Copy link tới family này để gửi người khác">Copy link</button>
+        <a class="btn ghost" id="vBuild" href="builder.html">Tạo builder</a>
       </div>
     </div>
     <div class="stage">
@@ -140,6 +142,7 @@ button,input,select{font:inherit;color:inherit}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/OBJLoader.js"></script>
+<script src="vbuilder.js"></script>
 <script>
 {
 const $ = s => document.querySelector(s);
@@ -489,6 +492,9 @@ function open(id) {
   $('#vTags').innerHTML = [f.file, f.ver, f.brand, f.cat, f.size_kb ? f.size_kb + ' KB' : ''].filter(Boolean).map(t => `<span>${esc(t)}</span>`).join('');
   $('#vType').innerHTML = (f.types || []).map((t, i) => `<option value="${i}">${esc(t.name)}</option>`).join('');
   const href = CAT.release_base && f.asset ? CAT.release_base + f.asset : '';
+  const vb = f.builder && f.builder.startsWith('v:') ? f.builder.slice(2) : '';
+  $('#vBuild').textContent = vb ? 'Sửa builder' : BUILDERS[f.builder] ? 'Builder (code)' : 'Tạo builder';
+  $('#vBuild').href = 'builder.html?fam=' + encodeURIComponent(f.id) + (vb ? '&b=' + encodeURIComponent(vb) : '');
   const dl = $('#vDl'); dl.href = href || '#'; dl.title = /YOUR-/.test(href) ? 'Đặt release_base trong catalog.json thành repo của bạn' : '';
   loadType(true);
 }
@@ -596,7 +602,10 @@ addEventListener('hashchange', route);
    ========================================================= */
 /* Áp builder theo docs/builders.json ngay khi tải trang: family đã upload không cần upload lại.
    map = khoá builder -> tên tham số trong family Revit; giá trị gốc của type giữ ở t.raw. */
-function applyRules(rules) {
+function applyRules(cfg) {
+  const visual = (cfg && cfg.visual) || [];
+  for (const d of visual) if (d && d.id && window.VB) BUILDERS['v:' + d.id] = VB.toBuilder(d);
+  const rules = [...(window.VB ? visual.map(VB.toRule) : []), ...((cfg && cfg.rules) || [])];   // builder trực quan được ưu tiên
   for (const f of CAT.families) {
     if (f.builder && BUILDERS[f.builder]) continue;
     const r = (rules || []).find(r => BUILDERS[r.builder] && (() => { try { return new RegExp(r.match, 'i').test(f.file); } catch (e) { return false; } })());
@@ -611,7 +620,7 @@ function applyRules(rules) {
 const getJson = u => fetch(u, {cache:'no-cache'}).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
 Promise.all([getJson('catalog.json'), getJson('builders.json').catch(() => null)]).then(([data, rules]) => {
   CAT = data;
-  applyRules(rules && rules.rules);
+  applyRules(rules);
   CAT.families.forEach(f => { f._s = [f.name, f.file, f.brand, f.cat, f.ver, ...(f.tags || []), ...(f.types || []).map(t => t.name)].join(' ').toLowerCase(); byId.set(f.id, f); });
   buildFilters(); refresh();
   if (location.hash.length > 1 && byId.has(decodeURIComponent(location.hash.slice(1)))) route();

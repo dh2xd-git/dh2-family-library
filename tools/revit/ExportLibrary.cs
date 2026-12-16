@@ -42,7 +42,7 @@ namespace Dh2.FamilyLibrary
             var log = new StringBuilder();
             int ok = 0, skip = 0, fail = 0;
 
-            Document proj = app.NewProjectDocument(UnitSystem.Metric); // project tạm để đặt thử family
+            Document proj = NewTempProject(app); // project tạm để đặt thử family
             Level level = EnsureLevel(proj);
             try
             {
@@ -87,14 +87,14 @@ namespace Dh2.FamilyLibrary
                     });
                 foreach (FamilyType ft in fm.Types)
                 {
-                    if (string.IsNullOrWhiteSpace(ft.Name)) continue;
+                    // family không đặt tên type vẫn có 1 type "rỗng" — giữ lại, đổi tên theo symbol ở dưới
                     var v = new Dictionary<string, object>();
                     foreach (FamilyParameter fp in fps)
                     {
                         object val = FamilyValues.Read(ft, fp);
                         if (val != null) v[fp.Definition.Name] = val;
                     }
-                    types.Add(new Dictionary<string, object> { ["name"] = ft.Name, ["v"] = v });
+                    types.Add(new Dictionary<string, object> { ["name"] = (ft.Name ?? "").Trim(), ["v"] = v });
                 }
                 category = fam.OwnerFamily.FamilyCategory?.Name ?? "";
                 loaded = fam.LoadFamily(proj, new FamilyValues.LoadOptions(true));
@@ -105,7 +105,9 @@ namespace Dh2.FamilyLibrary
             foreach (ElementId sid in loaded.GetFamilySymbolIds())
             {
                 var sym = (FamilySymbol)proj.GetElement(sid);
-                var t = types.FirstOrDefault(x => (string)x["name"] == sym.Name);
+                var t = types.FirstOrDefault(x => (string)x["name"] == sym.Name)
+                     ?? types.FirstOrDefault(x => (string)x["name"] == "");   // type không tên -> mang tên symbol
+                if (t != null) t["name"] = sym.Name;
                 if (t == null) { t = new Dictionary<string, object> { ["name"] = sym.Name, ["v"] = new Dictionary<string, object>() }; types.Add(t); }
                 int i = types.IndexOf(t);
                 try
@@ -116,6 +118,7 @@ namespace Dh2.FamilyLibrary
                 catch { /* một số family không có preview */ }
                 if (ExportGeometry(proj, level, sym, Path.Combine(dir, i + ".obj"))) t["obj"] = i + ".obj";
             }
+            types.RemoveAll(x => (string)x["name"] == "");
             using (var tx = new Transaction(proj, "dh2 cleanup")) { tx.Start(); proj.Delete(loaded.Id); tx.Commit(); }
 
             var fi = new FileInfo(path);
@@ -132,23 +135,72 @@ namespace Dh2.FamilyLibrary
 
         static bool ExportGeometry(Document proj, Level level, FamilySymbol sym, string objPath)
         {
-            using (var tx = new Transaction(proj, "dh2 probe"))
+            // Thử lần lượt: theo level -> điểm tự do -> host vào tường (cửa, cửa sổ) -> host vào mặt (face-based)
+            var tries = new List<Func<FamilyInstance>>
             {
-                tx.Start();
-                try
+                () => proj.Create.NewFamilyInstance(XYZ.Zero, sym, level, StructuralType.NonStructural),
+                () => proj.Create.NewFamilyInstance(XYZ.Zero, sym, StructuralType.NonStructural),
+                () => proj.Create.NewFamilyInstance(XYZ.Zero, sym, TempWall(proj, level), level, StructuralType.NonStructural),
+                () =>
                 {
-                    if (!sym.IsActive) { sym.Activate(); proj.Regenerate(); }
-                    FamilyInstance inst = null;
-                    try { inst = proj.Create.NewFamilyInstance(XYZ.Zero, sym, level, StructuralType.NonStructural); } catch { }
-                    if (inst == null) try { inst = proj.Create.NewFamilyInstance(XYZ.Zero, sym, StructuralType.NonStructural); } catch { }
-                    if (inst == null) return false;   // family host tường/mặt: chỉ có ảnh, không có OBJ
+                    Element floor = TempFloor(proj, level);
                     proj.Regenerate();
-                    var w = new ObjWriter();
-                    w.Add(inst.get_Geometry(new Options { DetailLevel = ViewDetailLevel.Fine }));
-                    return w.Save(objPath);
+                    Reference top = HostObjectUtils.GetTopFaces((HostObject)floor).First();
+                    return proj.Create.NewFamilyInstance(top, new XYZ(0, 0, level.Elevation), XYZ.BasisX, sym);
                 }
-                finally { tx.RollBack(); }
+            };
+            foreach (var make in tries)
+            {
+                using (var tx = new Transaction(proj, "dh2 probe"))
+                {
+                    tx.Start();
+                    try
+                    {
+                        if (!sym.IsActive) { sym.Activate(); proj.Regenerate(); }
+                        FamilyInstance inst = make();
+                        if (inst == null) continue;
+                        proj.Regenerate();
+                        var w = new ObjWriter();
+                        w.Add(inst.get_Geometry(new Options { DetailLevel = ViewDetailLevel.Fine }));   // chỉ lấy hình family, không lấy tường/sàn tạm
+                        if (w.Save(objPath)) return true;
+                    }
+                    catch { /* cách này không hợp, thử cách tiếp theo */ }
+                    finally { if (tx.HasStarted() && !tx.HasEnded()) tx.RollBack(); }
+                }
             }
+            return false;   // không đặt được (vd. host vào trần): chỉ có ảnh preview
+        }
+
+        static Wall TempWall(Document doc, Level level)
+        {
+            ElementId wt = doc.GetDefaultElementTypeId(ElementTypeGroup.WallType);
+            if (wt == ElementId.InvalidElementId)
+                wt = new FilteredElementCollector(doc).OfClass(typeof(WallType)).Cast<WallType>().First(x => x.Kind == WallKind.Basic).Id;
+            return Wall.Create(doc, Line.CreateBound(new XYZ(-30, 0, 0), new XYZ(30, 0, 0)), wt, level.Id, 30, 0, false, false); // dài ~18 m, cao ~9 m
+        }
+
+        static Element TempFloor(Document doc, Level level)
+        {
+            double r = 30; // ~9 m mỗi phía
+            var pts = new[] { new XYZ(-r, -r, 0), new XYZ(r, -r, 0), new XYZ(r, r, 0), new XYZ(-r, r, 0) };
+            ElementId ft = doc.GetDefaultElementTypeId(ElementTypeGroup.FloorType);
+            if (ft == ElementId.InvalidElementId) ft = new FilteredElementCollector(doc).OfClass(typeof(FloorType)).FirstElementId();
+#if PRE2022
+            var arr = new CurveArray();
+            for (int i = 0; i < 4; i++) arr.Append(Line.CreateBound(pts[i], pts[(i + 1) % 4]));
+            return doc.Create.NewFloor(arr, (FloorType)doc.GetElement(ft), level, false);
+#else
+            var loop = new CurveLoop();
+            for (int i = 0; i < 4; i++) loop.Append(Line.CreateBound(pts[i], pts[(i + 1) % 4]));
+            return Floor.Create(doc, new List<CurveLoop> { loop }, ft, level.Id);
+#endif
+        }
+
+        /// <summary>Project tạm để đặt thử family: dùng template mặc định của Revit (có sẵn tường, sàn) nếu có.</summary>
+        public static Document NewTempProject(Application app)
+        {
+            string tpl = app.DefaultProjectTemplate;
+            return !string.IsNullOrEmpty(tpl) && File.Exists(tpl) ? app.NewProjectDocument(tpl) : app.NewProjectDocument(UnitSystem.Metric);
         }
 
         public static Level EnsureLevel(Document doc)

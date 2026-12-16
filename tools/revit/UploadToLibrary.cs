@@ -86,7 +86,7 @@ namespace Dh2.FamilyLibrary
             string rel = dlg.Brand + "/" + Path.GetFileName(rfa);
             string id = ExportLibraryCommand.MakeIdFromRel(rel);
             string exp = Path.Combine(tmp, "export", id);
-            Document proj = uiapp.Application.NewProjectDocument(UnitSystem.Metric);
+            Document proj = ExportLibraryCommand.NewTempProject(uiapp.Application);
             try { ExportLibraryCommand.ExportOne(uiapp.Application, proj, ExportLibraryCommand.EnsureLevel(proj), rfa, id, exp, rel); }
             finally { proj.Close(false); }
 

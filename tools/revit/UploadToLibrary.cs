@@ -37,6 +37,7 @@ using Newtonsoft.Json.Linq;
 using TextBox = System.Windows.Controls.TextBox;
 using Grid = System.Windows.Controls.Grid;
 using CheckBox = System.Windows.Controls.CheckBox;
+using ComboBox = System.Windows.Controls.ComboBox;
 using HorizontalAlignment = System.Windows.HorizontalAlignment;
 using VerticalAlignment = System.Windows.VerticalAlignment;
 
@@ -77,14 +78,15 @@ namespace Dh2.FamilyLibrary
 
             // ---- 2. hộp thoại: repo, token, hãng, tên hiển thị ----
             var cfg = LibrarySettings.Load();
-            var dlg = new UploadDialog(cfg, Path.GetFileNameWithoutExtension(rfa));
+            List<JObject> existing = GitHubLibrary.TryListFamilies(cfg);   // để chọn family cần ghi đè
+            var dlg = new UploadDialog(cfg, Path.GetFileNameWithoutExtension(rfa), existing, Path.GetFileName(rfa));
             new WindowInteropHelper(dlg).Owner = uiapp.MainWindowHandle;
             if (dlg.ShowDialog() != true) return Result.Cancelled;
             cfg.Save();
 
             // ---- 3. xuất meta / ảnh / OBJ ----
             string rel = dlg.Brand + "/" + Path.GetFileName(rfa);
-            string id = ExportLibraryCommand.MakeIdFromRel(rel);
+            string id = dlg.OverwriteId ?? ExportLibraryCommand.MakeIdFromRel(rel);   // ghi đè: giữ id cũ => link chia sẻ không đổi
             string exp = Path.Combine(tmp, "export", id);
             Document proj = ExportLibraryCommand.NewTempProject(uiapp.Application);
             try { ExportLibraryCommand.ExportOne(uiapp.Application, proj, ExportLibraryCommand.EnsureLevel(proj), rfa, id, exp, rel); }
@@ -97,7 +99,7 @@ namespace Dh2.FamilyLibrary
                 string url = gh.Publish(exp, rfa, dlg.DisplayName);
                 var td = new TaskDialog("dh2 Family Library")
                 {
-                    MainInstruction = "Đã upload: " + dlg.DisplayName,
+                    MainInstruction = (dlg.OverwriteId != null ? "Đã cập nhật: " : "Đã upload: ") + dlg.DisplayName,
                     MainContent = "Web sẽ cập nhật sau khoảng 1–2 phút (GitHub Pages build lại).\n" + url,
                     CommonButtons = TaskDialogCommonButtons.Close
                 };
@@ -311,6 +313,24 @@ namespace Dh2.FamilyLibrary
 
         bool Exists(string path) =>
             SendRaw(HttpMethod.Get, Api("/contents/" + path + "?ref=" + Uri.EscapeDataString(_branch))).IsSuccessStatusCode;
+
+        /// <summary>Đọc danh sách family để chọn ghi đè. Có token: đọc qua API (mới nhất);
+        /// chưa có token: đọc bản public. Lỗi mạng => danh sách rỗng (vẫn upload được như family mới).</summary>
+        public static List<JObject> TryListFamilies(LibrarySettings cfg)
+        {
+            try
+            {
+                if (!string.IsNullOrEmpty(cfg.Token)) return new GitHubLibrary(cfg.Repo, cfg.Branch, cfg.Token).ListFamilies();
+                ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
+                using (var http = new HttpClient { Timeout = TimeSpan.FromSeconds(20) })
+                {
+                    http.DefaultRequestHeaders.UserAgent.ParseAdd("dh2-family-library");
+                    string json = http.GetStringAsync($"https://raw.githubusercontent.com/{cfg.Repo}/{cfg.Branch}/docs/catalog.json").GetAwaiter().GetResult();
+                    return ((JObject.Parse(json)["families"] as JArray) ?? new JArray()).OfType<JObject>().ToList();
+                }
+            }
+            catch { return new List<JObject>(); }
+        }
 
         /// <summary>Danh sách family hiện có trên web (đọc docs/catalog.json).</summary>
         public List<JObject> ListFamilies() =>
@@ -572,14 +592,27 @@ namespace Dh2.FamilyLibrary
         readonly LibrarySettings _cfg;
         readonly TextBox _repo = Box(), _branch = Box(), _brand = Box(), _name = Box();
         readonly PasswordBox _token = new PasswordBox { MinHeight = 28, Padding = new Thickness(4, 2, 4, 2) };
+        readonly ComboBox _target = new ComboBox { MinHeight = 28, IsEditable = true, IsTextSearchEnabled = true, StaysOpenOnEdit = true };
+        readonly TextBlock _hint = new TextBlock { TextWrapping = TextWrapping.Wrap, Foreground = System.Windows.Media.Brushes.DimGray, FontSize = 12 };
+        readonly string _defaultName;
         public string Brand => _brand.Text.Trim();
         public string DisplayName => _name.Text.Trim();
+        /// <summary>id family trên web sẽ bị ghi đè; null = family mới.</summary>
+        public string OverwriteId => (_target.SelectedItem as FamItem)?.Id;
+
+        class FamItem
+        {
+            public readonly JObject F;
+            public FamItem(JObject f) { F = f; }
+            public string Id => (string)F?["id"];
+            public override string ToString() => F == null ? "(Family mới – không ghi đè)" : $"{(string)F["name"]}  ·  {(string)F["brand"]}  ·  {(string)F["file"]}";
+        }
 
         static TextBox Box() => new TextBox { MinHeight = 28, Padding = new Thickness(4, 2, 4, 2) };
 
-        public UploadDialog(LibrarySettings cfg, string familyName)
+        public UploadDialog(LibrarySettings cfg, string familyName, List<JObject> existing = null, string rfaFileName = null)
         {
-            _cfg = cfg;
+            _cfg = cfg; _defaultName = familyName;
             Title = "Upload to dh2 Family Library";
             Width = 480; SizeToContent = SizeToContent.Height; ResizeMode = ResizeMode.NoResize;
             WindowStartupLocation = WindowStartupLocation.CenterOwner; FontSize = 13;
@@ -598,6 +631,21 @@ namespace Dh2.FamilyLibrary
                 ((FrameworkElement)input).Margin = new Thickness(0, 4, 0, 4);
                 g.Children.Add(l); g.Children.Add(input);
             }
+            // ---- chọn family cần ghi đè (tự nhận theo tên file) ----
+            _target.ItemsPanel = new ItemsPanelTemplate(new FrameworkElementFactory(typeof(VirtualizingStackPanel)));
+            var items = new List<FamItem> { new FamItem(null) };
+            items.AddRange((existing ?? new List<JObject>()).OrderBy(f => (string)f["name"]).Select(f => new FamItem(f)));
+            _target.ItemsSource = items;
+            FamItem auto = items.Skip(1)
+                .Where(i => string.Equals((string)i.F["file"], rfaFileName, StringComparison.OrdinalIgnoreCase))
+                .OrderByDescending(i => (string)i.F["brand"] == cfg.LastBrand).FirstOrDefault();
+            _target.SelectionChanged += (s, e) => OnTarget();
+            _target.SelectedItem = auto ?? items[0];
+            Row("Ghi đè lên", _target, "Gõ vài chữ đầu của tên family để tìm nhanh");
+            int hr = g.RowDefinitions.Count; g.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            Grid.SetRow(_hint, hr); Grid.SetColumn(_hint, 1); _hint.Margin = new Thickness(0, 0, 0, 6); g.Children.Add(_hint);
+            OnTarget();
+
             Row("Tên hiển thị trên web", _name);
             Row("Hãng / nguồn", _brand, "Dùng cho bộ lọc trên web. Cùng hãng + cùng tên file = cập nhật family cũ.");
             Row("Repo (owner/repo)", _repo);
@@ -615,12 +663,33 @@ namespace Dh2.FamilyLibrary
             Content = g;
         }
 
+        void OnTarget()
+        {
+            if (_target.SelectedItem is FamItem it && it.F != null)
+            {
+                _name.Text = (string)it.F["name"];
+                _brand.Text = (string)it.F["brand"];
+                _brand.IsEnabled = false;
+                _hint.Text = "Thay file .rfa, ảnh, hình 3D và thông số của family này. Tên, hãng và link chia sẻ giữ nguyên (sửa tên hiển thị nếu muốn).";
+            }
+            else
+            {
+                _name.Text = _defaultName;
+                _brand.Text = _cfg.LastBrand;
+                _brand.IsEnabled = true;
+                _hint.Text = _target.Items.Count > 1 ? "Tạo family mới trên web." : "Chưa đọc được danh sách family trên web – sẽ upload như family mới.";
+            }
+        }
+
         void Accept()
         {
+            if (_target.SelectedItem == null && !string.IsNullOrWhiteSpace(_target.Text))
+            { MessageBox.Show("Chọn family cần ghi đè trong danh sách (hoặc chọn \"(Family mới)\")."); return; }
             if (!Regex.IsMatch(_repo.Text.Trim(), @"^[\w.-]+/[\w.-]+$")) { MessageBox.Show("Repo phải có dạng owner/repo."); return; }
             if (Brand.Length == 0 || DisplayName.Length == 0) { MessageBox.Show("Nhập tên hiển thị và hãng."); return; }
             if (_token.Password.Length == 0 && string.IsNullOrEmpty(_cfg.TokenProtected)) { MessageBox.Show("Nhập GitHub token."); return; }
-            _cfg.Repo = _repo.Text.Trim(); _cfg.Branch = _branch.Text.Trim(); _cfg.LastBrand = Brand;
+            _cfg.Repo = _repo.Text.Trim(); _cfg.Branch = _branch.Text.Trim();
+            if (OverwriteId == null) _cfg.LastBrand = Brand;
             if (_token.Password.Length > 0) _cfg.Token = _token.Password;
             DialogResult = true;
         }

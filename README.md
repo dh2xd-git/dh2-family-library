@@ -132,6 +132,10 @@ Add-in sẽ tự làm:
 3. Đọc `docs/catalog.json` mới nhất, thêm hoặc cập nhật family, rồi ghi catalog + ảnh + OBJ vào **một commit**. Nếu có người khác vừa push cùng lúc, add-in tự đọc lại và thử lại.
 4. Hiện link `https://dh2xd-git.github.io/dh2-family-library/#<id>`. GitHub Pages build lại trong khoảng 1–2 phút (xem tab **Actions** của repo), sau đó family có trên web.
 
+**Ghi đè family cũ (không gõ lại tên):** ô **Ghi đè lên** ở đầu hộp thoại tự chọn family trên web có **cùng tên file .rfa**, rồi điền sẵn tên hiển thị và hãng. Bấm Upload là thay file .rfa, ảnh, hình 3D và thông số, còn link chia sẻ giữ nguyên.
+- Nếu file mới đã đổi tên (ví dụ `…_v2.rfa`): bấm vào ô **Ghi đè lên**, gõ vài chữ đầu của tên family, rồi chọn family cần thay.
+- Nếu muốn tạo family mới: chọn **(Family mới – không ghi đè)**.
+
 **Quy tắc cập nhật:** cùng **Hãng** và cùng **tên file .rfa** thì cùng id, nên upload lại sẽ *ghi đè* bản cũ. Đổi hãng hoặc đổi tên file thì thành family mới. Family mới có tên khớp `builders.json` (ví dụ `CHN_…`, `首長チャンバー…`) sẽ tự có nhãn **Tham số** và chỉnh được trên web.
 
 **Lỗi thường gặp**

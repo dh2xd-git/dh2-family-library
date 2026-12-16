@@ -1,5 +1,7 @@
 # dh2 Family Library
 
+> 📄 Hướng dẫn có hình: [dh2-Family-Library-Huong-dan.pdf](dh2-Family-Library-Huong-dan.pdf)
+
 Thư viện family Revit lưu trên GitHub, gồm:
 
 - **Web (GitHub Pages)**: tìm kiếm và lọc family, xem 3D trong trình duyệt. Với family có tham số, gõ thông số là hình 3D đổi theo ngay. Có nút tải `.rfa` và nút copy thông số sang Revit.

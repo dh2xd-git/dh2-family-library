@@ -55,9 +55,10 @@ namespace Dh2.FamilyLibrary
             Directory.CreateDirectory(tmp);
 
             // ---- 1. lấy file .rfa ----
-            string rfa;
+            string rfa, revitCategory;
             if (doc.IsFamilyDocument)
             {
+                revitCategory = doc.OwnerFamily?.FamilyCategory?.Name;
                 if (string.IsNullOrEmpty(doc.PathName) || doc.IsModified)
                 { TaskDialog.Show("dh2", "Hãy Save family trước khi upload."); return Result.Cancelled; }
                 rfa = Path.Combine(tmp, Path.GetFileName(doc.PathName));
@@ -67,6 +68,7 @@ namespace Dh2.FamilyLibrary
             {
                 Family fam = PickFamily(uidoc);
                 if (fam == null) return Result.Cancelled;
+                revitCategory = fam.FamilyCategory?.Name;
                 if (fam.IsInPlace || !fam.IsEditable)
                 { TaskDialog.Show("dh2", "Family in-place hoặc family hệ thống không upload được."); return Result.Cancelled; }
                 string safe = string.Concat(fam.Name.Select(c => Path.GetInvalidFileNameChars().Contains(c) ? '_' : c));
@@ -79,7 +81,8 @@ namespace Dh2.FamilyLibrary
             // ---- 2. hộp thoại: repo, token, hãng, tên hiển thị ----
             var cfg = LibrarySettings.Load();
             List<JObject> existing = GitHubLibrary.TryListFamilies(cfg);   // để chọn family cần ghi đè
-            var dlg = new UploadDialog(cfg, Path.GetFileNameWithoutExtension(rfa), existing, Path.GetFileName(rfa));
+            JObject folders = GitHubLibrary.TryReadJson(cfg, "docs/folders.json");   // cây thư mục chuẩn (giống thư viện Revit)
+            var dlg = new UploadDialog(cfg, Path.GetFileNameWithoutExtension(rfa), existing, Path.GetFileName(rfa), folders, revitCategory);
             new WindowInteropHelper(dlg).Owner = uiapp.MainWindowHandle;
             if (dlg.ShowDialog() != true) return Result.Cancelled;
             cfg.Save();
@@ -174,7 +177,12 @@ namespace Dh2.FamilyLibrary
 
                 var files = new List<KeyValuePair<string, byte[]>>();
                 JObject entry = BuildEntry(meta, rules, tag, displayName, exportDir, files);
-                if (!string.IsNullOrWhiteSpace(category)) entry["cat"] = category.Trim();   // nhóm do người dùng chọn
+                if (!string.IsNullOrWhiteSpace(category))   // thư mục do người dùng chọn, vd "Structural Framing/Steel"
+                {
+                    string folder = string.Join("/", category.Split('/').Select(x => x.Trim()).Where(x => x.Length > 0));
+                    entry["path"] = folder;
+                    entry["cat"] = folder.Split('/')[0];
+                }
                 if (old != null) old.Replace(entry); else fams.Add(entry);
                 catalog["release_base"] = "https://github.com/" + _repo + "/releases/download/";
                 files.Add(new KeyValuePair<string, byte[]>("docs/catalog.json", Encoding.UTF8.GetBytes(catalog.ToString(Formatting.None))));
@@ -323,6 +331,22 @@ namespace Dh2.FamilyLibrary
 
         /// <summary>Đọc danh sách family để chọn ghi đè. Có token: đọc qua API (mới nhất);
         /// chưa có token: đọc bản public. Lỗi mạng => danh sách rỗng (vẫn upload được như family mới).</summary>
+        /// <summary>Đọc 1 file JSON trong repo (docs/...). Lỗi => null.</summary>
+        public static JObject TryReadJson(LibrarySettings cfg, string path)
+        {
+            try
+            {
+                if (!string.IsNullOrEmpty(cfg.Token)) return new GitHubLibrary(cfg.Repo, cfg.Branch, cfg.Token).ReadJson(path);
+                ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
+                using (var http = new HttpClient { Timeout = TimeSpan.FromSeconds(20) })
+                {
+                    http.DefaultRequestHeaders.UserAgent.ParseAdd("dh2-family-library");
+                    return JObject.Parse(http.GetStringAsync($"https://raw.githubusercontent.com/{cfg.Repo}/{cfg.Branch}/{path}").GetAwaiter().GetResult());
+                }
+            }
+            catch { return null; }
+        }
+
         public static List<JObject> TryListFamilies(LibrarySettings cfg)
         {
             try
@@ -399,7 +423,7 @@ namespace Dh2.FamilyLibrary
             throw new Exception("Repo đang được cập nhật liên tục, thử lại sau.");
         }
 
-        JObject ReadJson(string path) { string s = ReadRaw(path); return s == null ? null : JObject.Parse(s); }
+        public JObject ReadJson(string path) { string s = ReadRaw(path); return s == null ? null : JObject.Parse(s); }
 
         string ReadRaw(string path)   // media type raw: đọc được file tới 100 MB
         {
@@ -420,7 +444,7 @@ namespace Dh2.FamilyLibrary
             {
                 string step = m + " " + url.Replace("https://api.github.com/repos/" + _repo, "");
                 if (res.StatusCode == HttpStatusCode.NotFound && url.Contains("/git/ref/heads/"))
-                    throw new Exception("Repo " + _repo + " không có nhánh \"" + _branch + "\". Ô \"Nhánh Git (branch)\" phải là main (tên nhóm family nhập vào ô \"Loại\").");
+                    throw new Exception("Repo " + _repo + " không có nhánh \"" + _branch + "\". Ô \"Nhánh Git (branch)\" phải là main (thư mục family nhập vào ô \"Thư mục trên web\").");
                 if (res.StatusCode == HttpStatusCode.Unauthorized)
                     throw new Exception("401 – GitHub không nhận token (sai, hết hạn hoặc đã bị xoá). Dán lại token mới vào ô GitHub token.\nBước: " + step);
                 if (res.StatusCode == HttpStatusCode.Forbidden || res.StatusCode == HttpStatusCode.NotFound && m != HttpMethod.Get)
@@ -615,7 +639,7 @@ namespace Dh2.FamilyLibrary
         readonly TextBlock _hint = new TextBlock { TextWrapping = TextWrapping.Wrap, Foreground = System.Windows.Media.Brushes.DimGray, FontSize = 12 };
         readonly string _defaultName;
         public string Brand => _brand.Text.Trim();
-        /// <summary>Loại / nhóm hiển thị trên web (bộ lọc "Loại"). Trống = theo category của Revit.</summary>
+        /// <summary>Thư mục trên web, vd "Structural Framing/Steel". Trống = theo category của Revit.</summary>
         public string Category => (_cat.Text ?? "").Trim();
         public string DisplayName => _name.Text.Trim();
         /// <summary>id family trên web sẽ bị ghi đè; null = family mới.</summary>
@@ -631,9 +655,13 @@ namespace Dh2.FamilyLibrary
 
         static TextBox Box() => new TextBox { MinHeight = 28, Padding = new Thickness(4, 2, 4, 2) };
 
-        public UploadDialog(LibrarySettings cfg, string familyName, List<JObject> existing = null, string rfaFileName = null)
+        readonly string _defaultFolder;
+
+        public UploadDialog(LibrarySettings cfg, string familyName, List<JObject> existing = null, string rfaFileName = null,
+                            JObject folders = null, string revitCategory = null)
         {
             _cfg = cfg; _defaultName = familyName;
+            _defaultFolder = revitCategory == null ? "" : ((string)folders?["map"]?[revitCategory] ?? revitCategory);
             Title = "Upload to dh2 Family Library";
             Width = 480; SizeToContent = SizeToContent.Height; ResizeMode = ResizeMode.NoResize;
             WindowStartupLocation = WindowStartupLocation.CenterOwner; FontSize = 13;
@@ -662,15 +690,16 @@ namespace Dh2.FamilyLibrary
                 .OrderByDescending(i => (string)i.F["brand"] == cfg.LastBrand).FirstOrDefault();
             _target.SelectionChanged += (s, e) => OnTarget();
             _target.SelectedItem = auto ?? items[0];
-            _cat.ItemsSource = (existing ?? new List<JObject>()).Select(f => (string)f["cat"]).Where(c => !string.IsNullOrWhiteSpace(c))
-                                .Distinct().OrderBy(c => c).ToList();
+            _cat.ItemsSource = ((folders?["tree"] as JArray)?.Select(t => (string)t) ?? Enumerable.Empty<string>())
+                                .Concat((existing ?? new List<JObject>()).Select(f => (string)f["path"] ?? (string)f["cat"]))
+                                .Where(c => !string.IsNullOrWhiteSpace(c)).Distinct().OrderBy(c => c, StringComparer.CurrentCultureIgnoreCase).ToList();
             Row("Ghi đè lên", _target, "Gõ vài chữ đầu của tên family để tìm nhanh");
             int hr = g.RowDefinitions.Count; g.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             Grid.SetRow(_hint, hr); Grid.SetColumn(_hint, 1); _hint.Margin = new Thickness(0, 0, 0, 6); g.Children.Add(_hint);
             OnTarget();
 
             Row("Tên hiển thị trên web", _name);
-            Row("Loại (nhóm trên web)", _cat, "Ví dụ: Hàng rào, Cửa đi, Chamber… Dùng cho bộ lọc \"Loại\" trên web. Để trống = theo category Revit.");
+            Row("Thư mục trên web", _cat, "Chọn thư mục giống thư viện Revit (Doors, Structural Framing/Steel…) hoặc gõ thư mục mới.\nDùng dấu / cho thư mục con, ví dụ: Railings/Hàng rào.");
             Row("Hãng / nguồn", _brand, "Dùng cho bộ lọc trên web. Cùng hãng + cùng tên file = cập nhật family cũ.");
             Row("Repo (owner/repo)", _repo);
             Row("Nhánh Git (branch)", _branch, "Tên nhánh Git của repo – để nguyên \"main\". Không phải nhóm family.");
@@ -694,7 +723,7 @@ namespace Dh2.FamilyLibrary
                 _name.Text = (string)it.F["name"];
                 _brand.Text = (string)it.F["brand"];
                 _brand.IsEnabled = false;
-                _cat.Text = (string)it.F["cat"] ?? "";
+                _cat.Text = (string)it.F["path"] ?? (string)it.F["cat"] ?? "";
                 _hint.Text = "Thay file .rfa, ảnh, hình 3D và thông số của family này. Tên, hãng và link chia sẻ giữ nguyên (sửa tên hiển thị nếu muốn).";
             }
             else
@@ -702,7 +731,7 @@ namespace Dh2.FamilyLibrary
                 _name.Text = _defaultName;
                 _brand.Text = _cfg.LastBrand;
                 _brand.IsEnabled = true;
-                _cat.Text = "";
+                _cat.Text = _defaultFolder;
                 _hint.Text = _target.Items.Count > 1 ? "Tạo family mới trên web." : "Chưa đọc được danh sách family trên web – sẽ upload như family mới.";
             }
         }
@@ -717,7 +746,7 @@ namespace Dh2.FamilyLibrary
             if (!LibrarySettings.ValidBranch(_branch.Text))
             {
                 MessageBox.Show("Ô \"Nhánh Git (branch)\" là tên nhánh của repo, thường là main – không phải tên nhóm family.\n" +
-                                "Muốn xếp family vào nhóm (vd. \"" + _branch.Text.Trim() + "\") thì nhập vào ô \"Loại (nhóm trên web)\".");
+                                "Muốn xếp family vào thư mục (vd. \"" + _branch.Text.Trim() + "\") thì nhập vào ô \"Thư mục trên web\".");
                 if (string.IsNullOrWhiteSpace(_cat.Text)) _cat.Text = _branch.Text.Trim();
                 _branch.Text = "main";
                 return;

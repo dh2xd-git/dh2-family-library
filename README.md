@@ -126,7 +126,7 @@ Dùng khi thêm hoặc sửa vài family hằng ngày. Bước 3–4 dành cho l
 | **Family Editor** | **Save** family, rồi bấm **dh2 Git → Upload family** |
 | **Project** | Chọn 1 family instance (hoặc chạy lệnh rồi click chọn), rồi bấm **dh2 Git → Upload family** |
 
-Trong hộp thoại, điền **Tên hiển thị**, **Loại (nhóm trên web)** (ví dụ `Hàng rào`, `Cửa đi`; để trống thì dùng category Revit), **Hãng / nguồn**, **Repo** (`dh2xd-git/dh2-family-library`), **Nhánh Git (branch)** và **Token**. Ô branch luôn để `main`: đó là tên nhánh Git, không phải nhóm family. Token chỉ cần nhập lần đầu: nó được mã hoá bằng DPAPI và lưu ở `%AppData%\dh2\settings.json`, chỉ tài khoản Windows của bạn mở được. Sau đó bấm **Upload**.
+Trong hộp thoại, điền **Tên hiển thị**, **Thư mục trên web** (chọn theo cây giống thư viện Revit như `Doors`, `Structural Framing/Steel`, hoặc gõ thư mục mới; dùng `/` cho thư mục con, ví dụ `Railings/Hàng rào`; add-in tự gợi ý theo category của family), **Hãng / nguồn**, **Repo** (`dh2xd-git/dh2-family-library`), **Nhánh Git (branch)** và **Token**. Ô branch luôn để `main`: đó là tên nhánh Git, không phải nhóm family. Token chỉ cần nhập lần đầu: nó được mã hoá bằng DPAPI và lưu ở `%AppData%\dh2\settings.json`, chỉ tài khoản Windows của bạn mở được. Sau đó bấm **Upload**.
 
 Add-in sẽ tự làm:
 
@@ -187,6 +187,18 @@ Bấm **dh2 Git → Xoá khỏi web**. Gõ tìm theo tên, file hoặc hãng, ti
 4. Collaborator có toàn quyền ghi, kể cả xoá family. Muốn gỡ quyền: **Settings → Collaborators → Remove**. Nếu nhóm lớn, nên chuyển repo sang một **Organization** (miễn phí) để phân quyền theo nhóm.
 
 > Repo đang ở chế độ public, nên ai có link cũng xem và tải được. Đừng đưa lên family có bản quyền hoặc thông tin nội bộ.
+
+## Cây thư mục bên trái thư viện
+
+Cột trái web là **cây thư mục giống thư viện Revit** (US Metric): Annotations, Cable Tray, Casework, Columns, Doors, Duct… tới Windows. *Structural Columns* và *Structural Framing* có sẵn thư mục con Concrete, Light Gauge Steel, Precast Concrete, Steel, Wood.
+
+- Bấm thư mục để lọc, bấm ▶ / ▼ để mở hoặc thu gọn. Dòng đường dẫn trên danh sách (ví dụ *Tất cả › Structural Columns › Concrete*) bấm được để quay lại cấp trên.
+- Thư mục chưa có family hiện mờ. Tick **Ẩn trống** để chỉ hiện thư mục có family.
+- Sửa cây trong `docs/folders.json`:
+  - `tree`: danh sách thư mục, dùng `/` cho thư mục con.
+  - `map`: xếp family vào thư mục theo category Revit khi chưa chọn thư mục lúc upload, ví dụ *Air Terminals → Mechanical*.
+- Family có thư mục không nằm trong danh sách vẫn hiện, vì web tự thêm nhánh đó vào cây.
+- Nạp hàng loạt: thư mục con trong `rfa\<Hãng>\<thư mục>\…` trở thành thư mục trên web.
 
 ## Bước 5: Viết builder để chỉnh tham số trên web
 

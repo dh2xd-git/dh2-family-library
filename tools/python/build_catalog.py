@@ -86,6 +86,10 @@ def main():
             "brand": m["brand"], "ver": str(m["revit"]), "size_kb": m["size_kb"],
             "asset": f"{tag}/{fid}.rfa", "sha1": m["sha1"], "types": [],
         }
+        parts = m["rel"].split("/")
+        if len(parts) > 2:   # rfa/<Hãng>/<thư mục>/.../file.rfa  -> thư mục trên web
+            e["path"] = "/".join(parts[1:-1])
+            e["cat"] = parts[1]
         shard = fid[-2:]
         for i, t in enumerate(m["types"]):
             if rule:  # family tham số: đổi tên tham số Revit -> khoá builder

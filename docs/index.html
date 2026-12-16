@@ -40,12 +40,29 @@ button,input,select{font:inherit;color:inherit}
 </header>
 
 <style>
-.app{display:grid;grid-template-columns:210px minmax(0,1fr) minmax(0,1.4fr);height:calc(100vh - 74px);min-height:600px}
-.filters{background:var(--side);color:#dbe6f0;padding:8px 16px 18px;overflow:auto}
-.filters h2{font:600 13px "Red Hat Text",sans-serif;color:#8ea3b8;margin:16px 0 6px}
-.filters label{display:flex;gap:10px;align-items:center;min-height:36px;font-size:15px;cursor:pointer}
+.app{display:grid;grid-template-columns:250px minmax(0,1fr) minmax(0,1.4fr);height:calc(100vh - 74px);min-height:600px}
+.filters{background:var(--side);color:#dbe6f0;padding:4px 8px 18px;overflow:auto}
+.filters h2{font:600 13px "Red Hat Text",sans-serif;color:#8ea3b8;margin:14px 8px 6px}
+.filters label{display:flex;gap:10px;align-items:center;min-height:34px;font-size:14.5px;cursor:pointer;padding:0 8px}
 .filters input{width:18px;height:18px;accent-color:var(--acc);flex:none}
-.filters .n{margin-inline-start:auto;color:#8ea3b8;font-size:13px}
+.filters .n{margin-inline-start:auto;color:#8ea3b8;font-size:12.5px}
+.fh{display:flex;align-items:center;justify-content:space-between}
+.fh label{font-size:12.5px;color:#8ea3b8;min-height:28px;gap:6px}
+.fh label input{width:15px;height:15px}
+.tree,.tree ul{list-style:none;margin:0;padding:0}
+.tree ul{padding-left:14px}
+.node{display:flex;align-items:center;gap:5px;min-height:31px;border-radius:7px;padding:0 6px 0 0;cursor:pointer;font-size:14px;color:#dbe6f0;user-select:none}
+.node:hover{background:#2e3f52}
+.node[aria-selected=true]{background:var(--acc);color:#fff}
+.node.dim{color:#7b8ea2}
+.node.dim svg{opacity:.5}
+.node .tw{width:20px;height:24px;display:grid;place-items:center;border:0;background:none;color:inherit;cursor:pointer;flex:none;font-size:10px;padding:0}
+.node svg{flex:none}
+.node .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.node[aria-selected=true] .n{color:#e6f1fb}
+.crumb{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;font-size:14px;color:var(--mute);padding:2px 2px 4px}
+.crumb button{border:0;background:none;color:var(--acc);font-weight:600;cursor:pointer;padding:2px 0}
+.crumb b{color:var(--ink)}
 .list{overflow:auto;padding:14px;display:flex;flex-direction:column;gap:10px;border-right:1px solid var(--line)}
 .card{display:grid;grid-template-columns:96px minmax(0,1fr);gap:14px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px;cursor:pointer;text-align:start;width:100%}
 .card:hover{border-color:var(--acc)}
@@ -64,6 +81,7 @@ button,input,select{font:inherit;color:inherit}
 <main class="app">
   <nav class="filters" id="filters" aria-label="Bộ lọc"></nav>
   <section class="list" id="list" aria-label="Danh sách family">
+    <div class="crumb" id="crumb"></div>
     <div id="cards"></div>
     <div id="sentinel"></div>
   </section>
@@ -108,8 +126,7 @@ button,input,select{font:inherit;color:inherit}
 .json textarea{width:100%;height:150px;font:13px/1.4 ui-monospace,Consolas,monospace;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);padding:8px}
 @media (max-width:1100px){
   .app{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);grid-template-rows:auto minmax(0,1fr)}
-  .filters{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:2px 16px;padding:8px 16px;overflow:visible}
-  .filters h2{width:100%;margin:6px 0 0}
+  .filters{grid-column:1/-1;max-height:260px;overflow:auto;border-bottom:1px solid #31445a}
 }
 @media (max-width:760px){
   .app{display:block;height:auto}
@@ -547,7 +564,7 @@ const thumbObs = new IntersectionObserver(es => {
    ========================================================= */
 let CAT = {families:[]}, byId = new Map(), shown = [], page = 0;
 const PAGE = 40;
-const off = {cat:new Set(), brand:new Set()};
+const off = {brand:new Set()};
 
 function valuesFor(entry, typeIdx) {
   const b = B(entry, typeIdx), t = entry.types?.[typeIdx] || {};
@@ -556,21 +573,71 @@ function valuesFor(entry, typeIdx) {
   return {...base, ...(t.v || {})};
 }
 
-function buildFilters() {
-  const count = k => CAT.families.reduce((m, f) => m.set(f[k], (m.get(f[k]) || 0) + 1), new Map());
-  const block = (title, k, set) => `<h2>${title}</h2>` + [...count(k)].sort().map(([n, c]) =>
-    `<label><input type="checkbox" data-k="${k}" value="${esc(n)}" ${set.has(n) ? '' : 'checked'}>${esc(n)}<span class="n">${c}</span></label>`).join('');
-  $('#filters').innerHTML = block('Loại', 'cat', off.cat) + block('Hãng / nguồn', 'brand', off.brand);
+/* ---------- Cây thư mục (giống thư viện Revit) ---------- */
+let FOLD = {tree:[], map:{}}, selPath = '', hideEmpty = false, openSet = new Set();
+try { selPath = localStorage.getItem('dh2.folder') || ''; hideEmpty = localStorage.getItem('dh2.hideEmpty') === '1'; openSet = new Set(JSON.parse(localStorage.getItem('dh2.open') || '[]')); } catch (e) {}
+const saveTree = () => { try { localStorage.setItem('dh2.folder', selPath); localStorage.setItem('dh2.hideEmpty', hideEmpty ? '1' : '0'); localStorage.setItem('dh2.open', JSON.stringify([...openSet])); } catch (e) {} };
+const pathOf = f => String(f.path || (FOLD.map || {})[f.cat] || f.cat || 'Khác').split('/').map(x => x.trim()).filter(Boolean).join('/');
+const FOLDER = '<svg width="18" height="15" viewBox="0 0 18 15" aria-hidden="true"><path d="M1 2.2C1 1.5 1.5 1 2.2 1h4.3l1.6 2h7.7c.7 0 1.2.5 1.2 1.2v8.6c0 .7-.5 1.2-1.2 1.2H2.2C1.5 14 1 13.5 1 12.8z" fill="#d9a21b"/><path d="M1 5.2h16v7.6c0 .7-.5 1.2-1.2 1.2H2.2C1.5 14 1 13.5 1 12.8z" fill="#f2c94c"/></svg>';
+function treeFrom(list) {
+  const root = {name:'Tất cả', path:'', kids:new Map(), n:0};
+  const ensure = p => { let node = root, acc = ''; for (const part of p.split('/').filter(Boolean)) { acc = acc ? acc + '/' + part : part; if (!node.kids.has(part)) node.kids.set(part, {name:part, path:acc, kids:new Map(), n:0}); node = node.kids.get(part); } return node; };
+  for (const p of FOLD.tree || []) ensure(p);
+  for (const f of list) { const p = pathOf(f); ensure(p); let node = root; root.n++; for (const part of p.split('/')) { node = node.kids.get(part); node.n++; } }
+  return root;
 }
+function findNode(root, p) { let node = root; for (const part of p.split('/').filter(Boolean)) { node = node.kids.get(part); if (!node) return null; } return node; }
+function renderTree(root) {
+  const row = node => {
+    const kids = [...node.kids.values()].filter(k => !hideEmpty || k.n > 0).sort((a, b) => a.name.localeCompare(b.name, 'vi'));
+    const isRoot = node.path === '', open = isRoot || openSet.has(node.path) || (selPath + '/').startsWith(node.path + '/');
+    const tw = kids.length && !isRoot ? `<button class="tw" type="button" data-tw="${esc(node.path)}" aria-label="${open ? 'Thu gọn' : 'Mở'} ${esc(node.name)}">${open ? '▼' : '▶'}</button>` : '<span class="tw"></span>';
+    return `<li><div class="node ${node.n ? '' : 'dim'}" role="treeitem" tabindex="0" aria-selected="${node.path === selPath}" data-p="${esc(node.path)}"${kids.length ? ` aria-expanded="${open}"` : ''}>${tw}${FOLDER}<span class="nm" title="${esc(node.name)}">${esc(node.name)}</span><span class="n">${node.n || ''}</span></div>`
+      + (kids.length && open ? `<ul role="group">${kids.map(row).join('')}</ul>` : '') + '</li>';
+  };
+  return `<ul class="tree" role="tree" aria-label="Thư mục">${row(root)}</ul>`;
+}
+function buildFilters() {
+  const brands = CAT.families.reduce((m, f) => m.set(f.brand, (m.get(f.brand) || 0) + 1), new Map());
+  $('#filters').innerHTML = `<div class="fh"><h2>Thư mục</h2><label><input type="checkbox" id="hideEmpty" ${hideEmpty ? 'checked' : ''}>Ẩn trống</label></div><div id="tree"></div>`
+    + '<h2>Hãng / nguồn</h2>' + [...brands].sort().map(([n, c]) =>
+      `<label><input type="checkbox" data-k="brand" value="${esc(n)}" ${off.brand.has(n) ? '' : 'checked'}>${esc(n)}<span class="n">${c}</span></label>`).join('');
+}
+function selectFolder(p) { selPath = p; if (p) openSet.add(p); saveTree(); refresh(); }
 $('#filters').addEventListener('change', e => {
-  const t = e.target; if (!t.dataset.k) return;
+  const t = e.target;
+  if (t.id === 'hideEmpty') { hideEmpty = t.checked; saveTree(); refresh(); return; }
+  if (!t.dataset.k) return;
   t.checked ? off[t.dataset.k].delete(t.value) : off[t.dataset.k].add(t.value);
   refresh();
 });
+$('#filters').addEventListener('click', e => {
+  const tw = e.target.closest('[data-tw]');
+  if (tw) { const p = tw.dataset.tw; openSet.has(p) ? openSet.delete(p) : openSet.add(p); if (!openSet.has(p) && (selPath + '/').startsWith(p + '/') && selPath !== p) selPath = p; saveTree(); refresh(); return; }
+  const n = e.target.closest('.node'); if (n) selectFolder(n.dataset.p);
+});
+$('#filters').addEventListener('keydown', e => {
+  const n = e.target.closest('.node'); if (!n) return;
+  if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); selectFolder(n.dataset.p); }
+  if (e.key === 'ArrowRight' && n.dataset.p) { openSet.add(n.dataset.p); saveTree(); refresh(); }
+  if (e.key === 'ArrowLeft' && n.dataset.p) { openSet.delete(n.dataset.p); saveTree(); refresh(); }
+});
+$('#crumb').addEventListener('click', e => { const b = e.target.closest('[data-p]'); if (b) selectFolder(b.dataset.p); });
 
 function refresh() {
   const q = $('#q').value.trim().toLowerCase().split(/\s+/).filter(Boolean);
-  shown = CAT.families.filter(f => !off.cat.has(f.cat) && !off.brand.has(f.brand) && q.every(w => f._s.includes(w)));
+  const base = CAT.families.filter(f => !off.brand.has(f.brand) && q.every(w => f._s.includes(w)));
+  const root = treeFrom(base);
+  if (selPath && !findNode(root, selPath)) selPath = '';
+  shown = selPath ? base.filter(f => { const p = pathOf(f); return p === selPath || p.startsWith(selPath + '/'); }) : base;
+  const hadFocus = document.activeElement?.closest?.('.node')?.dataset.p;
+  $('#tree').innerHTML = renderTree(root);
+  if (hadFocus !== undefined) $(`#tree .node[data-p="${CSS.escape(hadFocus)}"]`)?.focus();
+  const parts = selPath ? selPath.split('/') : [];
+  $('#crumb').innerHTML = `<button type="button" data-p="">Tất cả</button>` + parts.map((x, i) => {
+    const p = parts.slice(0, i + 1).join('/');
+    return ' › ' + (i === parts.length - 1 ? `<b>${esc(x)}</b>` : `<button type="button" data-p="${esc(p)}">${esc(x)}</button>`);
+  }).join('') + ` <span>· ${shown.length} family</span>`;
   $('#count').textContent = `${shown.length.toLocaleString('vi-VN')} kết quả`;
   $('#cards').innerHTML = shown.length ? '' : '<p class="empty">Không có family khớp bộ lọc.</p>';
   page = 0; more();
@@ -579,7 +646,7 @@ function cardHtml(f) {
   return `<button type="button" class="card" data-id="${esc(f.id)}" aria-current="${f.id === cur?.id}">
     <span class="thumb" data-id="${esc(f.id)}"><img alt=""></span>
     <span><b>${esc(f.name)}</b><span class="f">${esc(f.file)}</span>
-    <span class="tags"><span>${esc(f.ver)}</span><span>${esc(f.brand)}</span><span>${esc(f.cat)}</span>${BUILDERS[f.builder] || f.morph ? '<span class="p">Tham số</span>' : ''}</span></span></button>`;
+    <span class="tags"><span>${esc(f.ver)}</span><span>${esc(f.brand)}</span><span>${esc(pathOf(f).split('/').pop())}</span>${BUILDERS[f.builder] || f.morph ? '<span class="p">Tham số</span>' : ''}</span></span></button>`;
 }
 function more() {
   const slice = shown.slice(page * PAGE, ++page * PAGE);
@@ -602,7 +669,7 @@ function open(id) {
   document.querySelectorAll('.card').forEach(c => c.setAttribute('aria-current', c.dataset.id === id));
   $('#viewer').classList.add('open');
   $('#vName').textContent = f.name;
-  $('#vTags').innerHTML = [f.file, f.ver, f.brand, f.cat, f.size_kb ? f.size_kb + ' KB' : ''].filter(Boolean).map(t => `<span>${esc(t)}</span>`).join('');
+  $('#vTags').innerHTML = [f.file, f.ver, f.brand, pathOf(f).replace(/\//g, ' › '), f.size_kb ? f.size_kb + ' KB' : ''].filter(Boolean).map(t => `<span>${esc(t)}</span>`).join('');
   $('#vType').innerHTML = (f.types || []).map((t, i) => `<option value="${i}">${esc(t.name)}</option>`).join('');
   const href = CAT.release_base && f.asset ? CAT.release_base + f.asset : '';
   const vb = f.builder && f.builder.startsWith('v:') ? f.builder.slice(2) : '';
@@ -735,10 +802,10 @@ function applyRules(cfg) {
   }
 }
 const getJson = u => fetch(u, {cache:'no-cache'}).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
-Promise.all([getJson('catalog.json'), getJson('builders.json').catch(() => null)]).then(([data, rules]) => {
-  CAT = data;
+Promise.all([getJson('catalog.json'), getJson('builders.json').catch(() => null), getJson('folders.json').catch(() => null)]).then(([data, rules, folders]) => {
+  CAT = data; if (folders) FOLD = folders;
   applyRules(rules);
-  CAT.families.forEach(f => { f._s = [f.name, f.file, f.brand, f.cat, f.ver, ...(f.tags || []), ...(f.types || []).map(t => t.name)].join(' ').toLowerCase(); byId.set(f.id, f); });
+  CAT.families.forEach(f => { f._s = [f.name, f.file, f.brand, f.cat, f.path || '', f.ver, ...(f.tags || []), ...(f.types || []).map(t => t.name)].join(' ').toLowerCase(); byId.set(f.id, f); });
   buildFilters(); refresh();
   if (location.hash.length > 1 && byId.has(decodeURIComponent(location.hash.slice(1)))) route();
   else if (matchMedia('(min-width:761px)').matches && shown[0]) open(shown[0].id);

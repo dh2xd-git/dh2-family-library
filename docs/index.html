@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>dh2 Family Library</title>
+<meta name="claude:search" content="dh2 Family Library: thư viện family Revit MEP trực tuyến, dạng trình duyệt family: tìm kiếm, lọc theo loại và hãng, xem mô hình 3D xoay được trong trình duyệt. Với family có tham số, nhập kích thước như chiều dài hộp, cổ, miệng gió và đầu nối ống, mô hình 3D tự cập nhật. Có nút tải file .rfa và copy thông số dạng JSON để add-in Revit tạo type mới. Giao diện thanh bên màu xám đậm, nút xanh dương.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@600;700&family=Red+Hat+Text:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eef1f5,#0f1620);--panel:light-dark(#fff,#17212d);--side:#22303f;--ink:light-dark(#16202b,#e6edf5);--mute:light-dark(#5b6878,#97a6b8);--line:light-dark(#dde3ea,#2a3746);--acc:#2f8fdc;--acc2:light-dark(#e6f1fb,#183450);--view:light-dark(#f5f7fa,#0b1118);--warn:#e0115f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Red Hat Display",system-ui,sans-serif;line-height:1.1;margin:0}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 18px;border-radius:999px;border:1.5px solid var(--acc);background:var(--acc);color:#fff;font-weight:600;font-size:15px;text-decoration:none;cursor:pointer;white-space:nowrap}
+.btn.ghost{background:transparent;color:var(--acc)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--side);color:#fff;display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;padding:14px clamp(16px,3vw,28px)}
+.top h1{font-size:24px;color:#4aa8f0}
+.top small{display:block;color:#9fb3c8;font-size:13px;margin-top:2px}
+.search{flex:1 1 300px;display:flex;align-items:center;gap:10px;background:#fff;color:#16202b;border-radius:999px;padding:0 18px;height:46px}
+.search input{border:0;outline:0;background:none;flex:1;font-size:16px;height:100%;color:#16202b}
+.search svg{flex:none;color:#7b8794}
+.count{font-weight:600;color:#cfe3f5;font-size:15px}
+</style>
+<header class="top">
+  <div><h1>dh2 Family Library</h1><small>Thư viện family Revit · lưu trên GitHub</small></div>
+  <label class="search"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="q" type="search" placeholder="Tìm theo tên, mã, hãng, loại…" aria-label="Tìm family" autocomplete="off"></label>
+  <span class="count" id="count">Đang tải catalog…</span>
+</header>
+
+<style>
+.app{display:grid;grid-template-columns:210px minmax(0,1fr) minmax(0,1.4fr);height:calc(100vh - 74px);min-height:600px}
+.filters{background:var(--side);color:#dbe6f0;padding:8px 16px 18px;overflow:auto}
+.filters h2{font:600 13px "Red Hat Text",sans-serif;color:#8ea3b8;margin:16px 0 6px}
+.filters label{display:flex;gap:10px;align-items:center;min-height:36px;font-size:15px;cursor:pointer}
+.filters input{width:18px;height:18px;accent-color:var(--acc);flex:none}
+.filters .n{margin-inline-start:auto;color:#8ea3b8;font-size:13px}
+.list{overflow:auto;padding:14px;display:flex;flex-direction:column;gap:10px;border-right:1px solid var(--line)}
+.card{display:grid;grid-template-columns:96px minmax(0,1fr);gap:14px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px;cursor:pointer;text-align:start;width:100%}
+.card:hover{border-color:var(--acc)}
+.card[aria-current=true]{border-color:var(--acc);box-shadow:inset 0 0 0 1.5px var(--acc)}
+.thumb{width:96px;height:72px;border-radius:8px;background:var(--view);display:grid;place-items:center;overflow:hidden}
+.thumb img{width:100%;height:100%;object-fit:contain}
+.card b{display:block;font-size:16px;overflow-wrap:anywhere}
+.card .f{display:block;font-size:13px;color:var(--mute);overflow-wrap:anywhere}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.tags span{font-size:13px;background:var(--acc2);border-radius:6px;padding:1px 8px}
+.tags .p{background:var(--acc);color:#fff}
+.note{font-size:13px;color:var(--mute);margin:0 2px}
+.empty{padding:30px 10px;color:var(--mute);text-align:center}
+#sentinel{height:1px}
+</style>
+<main class="app">
+  <nav class="filters" id="filters" aria-label="Bộ lọc"></nav>
+  <section class="list" id="list" aria-label="Danh sách family">
+    <p class="note">Dữ liệu mẫu để chạy thử. Thay <code>catalog.json</code> bằng file do <code>build_catalog.py</code> tạo ra.</p>
+    <div id="cards"></div>
+    <div id="sentinel"></div>
+  </section>
+
+<style>
+.viewer{display:flex;flex-direction:column;background:var(--panel);overflow:hidden}
+.vhead{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;padding:14px 18px;border-bottom:1px solid var(--line)}
+.vhead .vt{flex:1 1 220px}
+.vhead h2{font-size:24px;overflow-wrap:anywhere}
+.vact{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.vact select{min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:0 10px;font-size:16px;max-width:220px}
+.back{display:none}
+.stage{position:relative;flex:1 1 52%;min-height:240px;background:var(--view)}
+#three{position:absolute;inset:0}
+#three canvas{display:block;width:100%!important;height:100%!important;touch-action:none}
+.dims{position:absolute;left:12px;top:12px;font:600 13px "Red Hat Text",sans-serif;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:4px 10px}
+.tools{position:absolute;left:12px;right:12px;bottom:12px;display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;pointer-events:none}
+.seg{display:flex;background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;pointer-events:auto}
+.seg button{border:0;background:none;min-height:40px;min-width:44px;padding:0 12px;font-size:14px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--acc);color:#fff}
+.hint{position:absolute;right:12px;top:12px;font-size:13px;color:var(--mute)}
+.params{flex:1 1 48%;overflow:auto;padding:12px 18px 20px;border-top:1px solid var(--line)}
+.params h3{font-size:14px;color:var(--acc);margin:14px 0 8px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px 14px}
+.fld{display:flex;flex-direction:column;gap:3px;font-size:13px;color:var(--mute)}
+.fld input,.fld select{min-height:42px;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:0 10px;font-size:16px;color:var(--ink);width:100%}
+.fld input:disabled{opacity:.75}
+.fld.bad input{border-color:var(--warn)}
+.chk{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 10px;align-items:center;font-size:15px;color:var(--ink)}
+.chk input[type=checkbox]{width:20px;height:20px;accent-color:var(--acc);min-height:0}
+.chk .dn{grid-column:2;min-height:40px;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:0 10px;font-size:16px;color:var(--ink);width:100%}
+.pbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:6px}
+.pbar .msg{font-size:13px;color:var(--mute)}
+.json{margin-top:12px}
+.json textarea{width:100%;height:150px;font:13px/1.4 ui-monospace,Consolas,monospace;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);padding:8px}
+@media (max-width:1100px){
+  .app{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);grid-template-rows:auto minmax(0,1fr)}
+  .filters{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:2px 16px;padding:8px 16px;overflow:visible}
+  .filters h2{width:100%;margin:6px 0 0}
+}
+@media (max-width:760px){
+  .app{display:block;height:auto}
+  .list{overflow:visible;border:0}
+  .viewer{position:fixed;inset:0;z-index:30;display:none}
+  .viewer.open{display:flex}
+  .back{display:inline-flex}
+  .stage{flex-basis:45%}
+}
+</style>
+  <section class="viewer" id="viewer" aria-label="Xem 3D và thông số">
+    <div class="vhead">
+      <button class="btn ghost back" id="back" type="button">← Danh sách</button>
+      <div class="vt"><h2 id="vName">Chọn một family</h2><div class="tags" id="vTags"></div></div>
+      <div class="vact">
+        <select id="vType" aria-label="Type"></select>
+        <a class="btn" id="vDl" href="#" target="_blank" rel="noopener">Tải .rfa</a>
+      </div>
+    </div>
+    <div class="stage">
+      <div id="three"></div>
+      <div class="dims" id="dims"></div>
+      <div class="hint">Kéo để xoay · cuộn để zoom</div>
+      <div class="tools">
+        <div class="seg" id="modes"><button type="button" data-m="shade" aria-pressed="true">Shaded</button><button type="button" data-m="hidden" aria-pressed="false">Hidden</button><button type="button" data-m="wire" aria-pressed="false">Wire</button></div>
+        <div class="seg" id="views"><button type="button" data-v="iso">3D</button><button type="button" data-v="top">Top</button><button type="button" data-v="front">Front</button><button type="button" data-v="right">Right</button></div>
+      </div>
+    </div>
+    <form class="params" id="params" autocomplete="off"></form>
+  </section>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/OBJLoader.js"></script>
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const R = Math.PI / 180;
+
+/* =========================================================
+   1. BUILDERS — mỗi "template" family = danh sách tham số + hàm dựng hình.
+   Đơn vị mm, toạ độ giống Revit: X = dài, Y = rộng, Z = cao (Z hướng lên).
+   Thêm family tham số mới = thêm 1 builder ở đây (xem README).
+   ========================================================= */
+const N = (key, def, g, o = {}) => ({key, def, g, type:'num', min:0, max:5000, step:10, ...o});
+const Bo = (key, def, g, o = {}) => ({key, def, g, type:'bool', ...o});
+const Tx = (key, def, g, o = {}) => ({key, def, g, type:'text', ...o});
+
+const CONN = [
+  Bo('CF_ON', true,  'Đầu nối (tick = bật, số = Ø mm)', {label:'Front', with:'CF_D'}), N('CF_D', 200, null, {min:50, max:1000, step:5}),
+  Bo('CB_ON', false, 'Đầu nối (tick = bật, số = Ø mm)', {label:'Back',  with:'CB_D'}), N('CB_D', 200, null, {min:50, max:1000, step:5}),
+  Bo('CL_ON', false, 'Đầu nối (tick = bật, số = Ø mm)', {label:'Left',  with:'CL_D'}), N('CL_D', 200, null, {min:50, max:1000, step:5}),
+  Bo('CR_ON', false, 'Đầu nối (tick = bật, số = Ø mm)', {label:'Right', with:'CR_D'}), N('CR_D', 200, null, {min:50, max:1000, step:5}),
+  Bo('CT_ON', false, 'Đầu nối (tick = bật, số = Ø mm)', {label:'Top',   with:'CT_D'}), N('CT_D', 250, null, {min:50, max:1000, step:5}),
+  N('C_LEN', 100, 'Đầu nối (tick = bật, số = Ø mm)', {label:'Chiều dài cổ nối', min:20, max:500})
+];
+const BOX = [N('L_BOX', 600, 'Kích thước hộp', {min:150, max:2000}), N('W_BOX', 600, 'Kích thước hộp', {min:150, max:2000}), N('H_BOX', 400, 'Kích thước hộp', {min:100, max:1500})];
+const GRILLE = [N('L_GRILLE', 650, 'Miệng gió', {min:150, max:2100}), N('W_GRILLE', 650, 'Miệng gió', {min:150, max:2100}), N('T', 12, 'Miệng gió', {label:'Thickness T', min:2, max:60, step:1})];
+
+function grille(k, L, W, T) {
+  k.box(0, 0, T / 2, L, W, T, 'grille');
+  const iw = W - 60, n = Math.min(40, Math.max(2, Math.floor(iw / 35)));
+  for (let i = 0; i < n; i++) k.box(0, -iw / 2 + (i + .5) * iw / n, -3, L - 60, 6, 6, 'dark');
+}
+function chamber(k, v, z0) {
+  const {L_BOX:L, W_BOX:W, H_BOX:H, C_LEN:len} = v, zc = z0 + H / 2;
+  k.box(0, 0, zc, L, W, H);
+  const c = [['CF', 0, -W/2 - len/2, zc, 'y', Math.min(L, H)], ['CB', 0, W/2 + len/2, zc, 'y', Math.min(L, H)],
+             ['CL', -L/2 - len/2, 0, zc, 'x', Math.min(W, H)], ['CR', L/2 + len/2, 0, zc, 'x', Math.min(W, H)],
+             ['CT', 0, 0, z0 + H + len/2, 'z', Math.min(L, W)]];
+  for (const [p, x, y, z, ax, face] of c) if (v[p + '_ON']) k.cyl(x, y, z, Math.min(v[p + '_D'], face - 20) / 2, len, ax, 'conn');
+}
+
+const BUILDERS = {
+  airbox_neck: {
+    title: 'Chamber cổ dài (首長チャンバー)',
+    params: [...BOX, N('H_NEC', 150, 'Cổ (neck)', {min:0, max:1000}), N('L_NEC', 450, 'Cổ (neck)', {min:100, max:2000}), N('W_NEC', 450, 'Cổ (neck)', {min:100, max:2000}), ...GRILLE, ...CONN],
+    build(v, k) {
+      grille(k, v.L_GRILLE, v.W_GRILLE, v.T);
+      if (v.H_NEC > 0) k.box(0, 0, v.T + v.H_NEC / 2, Math.min(v.L_NEC, v.L_BOX), Math.min(v.W_NEC, v.W_BOX), v.H_NEC);
+      chamber(k, v, v.T + v.H_NEC);
+    },
+    label: v => `${v.L_BOX}x${v.W_BOX}x${v.H_BOX}-N${v.H_NEC}`
+  },
+  airbox_direct: {
+    title: 'Chamber gắn trực tiếp (直付けチャンバー)',
+    params: [...BOX, ...GRILLE, ...CONN],
+    build(v, k) { grille(k, v.L_GRILLE, v.W_GRILLE, v.T); chamber(k, v, v.T); },
+    label: v => `${v.L_BOX}x${v.W_BOX}x${v.H_BOX}`
+  },
+  wall_outlet: {
+    title: 'Miệng gió tường (壁吹出口)',
+    params: [N('W', 400, 'Mặt miệng gió', {min:100, max:2000}), N('H', 200, 'Mặt miệng gió', {min:80, max:1200}), N('FRAME', 30, 'Mặt miệng gió', {min:10, max:80, step:1}),
+             N('N_LOUVER', 6, 'Cánh gió', {label:'Số cánh', min:2, max:40, step:1}), N('ANGLE', 15, 'Cánh gió', {label:'Góc cánh (°)', min:-45, max:45, step:1, unit:'°'}),
+             N('DEPTH', 200, 'Plenum phía sau', {min:50, max:800}), Bo('DAMPER', true, 'Plenum phía sau', {label:'Có damper OBD'}),
+             Bo('C_ON', true, 'Đầu nối (tick = bật, số = Ø mm)', {label:'Back', with:'C_D'}), N('C_D', 150, null, {min:50, max:800, step:5})],
+    build(v, k) {
+      const {W, H, FRAME:F, DEPTH:D} = v, Hi = H - 2 * F;
+      k.box(0, -10, H - F / 2, W, 20, F, 'grille'); k.box(0, -10, F / 2, W, 20, F, 'grille');
+      k.box(-W / 2 + F / 2, -10, H / 2, F, 20, Hi, 'grille'); k.box(W / 2 - F / 2, -10, H / 2, F, 20, Hi, 'grille');
+      for (let i = 0; i < v.N_LOUVER; i++) k.box(0, -8, F + (i + .5) * Hi / v.N_LOUVER, W - 2 * F, 22, 2.5, 'grille', [v.ANGLE * R, 0, 0]);
+      k.box(0, D / 2, H / 2, W - 2 * F + 10, D, Hi + 10);
+      if (v.DAMPER) k.box(0, 40, H / 2, W - 2 * F, 4, Hi - 10, 'dark');
+      if (v.C_ON) k.cyl(0, D + 50, H / 2, Math.min(v.C_D, Math.min(W, H) - 20) / 2, 100, 'y', 'conn');
+    },
+    label: v => `${v.W}x${v.H}`
+  },
+  ceiling_diffuser: {
+    title: 'Miệng gió tròn âm trần (アネモ)',
+    params: [N('FACE', 450, 'Mặt', {label:'Kích thước mặt □', min:150, max:900}), N('T', 8, 'Mặt', {label:'Dày mặt', min:2, max:40, step:1}), N('RINGS', 3, 'Mặt', {label:'Số vòng côn', min:1, max:6, step:1}),
+             N('NECK_D', 200, 'Cổ', {label:'Ø cổ', min:100, max:600, step:5}), N('NECK_H', 150, 'Cổ', {label:'Chiều cao cổ', min:30, max:500})],
+    build(v, k) {
+      k.box(0, 0, v.T / 2, v.FACE, v.FACE, v.T, 'grille');
+      const r0 = v.FACE * .44;
+      for (let i = 0; i < v.RINGS; i++) { const ro = r0 * (1 - i / (v.RINGS + 1)); k.cyl(0, 0, -9 - i * 7, ro * .78, 18, 'z', 'grille', ro); }
+      k.cyl(0, 0, -12 - v.RINGS * 7, r0 * .22, 10, 'z', 'dark');
+      k.cyl(0, 0, v.T + v.NECK_H / 2, Math.min(v.NECK_D, v.FACE * .9) / 2, v.NECK_H, 'z', 'conn');
+    },
+    label: v => `#${Math.round(v.NECK_D / 10)}-${v.FACE}`
+  },
+  ducted_unit: {
+    title: 'Dàn lạnh nối ống gió (ẩn trần)',
+    params: [N('W', 1000, 'Thân máy', {label:'Dài W', min:500, max:2500}), N('D', 620, 'Thân máy', {label:'Sâu D', min:300, max:1500}), N('H', 270, 'Thân máy', {label:'Cao H', min:150, max:700}),
+             N('SA_W', 800, 'Cửa cấp (SA) – mặt trước', {label:'Rộng', min:100, max:2400}), N('SA_H', 180, 'Cửa cấp (SA) – mặt trước', {label:'Cao', min:50, max:650}),
+             N('RA_W', 820, 'Cửa hồi (RA) – mặt sau', {label:'Rộng', min:100, max:2400}), N('RA_H', 210, 'Cửa hồi (RA) – mặt sau', {label:'Cao', min:50, max:650}),
+             N('FL', 30, 'Phụ kiện', {label:'Cao bích nối', min:0, max:150}), Bo('HANGER', true, 'Phụ kiện', {label:'Tai treo + ty'}), Bo('DRAIN', true, 'Phụ kiện', {label:'Ống xả nước ngưng'}),
+             Tx('CAPACITY', '5.6 kW', 'Thông tin (không ảnh hưởng hình học)', {label:'Công suất'}), Tx('POWER', '1φ 220V', 'Thông tin (không ảnh hưởng hình học)', {label:'Nguồn điện'})],
+    build(v, k) {
+      const {W, D, H, FL} = v;
+      k.box(0, 0, H / 2, W, D, H);
+      if (FL > 0) {
+        k.box(0, -D / 2 - FL / 2, H / 2, Math.min(v.SA_W, W - 40), FL, Math.min(v.SA_H, H - 20), 'conn');
+        k.box(0, D / 2 + FL / 2, H / 2, Math.min(v.RA_W, W - 40), FL, Math.min(v.RA_H, H - 20), 'dark');
+      }
+      k.box(-W / 2 - 45, -D / 4, H / 2, 90, D * .4, H * .75);
+      if (v.HANGER) for (const sx of [-1, 1]) for (const sy of [-1, 1]) {
+        const x = sx * (W / 2 + 30), y = sy * (D / 2 - 70);
+        k.box(x, y, H - 12, 60, 50, 6, 'dark'); k.cyl(x, y, H + 150, 5, 300, 'z', 'dark');
+      }
+      if (v.DRAIN) k.cyl(W / 2 + 50, -D / 2 + 90, 50, 13, 100, 'x', 'conn');
+    },
+    label: v => `${v.W}x${v.D}x${v.H}`
+  }
+};
+
+/* =========================================================
+   2. THREE.JS — viewer chính + renderer nhỏ để chụp thumbnail
+   ========================================================= */
+const MAT = {
+  body:   new THREE.MeshStandardMaterial({color:0xb7c0ca, metalness:.3, roughness:.55}),
+  dark:   new THREE.MeshStandardMaterial({color:0x66717d, metalness:.3, roughness:.6}),
+  grille: new THREE.MeshStandardMaterial({color:0xf0f2f5, metalness:.1, roughness:.7}),
+  conn:   new THREE.MeshStandardMaterial({color:0x2f8fdc, metalness:.2, roughness:.5}),
+  white:  new THREE.MeshBasicMaterial({color:0xffffff, polygonOffset:true, polygonOffsetFactor:1, polygonOffsetUnits:1}),
+  edge:   new THREE.LineBasicMaterial({color:0x2b3540})
+};
+for (const k of ['body','dark','grille','conn']) MAT[k].side = THREE.DoubleSide;  // OBJ xuất từ Revit có thể lẫn chiều mặt
+const wireMats = new Map();
+const wireOf = m => { if (!wireMats.has(m)) wireMats.set(m, new THREE.MeshBasicMaterial({color:m.color, wireframe:true})); return wireMats.get(m); };
+
+function kit(g) {
+  const add = (geo, m, x, y, z, rot) => {
+    const mat = MAT[m] || MAT.body, me = new THREE.Mesh(geo, mat);
+    me.position.set(x, y, z); if (rot) me.rotation.set(rot[0], rot[1], rot[2]);
+    me.userData.mat = mat;
+    me.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo, 25), MAT.edge));
+    g.add(me); return me;
+  };
+  return {
+    box: (x, y, z, sx, sy, sz, m = 'body', rot) => add(new THREE.BoxGeometry(Math.max(sx, .5), Math.max(sy, .5), Math.max(sz, .5)), m, x, y, z, rot),
+    cyl: (x, y, z, r, len, ax = 'z', m = 'conn', rTop) => add(new THREE.CylinderGeometry(Math.max(rTop ?? r, .5), Math.max(r, .5), Math.max(len, .5), 40), m, x, y, z,
+           ax === 'z' ? [Math.PI / 2, 0, 0] : ax === 'x' ? [0, 0, -Math.PI / 2] : null)
+  };
+}
+function disposeGroup(g) { g.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }
+
+/* OBJ (hình học cố định xuất từ Revit, toạ độ Revit, mm) */
+const objCache = new Map();
+function loadObj(url) {
+  if (!objCache.has(url)) objCache.set(url, new Promise((ok, no) => new THREE.OBJLoader().load(url, ok, undefined, no)));
+  return objCache.get(url).then(src => {
+    const g = new THREE.Group();
+    src.traverse(o => {
+      if (!o.isMesh) return;
+      const geo = o.geometry.clone();
+      if (!geo.attributes.normal) geo.computeVertexNormals();
+      const me = new THREE.Mesh(geo, MAT.body); me.userData.mat = MAT.body;
+      me.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo, 30), MAT.edge));
+      g.add(me);
+    });
+    return g;
+  });
+}
+
+function makeModel(entry, v, typeIdx) {
+  const b = BUILDERS[entry.builder];
+  if (b) { const g = new THREE.Group(); b.build(v, kit(g)); return Promise.resolve(g); }
+  const t = entry.types[typeIdx] || entry.types[0];
+  const url = t.model || entry.model;
+  return url ? loadObj(url) : Promise.reject(new Error('Không có model'));
+}
+
+const host = $('#three');
+const renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+host.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+scene.add(new THREE.HemisphereLight(0xffffff, 0x8090a0, .95));
+const sun = new THREE.DirectionalLight(0xffffff, .75); sun.position.set(.6, 1, .8); scene.add(sun);
+const root = new THREE.Group(); root.rotation.x = -Math.PI / 2; scene.add(root);  // Revit Z-up → three Y-up
+const camera = new THREE.PerspectiveCamera(35, 1, 1, 1e6);
+const controls = new THREE.OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+let grid = null, model = null, mode = 'shade';
+
+function syncBg() { const c = new THREE.Color(); try { c.setStyle(getComputedStyle($('.stage')).backgroundColor); } catch (e) { c.set(0xf5f7fa); } renderer.setClearColor(c); }
+
+function applyMode(g) {
+  g.traverse(o => {
+    if (!o.isMesh) return;
+    const m = o.userData.mat;
+    o.material = mode === 'hidden' ? MAT.white : mode === 'wire' ? wireOf(m) : m;
+    o.children.forEach(c => c.visible = mode !== 'wire');
+  });
+}
+const DIRS = {iso:[1, .75, 1.25], top:[0, 1, .0001], front:[0, .0001, 1], right:[1, .0001, 0]};
+function fit(view = 'iso') {
+  if (!model) return;
+  const box = new THREE.Box3().setFromObject(root), s = box.getBoundingSphere(new THREE.Sphere());
+  const d = new THREE.Vector3(...DIRS[view]).normalize();
+  const dist = s.radius / Math.sin(camera.fov * R / 2) * 1.1;
+  camera.position.copy(s.center).addScaledVector(d, dist);
+  camera.near = dist / 100; camera.far = dist * 100; camera.updateProjectionMatrix();
+  controls.target.copy(s.center); controls.update();
+  if (grid) { scene.remove(grid); grid.geometry.dispose(); }
+  const size = Math.ceil(s.radius * 4 / 100) * 100;
+  grid = new THREE.GridHelper(size, 20, 0x9aa8b6, 0xd3dae2); grid.position.y = box.min.y - 1; grid.material.transparent = true; grid.material.opacity = .45;
+  scene.add(grid);
+}
+function showDims() {
+  const b = new THREE.Box3().setFromObject(root).getSize(new THREE.Vector3());
+  $('#dims').textContent = `Bao: ${Math.round(b.x)} × ${Math.round(b.z)} × ${Math.round(b.y)} mm`;
+}
+let reqId = 0;
+function setModel(g, refit) {
+  if (model) { root.remove(model); disposeGroup(model); }
+  model = g; applyMode(g); root.add(g); showDims(); if (refit) fit();
+}
+function resize() {
+  const w = host.clientWidth, h = host.clientHeight;
+  if (!w || !h) return;
+  renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+}
+new ResizeObserver(resize).observe(host);
+syncBg();
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', syncBg);
+new MutationObserver(syncBg).observe(document.documentElement, {attributes:true, attributeFilter:['data-theme']});
+renderer.setAnimationLoop(() => { controls.update(); renderer.render(scene, camera); });
+
+/* thumbnail renderer: một canvas nhỏ dùng chung, render lần lượt */
+const tr = new THREE.WebGLRenderer({antialias:true, alpha:true, preserveDrawingBuffer:true});
+tr.setSize(192, 144); tr.setPixelRatio(1);
+const tScene = new THREE.Scene();
+tScene.add(new THREE.HemisphereLight(0xffffff, 0x8090a0, .95));
+const tSun = new THREE.DirectionalLight(0xffffff, .75); tSun.position.set(.6, 1, .8); tScene.add(tSun);
+const tRoot = new THREE.Group(); tRoot.rotation.x = -Math.PI / 2; tScene.add(tRoot);
+const tCam = new THREE.PerspectiveCamera(30, 192 / 144, 1, 1e6);
+const thumbs = new Map(), tQueue = [];
+let tBusy = false;
+function pumpThumbs() {
+  if (tBusy || !tQueue.length) return;
+  tBusy = true;
+  const {entry, img} = tQueue.shift();
+  makeModel(entry, valuesFor(entry, 0), 0).then(g => {
+    tRoot.add(g);
+    const s = new THREE.Box3().setFromObject(tRoot).getBoundingSphere(new THREE.Sphere());
+    tCam.position.copy(s.center).addScaledVector(new THREE.Vector3(...DIRS.iso).normalize(), s.radius / Math.sin(15 * R) * 1.05);
+    tCam.near = s.radius / 50; tCam.far = s.radius * 50; tCam.updateProjectionMatrix(); tCam.lookAt(s.center);
+    tr.render(tScene, tCam);
+    const url = tr.domElement.toDataURL('image/png');
+    thumbs.set(entry.id, url); img.src = url;
+    tRoot.remove(g); disposeGroup(g);
+  }).catch(() => {}).finally(() => { tBusy = false; setTimeout(pumpThumbs, 0); });
+}
+const thumbObs = new IntersectionObserver(es => {
+  for (const e of es) if (e.isIntersecting) {
+    thumbObs.unobserve(e.target);
+    const entry = byId.get(e.target.dataset.id), img = e.target.querySelector('img');
+    if (entry.thumb) img.src = entry.thumb;
+    else if (thumbs.has(entry.id)) img.src = thumbs.get(entry.id);
+    else { tQueue.push({entry, img}); pumpThumbs(); }
+  }
+}, {root:null, rootMargin:'200px'});
+
+/* =========================================================
+   3. CATALOG — tìm kiếm, lọc, phân trang
+   ========================================================= */
+let CAT = {families:[]}, byId = new Map(), shown = [], page = 0;
+const PAGE = 40;
+const off = {cat:new Set(), brand:new Set()};
+
+function valuesFor(entry, typeIdx) {
+  const b = BUILDERS[entry.builder], t = entry.types?.[typeIdx] || {};
+  const base = {};
+  if (b) b.params.forEach(p => base[p.key] = p.def);
+  return {...base, ...(t.v || {})};
+}
+
+function buildFilters() {
+  const count = k => CAT.families.reduce((m, f) => m.set(f[k], (m.get(f[k]) || 0) + 1), new Map());
+  const block = (title, k, set) => `<h2>${title}</h2>` + [...count(k)].sort().map(([n, c]) =>
+    `<label><input type="checkbox" data-k="${k}" value="${esc(n)}" ${set.has(n) ? '' : 'checked'}>${esc(n)}<span class="n">${c}</span></label>`).join('');
+  $('#filters').innerHTML = block('Loại', 'cat', off.cat) + block('Hãng / nguồn', 'brand', off.brand);
+}
+$('#filters').addEventListener('change', e => {
+  const t = e.target; if (!t.dataset.k) return;
+  t.checked ? off[t.dataset.k].delete(t.value) : off[t.dataset.k].add(t.value);
+  refresh();
+});
+
+function refresh() {
+  const q = $('#q').value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  shown = CAT.families.filter(f => !off.cat.has(f.cat) && !off.brand.has(f.brand) && q.every(w => f._s.includes(w)));
+  $('#count').textContent = `${shown.length.toLocaleString('vi-VN')} kết quả`;
+  $('#cards').innerHTML = shown.length ? '' : '<p class="empty">Không có family khớp bộ lọc.</p>';
+  page = 0; more();
+}
+function cardHtml(f) {
+  return `<button type="button" class="card" data-id="${esc(f.id)}" aria-current="${f.id === cur?.id}">
+    <span class="thumb" data-id="${esc(f.id)}"><img alt=""></span>
+    <span><b>${esc(f.name)}</b><span class="f">${esc(f.file)}</span>
+    <span class="tags"><span>${esc(f.ver)}</span><span>${esc(f.brand)}</span><span>${esc(f.cat)}</span>${BUILDERS[f.builder] ? '<span class="p">Tham số</span>' : ''}</span></span></button>`;
+}
+function more() {
+  const slice = shown.slice(page * PAGE, ++page * PAGE);
+  if (!slice.length) return;
+  $('#cards').insertAdjacentHTML('beforeend', slice.map(cardHtml).join(''));
+  slice.forEach(f => thumbObs.observe($('#cards').querySelector(`.thumb[data-id="${CSS.escape(f.id)}"]`)));
+}
+new IntersectionObserver(es => { if (es[0].isIntersecting && shown.length > page * PAGE) more(); }, {rootMargin:'300px'}).observe($('#sentinel'));
+let qt; $('#q').addEventListener('input', () => { clearTimeout(qt); qt = setTimeout(refresh, 150); });
+$('#cards').addEventListener('click', e => { const c = e.target.closest('.card'); if (c) location.hash = c.dataset.id; });
+
+/* =========================================================
+   4. VIEWER + FORM THÔNG SỐ
+   ========================================================= */
+let cur = null, typeIdx = 0, vals = {};
+
+function open(id) {
+  const f = byId.get(id); if (!f) return;
+  cur = f; typeIdx = 0;
+  document.querySelectorAll('.card').forEach(c => c.setAttribute('aria-current', c.dataset.id === id));
+  $('#viewer').classList.add('open');
+  $('#vName').textContent = f.name;
+  $('#vTags').innerHTML = [f.file, f.ver, f.brand, f.cat, f.size_kb ? f.size_kb + ' KB' : ''].filter(Boolean).map(t => `<span>${esc(t)}</span>`).join('');
+  $('#vType').innerHTML = (f.types || []).map((t, i) => `<option value="${i}">${esc(t.name)}</option>`).join('');
+  const href = CAT.release_base && f.asset ? CAT.release_base + f.asset : '';
+  const dl = $('#vDl'); dl.href = href || '#'; dl.title = /YOUR-/.test(href) ? 'Đặt release_base trong catalog.json thành repo của bạn' : '';
+  loadType(true);
+}
+function loadType(refit) {
+  vals = valuesFor(cur, typeIdx);
+  renderForm();
+  draw(refit);
+}
+function draw(refit) {
+  const id = ++reqId;
+  makeModel(cur, vals, typeIdx).then(g => { if (id === reqId) setModel(g, refit); else disposeGroup(g); })
+    .catch(() => { $('#dims').textContent = 'Không tải được model 3D'; });
+}
+
+function field(p, b) {
+  const lab = esc(p.label || p.key), dis = b ? '' : 'disabled';
+  if (p.type === 'bool') {
+    const w = p.with && b.params.find(x => x.key === p.with);
+    return `<label class="chk"><input type="checkbox" name="${p.key}" ${vals[p.key] ? 'checked' : ''} ${dis}>${lab}
+      ${w ? `<input type="number" name="${w.key}" value="${esc(vals[w.key])}" min="${w.min}" max="${w.max}" step="${w.step}" aria-label="${lab} Ø" class="dn">` : ''}</label>`;
+  }
+  const unit = p.type === 'num' ? ` (${p.unit || 'mm'})` : '';
+  const inp = p.type === 'num'
+    ? `<input type="number" name="${p.key}" value="${esc(vals[p.key])}" min="${p.min}" max="${p.max}" step="${p.step}" inputmode="decimal" ${dis}>`
+    : `<input type="text" name="${p.key}" value="${esc(vals[p.key])}" ${dis}>`;
+  return `<label class="fld">${lab}${unit}${inp}</label>`;
+}
+function renderForm() {
+  const b = BUILDERS[cur.builder];
+  let params = b ? b.params : Object.keys(vals).map(k => ({key:k, type:typeof vals[k] === 'number' ? 'num' : typeof vals[k] === 'boolean' ? 'bool' : 'text', g:'Thông số type (chỉ đọc – hình học cố định từ Revit)'}));
+  const paired = new Set(params.filter(p => p.with).map(p => p.with));
+  const groups = new Map();
+  params.filter(p => !paired.has(p.key)).forEach(p => { const g = p.g || 'Khác'; if (!groups.has(g)) groups.set(g, []); groups.get(g).push(p); });
+  $('#params').innerHTML = [...groups].map(([g, ps]) => `<h3>${esc(g)}</h3><div class="grid">${ps.map(p => field(p, b)).join('')}</div>`).join('')
+    + `<h3>Đưa vào Revit</h3><div class="pbar">
+         ${b ? '<button type="button" class="btn ghost" id="reset">Về giá trị của type</button>' : ''}
+         <button type="button" class="btn" id="copy">Copy thông số cho Revit</button>
+         <span class="msg" id="msg">${b ? 'Hình 3D cập nhật ngay khi bạn gõ.' : 'Family này chưa có builder tham số: xem hình theo từng type.'}</span></div>
+       <div class="json" id="jsonBox" hidden><textarea readonly aria-label="JSON thông số"></textarea></div>`;
+}
+const pDef = key => BUILDERS[cur?.builder]?.params.find(p => p.key === key);
+let rafPending = false;
+$('#params').addEventListener('input', e => {
+  const t = e.target, p = pDef(t.name); if (!p) return;
+  if (p.type === 'bool') vals[p.key] = t.checked;
+  else if (p.type === 'text') vals[p.key] = t.value;
+  else {
+    const n = parseFloat(t.value), ok = Number.isFinite(n) && n >= p.min && n <= p.max;
+    t.closest('.fld,.chk')?.classList.toggle('bad', !ok);
+    if (!ok) return;
+    vals[p.key] = n;
+  }
+  if (p.type === 'text') return;
+  if (!rafPending) { rafPending = true; requestAnimationFrame(() => { rafPending = false; draw(false); }); }
+});
+$('#params').addEventListener('change', e => {
+  const t = e.target, p = pDef(t.name); if (!p || p.type !== 'num') return;
+  const n = parseFloat(t.value);
+  t.value = vals[p.key] = Math.min(p.max, Math.max(p.min, Number.isFinite(n) ? n : p.def));
+  t.closest('.fld,.chk')?.classList.remove('bad');
+  draw(false);
+});
+$('#params').addEventListener('submit', e => e.preventDefault());
+$('#params').addEventListener('click', async e => {
+  if (e.target.id === 'reset') { loadType(false); return; }
+  if (e.target.id !== 'copy') return;
+  const b = BUILDERS[cur.builder], base = cur.types?.[typeIdx]?.name || 'Type';
+  const payload = {
+    family: cur.file, url: CAT.release_base && cur.asset ? CAT.release_base + cur.asset : null,
+    baseType: base, newType: b ? `${base}_${b.label(vals)}` : base,
+    params: b ? Object.fromEntries(b.params.map(p => [cur.map?.[p.key] || p.key, vals[p.key]])) : vals
+  };
+  const txt = JSON.stringify(payload, null, 2), box = $('#jsonBox');
+  box.hidden = false; box.querySelector('textarea').value = txt;
+  try { await navigator.clipboard.writeText(txt); $('#msg').textContent = 'Đã copy. Trong Revit bấm “Apply from clipboard”.'; }
+  catch (err) { $('#msg').textContent = 'Trình duyệt chặn clipboard: chọn và copy JSON bên dưới.'; box.querySelector('textarea').select(); }
+});
+$('#vType').addEventListener('change', e => { typeIdx = +e.target.value; loadType(!BUILDERS[cur.builder]); });
+$('#modes').addEventListener('click', e => {
+  const m = e.target.dataset.m; if (!m) return;
+  mode = m; document.querySelectorAll('#modes button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === m));
+  if (model) applyMode(model);
+});
+$('#views').addEventListener('click', e => { const v = e.target.dataset.v; if (v) fit(v); });
+$('#back').addEventListener('click', () => { $('#viewer').classList.remove('open'); history.replaceState(null, '', location.pathname + location.search); });
+function route() { const id = decodeURIComponent(location.hash.slice(1)); if (id && byId.has(id)) open(id); }
+addEventListener('hashchange', route);
+
+/* =========================================================
+   5. KHỞI ĐỘNG
+   ========================================================= */
+fetch('catalog.json', {cache:'no-cache'}).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(data => {
+  CAT = data;
+  CAT.families.forEach(f => { f._s = [f.name, f.file, f.brand, f.cat, f.ver, ...(f.tags || []), ...(f.types || []).map(t => t.name)].join(' ').toLowerCase(); byId.set(f.id, f); });
+  buildFilters(); refresh();
+  if (location.hash.length > 1 && byId.has(decodeURIComponent(location.hash.slice(1)))) route();
+  else if (matchMedia('(min-width:761px)').matches && shown[0]) open(shown[0].id);
+}).catch(err => {
+  $('#count').textContent = 'Lỗi tải catalog';
+  $('#cards').innerHTML = `<p class="empty">Không đọc được catalog.json (${esc(err.message)}). Trang cần chạy qua web server, ví dụ GitHub Pages hoặc <code>python -m http.server</code>.</p>`;
+});
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,1002 @@
+{
+ "name": "dh2 Family Library",
+ "release_base": "https://github.com/dh2xd-git/dh2-family-library/releases/download/",
+ "families": [
+  {
+   "id": "kubinaga-chamber",
+   "name": "首長チャンバー",
+   "file": "首長チャンバー.rfa",
+   "cat": "Chamber",
+   "brand": "dh2",
+   "ver": "2024",
+   "builder": "airbox_neck",
+   "types": [
+    {
+     "name": "吸込口",
+     "v": {
+      "CF_ON": true
+     }
+    },
+    {
+     "name": "吹出口",
+     "v": {
+      "CF_ON": false,
+      "CT_ON": true,
+      "CT_D": 250
+     }
+    }
+   ],
+   "tags": [
+    "neck",
+    "chamber"
+   ],
+   "asset": "lib-001/kubinaga-chamber.rfa",
+   "size_kb": 420
+  },
+  {
+   "id": "jikazuke-chamber",
+   "name": "直付けチャンバー",
+   "file": "直付けチャンバー.rfa",
+   "cat": "Chamber",
+   "brand": "dh2",
+   "ver": "2024",
+   "builder": "airbox_direct",
+   "types": [
+    {
+     "name": "吸込口",
+     "v": {}
+    },
+    {
+     "name": "吹出口",
+     "v": {
+      "CF_ON": false,
+      "CL_ON": true,
+      "CL_D": 200
+     }
+    }
+   ],
+   "tags": [
+    "chamber"
+   ],
+   "asset": "lib-001/jikazuke-chamber.rfa",
+   "size_kb": 390
+  },
+  {
+   "id": "kabe-fukidashi",
+   "name": "壁吹出口",
+   "file": "壁吹出口.rfa",
+   "cat": "Miệng gió",
+   "brand": "dh2",
+   "ver": "2024",
+   "builder": "wall_outlet",
+   "types": [
+    {
+     "name": "VHS 400x200",
+     "v": {}
+    },
+    {
+     "name": "VHS 600x300",
+     "v": {
+      "W": 600,
+      "H": 300,
+      "N_LOUVER": 9,
+      "C_D": 250
+     }
+    }
+   ],
+   "tags": [
+    "VHS",
+    "louver"
+   ],
+   "asset": "lib-001/kabe-fukidashi.rfa",
+   "size_kb": 310
+  },
+  {
+   "id": "chn-300",
+   "name": "Chamber cổ dài □300",
+   "file": "CHN_300.rfa",
+   "cat": "Chamber",
+   "brand": "dh2",
+   "ver": "2024",
+   "builder": "airbox_neck",
+   "types": [
+    {
+     "name": "CHN-300",
+     "v": {
+      "L_BOX": 300,
+      "W_BOX": 300,
+      "H_BOX": 250,
+      "L_GRILLE": 350,
+      "W_GRILLE": 350,
+      "CF_D": 100,
+      "L_NEC": 150,
+      "W_NEC": 150,
+      "H_NEC": 150
+     }
+    }
+   ],
+   "tags": [
+    "CHN"
+   ],
+   "asset": "lib-001/chn-300.rfa",
+   "size_kb": 360
+  },
+  {
+   "id": "chd-300",
+   "name": "Chamber gắn trực tiếp □300",
+   "file": "CHD_300.rfa",
+   "cat": "Chamber",
+   "brand": "dh2",
+   "ver": "2024",
+   "builder": "airbox_direct",
+   "types": [
+    {
+     "name": "CHD-300",
+     "v": {
+      "L_BOX": 300,
+      "W_BOX": 300,
+      "H_BOX": 250,
+      "L_GRILLE": 350,
+      "W_GRILLE": 350,
+      "CF_D": 100
+     }
+    }
+   ],
+   "tags": [
+    "CHD"
+   ],
+   "asset": "lib-001/chd-300.rfa",
+   "size_kb": 360
+  },
+  {
+   "id": "chn-450",
+   "name": "Chamber cổ dài □450",
+   "file": "CHN_450.rfa",
+   "cat": "Chamber",
+   "brand": "dh2",
+   "ver": "2024",
+   "builder": "airbox_neck",
+   "types": [
+    {
+     "name": "CHN-450",
+     "v": {
+      "L_BOX": 450,
+      "W_BOX": 450,
+      "H_BOX": 270,
+      "L_GRILLE": 500,
+      "W_GRILLE": 500,
+      "CF_D": 150,
+      "L_NEC": 300,
+      "W_NEC": 300,
+      "H_NEC": 150
+     }
+    }
+   ],
+   "tags": [
+    "CHN"
+   ],
+   "asset": "lib-001/chn-450.rfa",
+   "size_kb": 390
+  },
+  {
+   "id": "chd-450",
+   "name": "Chamber gắn trực tiếp □450",
+   "file": "CHD_450.rfa",
+   "cat": "Chamber",
+   "brand": "dh2",
+   "ver": "2024",
+   "builder": "airbox_direct",
+   "types": [
+    {
+     "name": "CHD-450",
+     "v": {
+      "L_BOX": 450,
+      "W_BOX": 450,
+      "H_BOX": 270,
+      "L_GRILLE": 500,
+      "W_GRILLE": 500,
+      "CF_D": 150
+     }
+    }
+   ],
+   "tags": [
+    "CHD"
+   ],
+   "asset": "lib-001/chd-450.rfa",
+   "size_kb": 390
+  },
+  {
+   "id": "chn-600",
+   "name": "Chamber cổ dài □600",
+   "file": "CHN_600.rfa",
+   "cat": "Chamber",
+   "brand": "dh2",
+   "ver": "2024",
+   "builder": "airbox_neck",
+   "types": [
+    {
+     "name": "CHN-600",
+     "v": {
+      "L_BOX": 600,
+      "W_BOX": 600,
+      "H_BOX": 360,
+      "L_GRILLE": 650,
+      "W_GRILLE": 650,
+      "CF_D": 250,
+      "L_NEC": 450,
+      "W_NEC": 450,
+      "H_NEC": 150
+     }
+    }
+   ],
+   "tags": [
+    "CHN"
+   ],
+   "asset": "lib-001/chn-600.rfa",
+   "size_kb": 420
+  },
+  {
+   "id": "chd-600",
+   "name": "Chamber gắn trực tiếp □600",
+   "file": "CHD_600.rfa",
+   "cat": "Chamber",
+   "brand": "dh2",
+   "ver": "2024",
+   "builder": "airbox_direct",
+   "types": [
+    {
+     "name": "CHD-600",
+     "v": {
+      "L_BOX": 600,
+      "W_BOX": 600,
+      "H_BOX": 360,
+      "L_GRILLE": 650,
+      "W_GRILLE": 650,
+      "CF_D": 250
+     }
+    }
+   ],
+   "tags": [
+    "CHD"
+   ],
+   "asset": "lib-001/chd-600.rfa",
+   "size_kb": 420
+  },
+  {
+   "id": "chn-750",
+   "name": "Chamber cổ dài □750",
+   "file": "CHN_750.rfa",
+   "cat": "Chamber",
+   "brand": "dh2",
+   "ver": "2024",
+   "builder": "airbox_neck",
+   "types": [
+    {
+     "name": "CHN-750",
+     "v": {
+      "L_BOX": 750,
+      "W_BOX": 750,
+      "H_BOX": 450,
+      "L_GRILLE": 800,
+      "W_GRILLE": 800,
+      "CF_D": 250,
+      "L_NEC": 600,
+      "W_NEC": 600,
+      "H_NEC": 150
+     }
+    }
+   ],
+   "tags": [
+    "CHN"
+   ],
+   "asset": "lib-001/chn-750.rfa",
+   "size_kb": 450
+  },
+  {
+   "id": "chd-750",
+   "name": "Chamber gắn trực tiếp □750",
+   "file": "CHD_750.rfa",
+   "cat": "Chamber",
+   "brand": "dh2",
+   "ver": "2024",
+   "builder": "airbox_direct",
+   "types": [
+    {
+     "name": "CHD-750",
+     "v": {
+      "L_BOX": 750,
+      "W_BOX": 750,
+      "H_BOX": 450,
+      "L_GRILLE": 800,
+      "W_GRILLE": 800,
+      "CF_D": 250
+     }
+    }
+   ],
+   "tags": [
+    "CHD"
+   ],
+   "asset": "lib-001/chd-750.rfa",
+   "size_kb": 450
+  },
+  {
+   "id": "chn-900",
+   "name": "Chamber cổ dài □900",
+   "file": "CHN_900.rfa",
+   "cat": "Chamber",
+   "brand": "dh2",
+   "ver": "2024",
+   "builder": "airbox_neck",
+   "types": [
+    {
+     "name": "CHN-900",
+     "v": {
+      "L_BOX": 900,
+      "W_BOX": 900,
+      "H_BOX": 540,
+      "L_GRILLE": 950,
+      "W_GRILLE": 950,
+      "CF_D": 250,
+      "L_NEC": 750,
+      "W_NEC": 750,
+      "H_NEC": 150
+     }
+    }
+   ],
+   "tags": [
+    "CHN"
+   ],
+   "asset": "lib-001/chn-900.rfa",
+   "size_kb": 480
+  },
+  {
+   "id": "chd-900",
+   "name": "Chamber gắn trực tiếp □900",
+   "file": "CHD_900.rfa",
+   "cat": "Chamber",
+   "brand": "dh2",
+   "ver": "2024",
+   "builder": "airbox_direct",
+   "types": [
+    {
+     "name": "CHD-900",
+     "v": {
+      "L_BOX": 900,
+      "W_BOX": 900,
+      "H_BOX": 540,
+      "L_GRILLE": 950,
+      "W_GRILLE": 950,
+      "CF_D": 250
+     }
+    }
+   ],
+   "tags": [
+    "CHD"
+   ],
+   "asset": "lib-001/chd-900.rfa",
+   "size_kb": 480
+  },
+  {
+   "id": "vhs-300x150",
+   "name": "Miệng gió tường VHS 300x150",
+   "file": "VHS_300x150.rfa",
+   "cat": "Miệng gió",
+   "brand": "dh2",
+   "ver": "2024",
+   "builder": "wall_outlet",
+   "types": [
+    {
+     "name": "300x150",
+     "v": {
+      "W": 300,
+      "H": 150,
+      "N_LOUVER": 4,
+      "C_D": 110
+     }
+    }
+   ],
+   "tags": [
+    "VHS"
+   ],
+   "asset": "lib-001/vhs-300x150.rfa",
+   "size_kb": 250
+  },
+  {
+   "id": "vhs-400x200",
+   "name": "Miệng gió tường VHS 400x200",
+   "file": "VHS_400x200.rfa",
+   "cat": "Miệng gió",
+   "brand": "dh2",
+   "ver": "2024",
+   "builder": "wall_outlet",
+   "types": [
+    {
+     "name": "400x200",
+     "v": {
+      "W": 400,
+      "H": 200,
+      "N_LOUVER": 5,
+      "C_D": 160
+     }
+    }
+   ],
+   "tags": [
+    "VHS"
+   ],
+   "asset": "lib-001/vhs-400x200.rfa",
+   "size_kb": 250
+  },
+  {
+   "id": "vhs-500x250",
+   "name": "Miệng gió tường VHS 500x250",
+   "file": "VHS_500x250.rfa",
+   "cat": "Miệng gió",
+   "brand": "dh2",
+   "ver": "2024",
+   "builder": "wall_outlet",
+   "types": [
+    {
+     "name": "500x250",
+     "v": {
+      "W": 500,
+      "H": 250,
+      "N_LOUVER": 7,
+      "C_D": 210
+     }
+    }
+   ],
+   "tags": [
+    "VHS"
+   ],
+   "asset": "lib-001/vhs-500x250.rfa",
+   "size_kb": 250
+  },
+  {
+   "id": "vhs-600x300",
+   "name": "Miệng gió tường VHS 600x300",
+   "file": "VHS_600x300.rfa",
+   "cat": "Miệng gió",
+   "brand": "dh2",
+   "ver": "2024",
+   "builder": "wall_outlet",
+   "types": [
+    {
+     "name": "600x300",
+     "v": {
+      "W": 600,
+      "H": 300,
+      "N_LOUVER": 8,
+      "C_D": 260
+     }
+    }
+   ],
+   "tags": [
+    "VHS"
+   ],
+   "asset": "lib-001/vhs-600x300.rfa",
+   "size_kb": 250
+  },
+  {
+   "id": "vhs-800x300",
+   "name": "Miệng gió tường VHS 800x300",
+   "file": "VHS_800x300.rfa",
+   "cat": "Miệng gió",
+   "brand": "dh2",
+   "ver": "2024",
+   "builder": "wall_outlet",
+   "types": [
+    {
+     "name": "800x300",
+     "v": {
+      "W": 800,
+      "H": 300,
+      "N_LOUVER": 8,
+      "C_D": 260
+     }
+    }
+   ],
+   "tags": [
+    "VHS"
+   ],
+   "asset": "lib-001/vhs-800x300.rfa",
+   "size_kb": 250
+  },
+  {
+   "id": "vhs-1000x400",
+   "name": "Miệng gió tường VHS 1000x400",
+   "file": "VHS_1000x400.rfa",
+   "cat": "Miệng gió",
+   "brand": "dh2",
+   "ver": "2024",
+   "builder": "wall_outlet",
+   "types": [
+    {
+     "name": "1000x400",
+     "v": {
+      "W": 1000,
+      "H": 400,
+      "N_LOUVER": 11,
+      "C_D": 300
+     }
+    }
+   ],
+   "tags": [
+    "VHS"
+   ],
+   "asset": "lib-001/vhs-1000x400.rfa",
+   "size_kb": 250
+  },
+  {
+   "id": "anemo-c2-15",
+   "name": "Anemo C2 #15",
+   "file": "Anemo_C2_15.rfa",
+   "cat": "Miệng gió",
+   "brand": "dh2",
+   "ver": "2024",
+   "builder": "ceiling_diffuser",
+   "types": [
+    {
+     "name": "#15",
+     "v": {
+      "NECK_D": 150,
+      "FACE": 330,
+      "RINGS": 3
+     }
+    }
+   ],
+   "tags": [
+    "anemo",
+    "round"
+   ],
+   "asset": "lib-001/anemo-c2-15.rfa",
+   "size_kb": 280
+  },
+  {
+   "id": "anemo-c2-20",
+   "name": "Anemo C2 #20",
+   "file": "Anemo_C2_20.rfa",
+   "cat": "Miệng gió",
+   "brand": "dh2",
+   "ver": "2024",
+   "builder": "ceiling_diffuser",
+   "types": [
+    {
+     "name": "#20",
+     "v": {
+      "NECK_D": 200,
+      "FACE": 440,
+      "RINGS": 3
+     }
+    }
+   ],
+   "tags": [
+    "anemo",
+    "round"
+   ],
+   "asset": "lib-001/anemo-c2-20.rfa",
+   "size_kb": 280
+  },
+  {
+   "id": "anemo-c2-25",
+   "name": "Anemo C2 #25",
+   "file": "Anemo_C2_25.rfa",
+   "cat": "Miệng gió",
+   "brand": "dh2",
+   "ver": "2024",
+   "builder": "ceiling_diffuser",
+   "types": [
+    {
+     "name": "#25",
+     "v": {
+      "NECK_D": 250,
+      "FACE": 550,
+      "RINGS": 4
+     }
+    }
+   ],
+   "tags": [
+    "anemo",
+    "round"
+   ],
+   "asset": "lib-001/anemo-c2-25.rfa",
+   "size_kb": 280
+  },
+  {
+   "id": "anemo-c2-30",
+   "name": "Anemo C2 #30",
+   "file": "Anemo_C2_30.rfa",
+   "cat": "Miệng gió",
+   "brand": "dh2",
+   "ver": "2024",
+   "builder": "ceiling_diffuser",
+   "types": [
+    {
+     "name": "#30",
+     "v": {
+      "NECK_D": 300,
+      "FACE": 660,
+      "RINGS": 4
+     }
+    }
+   ],
+   "tags": [
+    "anemo",
+    "round"
+   ],
+   "asset": "lib-001/anemo-c2-30.rfa",
+   "size_kb": 280
+  },
+  {
+   "id": "anemo-c2-35",
+   "name": "Anemo C2 #35",
+   "file": "Anemo_C2_35.rfa",
+   "cat": "Miệng gió",
+   "brand": "dh2",
+   "ver": "2024",
+   "builder": "ceiling_diffuser",
+   "types": [
+    {
+     "name": "#35",
+     "v": {
+      "NECK_D": 350,
+      "FACE": 770,
+      "RINGS": 4
+     }
+    }
+   ],
+   "tags": [
+    "anemo",
+    "round"
+   ],
+   "asset": "lib-001/anemo-c2-35.rfa",
+   "size_kb": 280
+  },
+  {
+   "id": "du-028",
+   "name": "Dàn lạnh nối ống DU-028",
+   "file": "DU-028.rfa",
+   "cat": "Thiết bị",
+   "brand": "Mẫu",
+   "ver": "2024",
+   "builder": "ducted_unit",
+   "types": [
+    {
+     "name": "Tiêu chuẩn",
+     "v": {
+      "W": 750,
+      "D": 620,
+      "H": 250,
+      "SA_W": 550,
+      "RA_W": 570,
+      "CAPACITY": "2.8 kW"
+     }
+    },
+    {
+     "name": "Bơm nước ngưng",
+     "v": {
+      "W": 750,
+      "D": 620,
+      "H": 250,
+      "SA_W": 550,
+      "RA_W": 570,
+      "CAPACITY": "2.8 kW",
+      "DRAIN": false
+     }
+    }
+   ],
+   "tags": [
+    "ducted",
+    "FCU"
+   ],
+   "asset": "lib-001/du-028.rfa",
+   "size_kb": 900
+  },
+  {
+   "id": "du-036",
+   "name": "Dàn lạnh nối ống DU-036",
+   "file": "DU-036.rfa",
+   "cat": "Thiết bị",
+   "brand": "Mẫu",
+   "ver": "2024",
+   "builder": "ducted_unit",
+   "types": [
+    {
+     "name": "Tiêu chuẩn",
+     "v": {
+      "W": 750,
+      "D": 620,
+      "H": 250,
+      "SA_W": 550,
+      "RA_W": 570,
+      "CAPACITY": "3.6 kW"
+     }
+    },
+    {
+     "name": "Bơm nước ngưng",
+     "v": {
+      "W": 750,
+      "D": 620,
+      "H": 250,
+      "SA_W": 550,
+      "RA_W": 570,
+      "CAPACITY": "3.6 kW",
+      "DRAIN": false
+     }
+    }
+   ],
+   "tags": [
+    "ducted",
+    "FCU"
+   ],
+   "asset": "lib-001/du-036.rfa",
+   "size_kb": 900
+  },
+  {
+   "id": "du-045",
+   "name": "Dàn lạnh nối ống DU-045",
+   "file": "DU-045.rfa",
+   "cat": "Thiết bị",
+   "brand": "Mẫu",
+   "ver": "2024",
+   "builder": "ducted_unit",
+   "types": [
+    {
+     "name": "Tiêu chuẩn",
+     "v": {
+      "W": 1000,
+      "D": 620,
+      "H": 250,
+      "SA_W": 800,
+      "RA_W": 820,
+      "CAPACITY": "4.5 kW"
+     }
+    },
+    {
+     "name": "Bơm nước ngưng",
+     "v": {
+      "W": 1000,
+      "D": 620,
+      "H": 250,
+      "SA_W": 800,
+      "RA_W": 820,
+      "CAPACITY": "4.5 kW",
+      "DRAIN": false
+     }
+    }
+   ],
+   "tags": [
+    "ducted",
+    "FCU"
+   ],
+   "asset": "lib-001/du-045.rfa",
+   "size_kb": 900
+  },
+  {
+   "id": "du-056",
+   "name": "Dàn lạnh nối ống DU-056",
+   "file": "DU-056.rfa",
+   "cat": "Thiết bị",
+   "brand": "Mẫu",
+   "ver": "2024",
+   "builder": "ducted_unit",
+   "types": [
+    {
+     "name": "Tiêu chuẩn",
+     "v": {
+      "W": 1000,
+      "D": 620,
+      "H": 270,
+      "SA_W": 800,
+      "RA_W": 820,
+      "CAPACITY": "5.6 kW"
+     }
+    },
+    {
+     "name": "Bơm nước ngưng",
+     "v": {
+      "W": 1000,
+      "D": 620,
+      "H": 270,
+      "SA_W": 800,
+      "RA_W": 820,
+      "CAPACITY": "5.6 kW",
+      "DRAIN": false
+     }
+    }
+   ],
+   "tags": [
+    "ducted",
+    "FCU"
+   ],
+   "asset": "lib-001/du-056.rfa",
+   "size_kb": 900
+  },
+  {
+   "id": "du-071",
+   "name": "Dàn lạnh nối ống DU-071",
+   "file": "DU-071.rfa",
+   "cat": "Thiết bị",
+   "brand": "Mẫu",
+   "ver": "2024",
+   "builder": "ducted_unit",
+   "types": [
+    {
+     "name": "Tiêu chuẩn",
+     "v": {
+      "W": 1150,
+      "D": 700,
+      "H": 270,
+      "SA_W": 950,
+      "RA_W": 970,
+      "CAPACITY": "7.1 kW"
+     }
+    },
+    {
+     "name": "Bơm nước ngưng",
+     "v": {
+      "W": 1150,
+      "D": 700,
+      "H": 270,
+      "SA_W": 950,
+      "RA_W": 970,
+      "CAPACITY": "7.1 kW",
+      "DRAIN": false
+     }
+    }
+   ],
+   "tags": [
+    "ducted",
+    "FCU"
+   ],
+   "asset": "lib-001/du-071.rfa",
+   "size_kb": 900
+  },
+  {
+   "id": "du-090",
+   "name": "Dàn lạnh nối ống DU-090",
+   "file": "DU-090.rfa",
+   "cat": "Thiết bị",
+   "brand": "Mẫu",
+   "ver": "2024",
+   "builder": "ducted_unit",
+   "types": [
+    {
+     "name": "Tiêu chuẩn",
+     "v": {
+      "W": 1400,
+      "D": 700,
+      "H": 300,
+      "SA_W": 1200,
+      "RA_W": 1220,
+      "CAPACITY": "9.0 kW"
+     }
+    },
+    {
+     "name": "Bơm nước ngưng",
+     "v": {
+      "W": 1400,
+      "D": 700,
+      "H": 300,
+      "SA_W": 1200,
+      "RA_W": 1220,
+      "CAPACITY": "9.0 kW",
+      "DRAIN": false
+     }
+    }
+   ],
+   "tags": [
+    "ducted",
+    "FCU"
+   ],
+   "asset": "lib-001/du-090.rfa",
+   "size_kb": 900
+  },
+  {
+   "id": "du-112",
+   "name": "Dàn lạnh nối ống DU-112",
+   "file": "DU-112.rfa",
+   "cat": "Thiết bị",
+   "brand": "Mẫu",
+   "ver": "2024",
+   "builder": "ducted_unit",
+   "types": [
+    {
+     "name": "Tiêu chuẩn",
+     "v": {
+      "W": 1400,
+      "D": 800,
+      "H": 300,
+      "SA_W": 1200,
+      "RA_W": 1220,
+      "CAPACITY": "11.2 kW"
+     }
+    },
+    {
+     "name": "Bơm nước ngưng",
+     "v": {
+      "W": 1400,
+      "D": 800,
+      "H": 300,
+      "SA_W": 1200,
+      "RA_W": 1220,
+      "CAPACITY": "11.2 kW",
+      "DRAIN": false
+     }
+    }
+   ],
+   "tags": [
+    "ducted",
+    "FCU"
+   ],
+   "asset": "lib-001/du-112.rfa",
+   "size_kb": 900
+  },
+  {
+   "id": "du-140",
+   "name": "Dàn lạnh nối ống DU-140",
+   "file": "DU-140.rfa",
+   "cat": "Thiết bị",
+   "brand": "Mẫu",
+   "ver": "2024",
+   "builder": "ducted_unit",
+   "types": [
+    {
+     "name": "Tiêu chuẩn",
+     "v": {
+      "W": 1550,
+      "D": 800,
+      "H": 350,
+      "SA_W": 1350,
+      "RA_W": 1370,
+      "CAPACITY": "14.0 kW"
+     }
+    },
+    {
+     "name": "Bơm nước ngưng",
+     "v": {
+      "W": 1550,
+      "D": 800,
+      "H": 350,
+      "SA_W": 1350,
+      "RA_W": 1370,
+      "CAPACITY": "14.0 kW",
+      "DRAIN": false
+     }
+    }
+   ],
+   "tags": [
+    "ducted",
+    "FCU"
+   ],
+   "asset": "lib-001/du-140.rfa",
+   "size_kb": 900
+  },
+  {
+   "id": "fcu-mesh-demo",
+   "name": "FCU mẫu (hình học xuất từ Revit)",
+   "file": "FCU_Mesh_Demo.rfa",
+   "cat": "Thiết bị",
+   "brand": "Mẫu",
+   "ver": "2024",
+   "types": [
+    {
+     "name": "FCU-600",
+     "v": {
+      "Width": 900.0,
+      "Depth": 600.0,
+      "Height": 300.0,
+      "Airflow": "600 CMH"
+     },
+     "model": "models/fcu-demo.obj"
+    }
+   ],
+   "tags": [
+    "mesh",
+    "OBJ"
+   ],
+   "asset": "lib-001/fcu-mesh-demo.rfa",
+   "size_kb": 1250,
+   "model": "models/fcu-demo.obj"
+  }
+ ]
+}

@@ -1,0 +1,183 @@
+# dh2 Family Library
+
+Thư viện family Revit lưu trên GitHub, gồm:
+
+- **Web (GitHub Pages)**: tìm kiếm và lọc family, xem 3D trong trình duyệt. Với family có tham số, gõ thông số là hình 3D đổi theo ngay. Có nút tải `.rfa` và nút copy thông số sang Revit.
+- **Add-in Revit**: tải family từ GitHub và xem bằng `PreviewControl` (đúng hình học Revit). Đổi tham số trong cửa sổ preview rồi bấm Place Family.
+
+```
+ Máy bạn                         GitHub                                  Người dùng
+ ─────────                       ──────                                  ──────────
+ rfa\<Hãng>\*.rfa ──Revit──▶ export\<id>\meta.json/.png/.obj
+                                   │ build_catalog.py
+                                   ├──▶ docs\catalog.json, thumbs, models ──push──▶ GitHub Pages ──▶ trình duyệt (3D + tham số)
+                                   └──▶ .rfa ──gh release upload──────────▶ Releases lib-001..  ──▶ add-in Revit (tải, preview, Place)
+```
+
+## Vì sao chia như vậy
+
+| Nội dung | Để ở đâu | Lý do |
+|---|---|---|
+| File `.rfa` (nặng, nhiều) | **GitHub Releases** | Không giới hạn tổng dung lượng và băng thông, mỗi file < 2 GiB, **tối đa 1000 file / release** nên chia thành `lib-001`, `lib-002`… |
+| `catalog.json`, ảnh, OBJ, `index.html` | **Repo, thư mục `docs/`** (GitHub Pages) | Trang Pages tối đa 1 GB, băng thông mềm 100 GB/tháng |
+| Không dùng | Commit `.rfa` thẳng vào repo / Git LFS | Repo chặn file > 100 MiB. LFS bản miễn phí có hạn mức lưu trữ và băng thông thấp, mỗi lần tải đều bị tính |
+
+> Với GitHub Free, Pages chỉ chạy trên **repo public**. Mọi người đều tải được các file `.rfa` trong Releases. Family của hãng (Daikin, Mitsubishi…) thường có điều khoản phân phối lại, nên kiểm tra trước khi đưa lên repo public. Nếu cần riêng tư thì dùng gói Pro/Team (Pages cho repo private) hoặc chỉ đưa family tự làm.
+
+---
+
+## Bước 1: Chuẩn bị
+
+1. Tạo tài khoản GitHub, cài **Git**, **GitHub CLI** (`gh`) và **Python 3**.
+2. Đăng nhập CLI: `gh auth login`.
+3. Sắp xếp family trên máy theo dạng `D:\dh2-library\rfa\<Hãng>\<nhóm>\*.rfa`. Thư mục cấp 1 sẽ thành bộ lọc **Hãng / nguồn** trên web.
+
+## Bước 2: Tạo repo và bật web
+
+```bash
+gh repo create dh2-family-library --public --clone
+# copy toàn bộ thư mục này vào repo vừa tạo
+cd dh2-family-library
+git add . && git commit -m "dh2 Family Library" && git push
+```
+
+Vào **Settings → Pages → Build and deployment**, chọn **Deploy from a branch**, branch `main`, thư mục `/docs`, rồi Save.
+Sau 1–2 phút web chạy tại `https://dh2xd-git.github.io/dh2-family-library/`. Lúc này web đang dùng dữ liệu mẫu.
+
+Muốn chạy thử trên máy: `cd docs && python -m http.server 8000` rồi mở `http://localhost:8000`. Mở thẳng file bằng double-click sẽ không chạy, vì trang phải đọc `catalog.json` qua web server.
+
+## Bước 3: Build và cài add-in (Revit 2020 → 2025+)
+
+File `.addin` chỉ trỏ tới DLL, nên **phải build DLL trước**. Nếu chưa build, Revit sẽ báo *"Add-in Assembly Not Found… C:\dh2\Dh2.FamilyLibrary.dll does not exist"*.
+
+**Cách nhanh (không cần Visual Studio):**
+
+1. Cài **.NET 8 SDK** từ https://dotnet.microsoft.com/download (bản *SDK*, không phải Runtime).
+2. Đóng Revit.
+3. Double-click `tools\revit\build_and_install.bat`. Mặc định script build cho Revit 2020. Với Revit khác thì chạy trong cmd: `build_and_install.bat 2024`.
+4. Script sẽ:
+   - build DLL;
+   - copy `Dh2.FamilyLibrary.dll` và `Newtonsoft.Json.dll` vào `C:\dh2\`;
+   - copy `Dh2FamilyLibrary.addin` vào `%AppData%\Autodesk\Revit\Addins\<năm>\`.
+5. Mở Revit, vào tab **Add-Ins → External Tools**. Sẽ có 4 lệnh `dh2 · …`.
+
+Lần build đầu cần Internet để tải gói NuGet. Nếu máy đã cài Revit đúng phiên bản, script dùng luôn `RevitAPI.dll` của máy.
+
+**Ghép vào add-in sẵn có (ví dụ MS MEP):** thêm 4 file `.cs` vào project của bạn.
+- Với Revit 2020/2021: thêm hằng `PRE2022` vào *Project → Properties → Build → Conditional compilation symbols*, vì 2 bản này dùng API đơn vị cũ.
+- Thêm các tham chiếu `PresentationCore`, `PresentationFramework`, `WindowsBase`, `System.Xaml`, `System.Net.Http`, `System.Security`, `System.Drawing`, `Newtonsoft.Json`.
+- Sửa `<Assembly>` trong `.addin` thành DLL của bạn.
+
+| Revit | .NET | Hằng biên dịch |
+|---|---|---|
+| 2020 | Framework 4.7 | `PRE2022` |
+| 2021 | Framework 4.8 | `PRE2022` |
+| 2022–2024 | Framework 4.8 | — |
+| 2025+ | .NET 8 (`net8.0-windows`) | — |
+
+## Bước 3b: Xuất dữ liệu từ Revit
+
+| File | Lệnh / lớp | Việc làm |
+|---|---|---|
+| `ExportLibrary.cs` | `ExportLibraryCommand` | Quét `SourceDir` và mở từng family. Xuất `meta.json` (tham số, giá trị từng type, công thức), ảnh preview `.png` và lưới `.obj` cho từng type |
+| `FamilyPreviewWindow.cs` | `FamilyPreview.Show(uiapp, path)` | Cửa sổ **PreviewControl** kèm bảng tham số: sửa giá trị rồi Enter thì family regenerate và 3D cập nhật. **Place Family** tạo type mới rồi đặt vào project |
+| `OnlineFamilyLoader.cs` | `OnlineFamily.Download / Place`, `ApplyFromClipboardCommand` | Tải `.rfa` từ Releases về `%LOCALAPPDATA%\dh2\FamilyCache` (giữ **tên gốc** để tên family đúng). Áp JSON copy từ web |
+| `UploadToLibrary.cs` | `UploadFamilyCommand` | **Upload 1 family từ Revit lên web bằng 1 nút** (xem Bước 4b) |
+
+Sửa `SourceDir` và `OutDir` trong `ExportLibrary.cs`, rồi chạy lệnh **ExportLibrary** trong một Revit đang mở (project nào cũng được).
+Lệnh chạy lại được: family đã có `meta.json` sẽ bị bỏ qua. Với khoảng 13.000 family, nên chạy theo đợt (mỗi đợt vài nghìn) rồi khởi động lại Revit để giải phóng bộ nhớ. Lỗi được ghi vào `export\_errors.log`.
+Family host trên tường hoặc mặt (face-based) không đặt thử được ở điểm (0,0,0), nên chỉ có ảnh, không có OBJ.
+
+## Bước 4: Tạo catalog và upload `.rfa`
+
+```bash
+cd tools/python
+python build_catalog.py --export D:/dh2-library/export --rfa D:/dh2-library/rfa --docs ../../docs --repo dh2xd-git/dh2-family-library           # chỉ tạo catalog
+python build_catalog.py --export D:/dh2-library/export --rfa D:/dh2-library/rfa --docs ../../docs --repo dh2xd-git/dh2-family-library --upload  # + upload Releases
+cd ../.. && git add docs && git commit -m "Cập nhật thư viện" && git push
+```
+
+- Mỗi `.rfa` được upload với tên là **id ASCII** (ví dụ `lib-003/chn-600-3fa2b1c9.rfa`). Nhờ vậy URL không hỏng vì tên tiếng Nhật hay khoảng trắng. Tên gốc vẫn được giữ trong `catalog.json`.
+- Lần chạy sau chỉ upload các file mới hoặc đã sửa (so sánh sha1). Id cũ giữ nguyên release.
+- **Dung lượng web**: OBJ chỉ được sinh cho family *không* có builder tham số. Nếu `docs/` tiến gần 1 GB, hãy giảm `MeshDetail` trong `ExportLibrary.cs` hoặc chỉ xuất OBJ cho type đầu tiên. Cũng có thể tách thư mục `models` sang một repo Pages thứ hai rồi đổi đường dẫn `model` trong catalog.
+
+## Bước 4b: Upload từng family thẳng từ Revit (1 nút, không cần Python)
+
+Dùng khi thêm hoặc sửa vài family hằng ngày. Bước 3–4 dành cho lần nạp hàng loạt ban đầu. Hai cách dùng chung một catalog: `build_catalog.py` giữ nguyên các family đã upload từ Revit.
+
+**Làm một lần: tạo token**
+
+1. GitHub → avatar → **Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token**.
+2. *Repository access* chọn **Only select repositories** rồi chọn repo `dh2-family-library`.
+3. *Permissions → Repository permissions → **Contents: Read and write***. Chỉ cần quyền này: nó đủ để upload Release, ghi file và tạo commit.
+4. Đặt hạn dùng (ví dụ 1 năm), Generate, rồi copy token (dạng `github_pat_…`).
+5. Build add-in, copy `Dh2FamilyLibrary.addin` vào `%AppData%\Autodesk\Revit\Addins\<năm>\`, rồi mở Revit.
+
+**Mỗi lần upload**
+
+| Đang ở đâu | Làm gì |
+|---|---|
+| **Family Editor** | **Save** family, rồi chạy **dh2 · Upload to Library** |
+| **Project** | Chọn 1 family instance (hoặc chạy lệnh rồi click chọn), rồi chạy **dh2 · Upload to Library** |
+
+Trong hộp thoại, điền **Tên hiển thị**, **Hãng / nguồn**, **Repo** (`dh2xd-git/dh2-family-library`), **Branch** (`main`) và **Token**. Token chỉ cần nhập lần đầu: nó được mã hoá bằng DPAPI và lưu ở `%AppData%\dh2\settings.json`, chỉ tài khoản Windows của bạn mở được. Sau đó bấm **Upload**.
+
+Add-in sẽ tự làm:
+
+1. Lưu bản sao `.rfa` ra thư mục tạm (không đụng file gốc), rồi xuất thông số từng type, ảnh preview và OBJ.
+2. Upload `.rfa` lên Release `lib-NNN`. Nếu đã có file cùng id, file cũ bị thay bằng bản mới.
+3. Đọc `docs/catalog.json` mới nhất, thêm hoặc cập nhật family, rồi ghi catalog + ảnh + OBJ vào **một commit**. Nếu có người khác vừa push cùng lúc, add-in tự đọc lại và thử lại.
+4. Hiện link `https://dh2xd-git.github.io/dh2-family-library/#<id>`. GitHub Pages build lại trong khoảng 1–2 phút (xem tab **Actions** của repo), sau đó family có trên web.
+
+**Quy tắc cập nhật:** cùng **Hãng** và cùng **tên file .rfa** thì cùng id, nên upload lại sẽ *ghi đè* bản cũ. Đổi hãng hoặc đổi tên file thì thành family mới. Family mới có tên khớp `builders.json` (ví dụ `CHN_…`, `首長チャンバー…`) sẽ tự có nhãn **Tham số** và chỉnh được trên web.
+
+**Lỗi thường gặp**
+
+| Thông báo | Cách xử lý |
+|---|---|
+| Token không hợp lệ hoặc thiếu quyền | Token hết hạn, sai repo hoặc thiếu *Contents: Read and write*. Tạo token mới rồi dán vào ô Token |
+| `GET …/git/ref/heads/main → 404` | Repo chưa có commit nào hoặc branch tên khác. Push README lên trước, hoặc sửa ô Branch |
+| Web chưa thấy family | Chờ Pages build xong (tab Actions) rồi tải lại trang |
+| Family in-place / hệ thống | Không upload được. Hãy tạo family `.rfa` riêng |
+
+> Khi upload, Revit đứng trong vài giây (gọi mạng trên luồng chính của Revit). Với file lớn hơn vài chục MB, hãy upload hàng loạt bằng Bước 4.
+
+## Bước 5: Family có tham số chỉnh trên web
+
+Web không đọc được `.rfa` (định dạng đóng, cần chính Revit mới tính được hình học). Vì vậy với các family **dạng template** (chamber, miệng gió, dàn lạnh…), ta viết lại quy tắc hình học bằng JavaScript, gọi là **builder**. Mỗi family khớp builder sẽ có nhãn **Tham số** và chỉnh trực tiếp được trên web.
+
+**Gắn family vào builder:** sửa `tools/python/builders.json`. Trường `match` là regex theo tên file. Trường `map` ánh xạ *khoá builder → tên tham số trong family Revit*, ví dụ `"CF_D": "Front_DN"`.
+
+**Thêm builder mới:** trong `docs/index.html`, phần `BUILDERS`:
+
+```js
+my_hood: {
+  title: 'Chụp hút',
+  params: [N('W', 800, 'Kích thước', {min: 300, max: 3000}), N('D', 600, 'Kích thước'), N('H', 300, 'Kích thước'),
+           Bo('DUCT_ON', true, 'Đầu nối', {label: 'Top', with: 'DUCT_D'}), N('DUCT_D', 250, null, {min: 100, max: 800, step: 5})],
+  build(v, k) {                        // đơn vị mm, toạ độ như Revit: X dài, Y sâu, Z cao
+    k.box(0, 0, v.H / 2, v.W, v.D, v.H);                     // box(x, y, z tâm, dx, dy, dz, vật liệu?, xoay?)
+    if (v.DUCT_ON) k.cyl(0, 0, v.H + 50, v.DUCT_D / 2, 100, 'z', 'conn');  // cyl(x, y, z, r, dài, trục, vật liệu, rTrên?)
+  },
+  label: v => `${v.W}x${v.D}`        // hậu tố tên type khi copy sang Revit
+}
+```
+
+Family không có builder vẫn xem 3D được: web hiện OBJ cố định theo từng type kèm bảng thông số chỉ đọc.
+
+## Bước 6: Từ web vào Revit
+
+1. Trên web, chỉnh thông số rồi bấm **Copy thông số cho Revit**. Clipboard sẽ chứa JSON gồm `family`, `url`, `baseType`, `newType` và `params`.
+2. Trong Revit chạy lệnh **ApplyFromClipboard**. Lệnh sẽ tải family, tạo type `newType` với các thông số đó, rồi mở **cửa sổ PreviewControl** để bạn thấy hình học Revit thật trước khi bấm **Place Family**.
+3. Trong Online Family Browser hiện có, gắn nút **View 3D** vào `FamilyPreview.Show(uiapp, OnlineFamily.Download(url, file))` và nút **Place Family** vào `OnlineFamily.Place(uiapp, url, file)`. URL lấy bằng `release_base + asset` trong `catalog.json` (đọc trực tiếp từ GitHub Pages).
+
+Các lưu ý với `PreviewControl`:
+
+- Gọi trong ngữ cảnh API: trong `IExternalCommand.Execute` với cửa sổ modal (`ShowDialog`). Nếu dùng cửa sổ modeless thì phải đi qua `ExternalEvent`.
+- Luôn `Dispose()` PreviewControl **trước** `famDoc.Close(false)`. Code mẫu đã làm việc này trong `finally`, để tránh crash khi đóng cửa sổ.
+- Tham số do công thức điều khiển được hiển thị xám (chỉ đọc). Giá trị của chúng tự cập nhật sau mỗi lần regenerate.
+
+## Hướng nâng cao
+
+- **Chỉnh tham số bất kỳ family trên web mà không cần viết builder**: cần một Revit chạy trên cloud, ví dụ Autodesk Platform Services – Design Automation for Revit (trả phí theo lượt xử lý). Luồng xử lý: nhận tham số, regenerate, xuất glTF, rồi web hiển thị. Độ trễ vài chục giây mỗi lần đổi, nên phù hợp với nút "Tạo bản xem trước" hơn là cập nhật tức thì khi gõ.
+- **OBJ quá nặng**: có thể chuyển sang `.glb` nén Draco bằng `gltf-pipeline`, rồi đổi loader trên web sang `GLTFLoader`.

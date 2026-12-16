@@ -1,0 +1,44 @@
+{
+  "_note": "Family nào khớp 'match' (regex theo tên file) sẽ được xem/chỉnh tham số trực tiếp trên web bằng builder tương ứng trong docs/index.html. 'map' = khoá của builder -> tên tham số trong family Revit. Family không khớp: web hiện hình OBJ cố định theo từng type.",
+  "rules": [
+    {
+      "match": "首長チャンバー|^CHN_",
+      "builder": "airbox_neck",
+      "map": {
+        "L_BOX": "L_BOX", "W_BOX": "W_BOX", "H_BOX": "H_BOX",
+        "H_NEC": "H_NEC", "L_NEC": "L_NEC", "W_NEC": "W_NEC",
+        "L_GRILLE": "L_GRILLE", "W_GRILLE": "W_GRILLE", "T": "T",
+        "CF_ON": "Front", "CF_D": "Front_DN", "CB_ON": "Back", "CB_D": "Back_DN",
+        "CL_ON": "Left", "CL_D": "Left_DN", "CR_ON": "Right", "CR_D": "Right_DN",
+        "CT_ON": "Top", "CT_D": "Top_DN", "C_LEN": "Connector_Length"
+      }
+    },
+    {
+      "match": "直付けチャンバー|^CHD_",
+      "builder": "airbox_direct",
+      "map": {
+        "L_BOX": "L_BOX", "W_BOX": "W_BOX", "H_BOX": "H_BOX",
+        "L_GRILLE": "L_GRILLE", "W_GRILLE": "W_GRILLE", "T": "T",
+        "CF_ON": "Front", "CF_D": "Front_DN", "CB_ON": "Back", "CB_D": "Back_DN",
+        "CL_ON": "Left", "CL_D": "Left_DN", "CR_ON": "Right", "CR_D": "Right_DN",
+        "CT_ON": "Top", "CT_D": "Top_DN", "C_LEN": "Connector_Length"
+      }
+    },
+    {
+      "match": "壁吹出口|^VHS_",
+      "builder": "wall_outlet",
+      "map": { "W": "W", "H": "H", "FRAME": "Frame", "N_LOUVER": "Louver_Count", "ANGLE": "Louver_Angle", "DEPTH": "Plenum_Depth", "DAMPER": "OBD", "C_ON": "Connector", "C_D": "Connector_DN" }
+    },
+    {
+      "match": "アネモ|Anemo",
+      "builder": "ceiling_diffuser",
+      "map": { "FACE": "Face", "T": "Face_T", "RINGS": "Rings", "NECK_D": "Neck_D", "NECK_H": "Neck_H" }
+    }
+  ],
+  "category_names": {
+    "Air Terminals": "Miệng gió",
+    "Duct Accessories": "Chamber",
+    "Mechanical Equipment": "Thiết bị",
+    "Plumbing Fixtures": "Thiết bị vệ sinh"
+  }
+}

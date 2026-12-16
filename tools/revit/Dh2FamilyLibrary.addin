@@ -33,4 +33,12 @@
     <Text>dh2 · Upload to Library</Text>
     <VendorId>DH2</VendorId>
   </AddIn>
+  <AddIn Type="Command">
+    <Name>dh2 Remove Family</Name>
+    <Assembly>C:\dh2\Dh2.FamilyLibrary.dll</Assembly>
+    <AddInId>6b0f3c1e-2a51-4f7e-9a63-1d2c8e4b7a05</AddInId>
+    <FullClassName>Dh2.FamilyLibrary.RemoveFamilyCommand</FullClassName>
+    <Text>dh2 · Remove from Library</Text>
+    <VendorId>DH2</VendorId>
+  </AddIn>
 </RevitAddIns>

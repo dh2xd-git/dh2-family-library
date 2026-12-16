@@ -85,6 +85,7 @@ Lần build đầu cần Internet để tải gói NuGet. Nếu máy đã cài R
 | `FamilyPreviewWindow.cs` | `FamilyPreview.Show(uiapp, path)` | Cửa sổ **PreviewControl** kèm bảng tham số: sửa giá trị rồi Enter thì family regenerate và 3D cập nhật. **Place Family** tạo type mới rồi đặt vào project |
 | `OnlineFamilyLoader.cs` | `OnlineFamily.Download / Place`, `ApplyFromClipboardCommand` | Tải `.rfa` từ Releases về `%LOCALAPPDATA%\dh2\FamilyCache` (giữ **tên gốc** để tên family đúng). Áp JSON copy từ web |
 | `UploadToLibrary.cs` | `UploadFamilyCommand` | **Upload 1 family từ Revit lên web bằng 1 nút** (xem Bước 4b) |
+| `UploadToLibrary.cs` | `RemoveFamilyCommand` | **Xoá family khỏi web**: chọn trong danh sách → xoá file .rfa trên Releases + catalog + ảnh + OBJ (1 commit) |
 
 Sửa `SourceDir` và `OutDir` trong `ExportLibrary.cs`, rồi chạy lệnh **ExportLibrary** trong một Revit đang mở (project nào cũng được).
 Lệnh chạy lại được: family đã có `meta.json` sẽ bị bỏ qua. Với khoảng 13.000 family, nên chạy theo đợt (mỗi đợt vài nghìn) rồi khởi động lại Revit để giải phóng bộ nhớ. Lỗi được ghi vào `export\_errors.log`.
@@ -143,6 +144,14 @@ Add-in sẽ tự làm:
 | Family in-place / hệ thống | Không upload được. Hãy tạo family `.rfa` riêng |
 
 > Khi upload, Revit đứng trong vài giây (gọi mạng trên luồng chính của Revit). Với file lớn hơn vài chục MB, hãy upload hàng loạt bằng Bước 4.
+
+### Xoá family khỏi web
+
+Chạy **Add-Ins → External Tools → dh2 · Remove from Library**. Gõ tìm theo tên, file hoặc hãng, tick các family cần xoá, bấm **Xoá đã chọn** rồi xác nhận.
+
+- File `.rfa` trên GitHub Releases bị xoá **vĩnh viễn**, nên hãy giữ bản gốc trên máy.
+- Mục trong catalog, ảnh và OBJ bị gỡ trong một commit. Nếu xoá nhầm, có thể khôi phục từ lịch sử commit, hoặc đơn giản là upload lại family đó.
+- Lệnh dùng token đã lưu khi Upload. Nếu chưa có token, chạy Upload một lần trước.
 
 ## Bước 5: Family có tham số chỉnh trên web
 

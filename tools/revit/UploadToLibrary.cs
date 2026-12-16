@@ -36,6 +36,7 @@ using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using TextBox = System.Windows.Controls.TextBox;
 using Grid = System.Windows.Controls.Grid;
+using CheckBox = System.Windows.Controls.CheckBox;
 using HorizontalAlignment = System.Windows.HorizontalAlignment;
 using VerticalAlignment = System.Windows.VerticalAlignment;
 
@@ -285,15 +286,89 @@ namespace Dh2.FamilyLibrary
             }
         }
 
-        void DeleteAsset(long releaseId, string name)
+        bool DeleteAsset(long releaseId, string name)
         {
             for (int page = 1; page < 20; page++)
             {
                 var list = JArray.Parse(SendRaw(HttpMethod.Get, Api($"/releases/{releaseId}/assets?per_page=100&page={page}")).Content.ReadAsStringAsync().Result);
-                if (list.Count == 0) return;
+                if (list.Count == 0) return false;
                 var a = list.OfType<JObject>().FirstOrDefault(x => (string)x["name"] == name);
-                if (a != null) { SendRaw(HttpMethod.Delete, Api("/releases/assets/" + (long)a["id"])); return; }
+                if (a != null)
+                {
+                    var r = SendRaw(HttpMethod.Delete, Api("/releases/assets/" + (long)a["id"]));
+                    if (!r.IsSuccessStatusCode) throw new Exception("Xoá file " + name + " trên Release lỗi " + (int)r.StatusCode);
+                    return true;
+                }
             }
+            return false;
+        }
+
+        long? ReleaseId(string tag)
+        {
+            var res = SendRaw(HttpMethod.Get, Api("/releases/tags/" + tag));
+            return res.IsSuccessStatusCode ? (long?)(long)JObject.Parse(res.Content.ReadAsStringAsync().Result)["id"] : null;
+        }
+
+        bool Exists(string path) =>
+            SendRaw(HttpMethod.Get, Api("/contents/" + path + "?ref=" + Uri.EscapeDataString(_branch))).IsSuccessStatusCode;
+
+        /// <summary>Danh sách family hiện có trên web (đọc docs/catalog.json).</summary>
+        public List<JObject> ListFamilies() =>
+            ((ReadJson("docs/catalog.json")?["families"] as JArray) ?? new JArray()).OfType<JObject>().ToList();
+
+        /// <summary>Xoá family: file .rfa trên Release + mục trong catalog + ảnh + OBJ, trong 1 commit.</summary>
+        /// <returns>Số family đã xoá khỏi web.</returns>
+        public int Remove(ICollection<string> ids)
+        {
+            bool assetsDone = false;
+            for (int attempt = 0; attempt < 3; attempt++)
+            {
+                string head = (string)Send(HttpMethod.Get, Api("/git/ref/heads/" + _branch))["object"]["sha"];
+                string baseTree = (string)Send(HttpMethod.Get, Api("/git/commits/" + head))["tree"]["sha"];
+                JObject catalog = ReadJson("docs/catalog.json");
+                var fams = catalog?["families"] as JArray;
+                if (fams == null) return 0;
+                var victims = fams.OfType<JObject>().Where(f => ids.Contains((string)f["id"])).ToList();
+                if (victims.Count == 0) return 0;
+
+                if (!assetsDone)
+                {
+                    foreach (var g in victims.Where(v => v["asset"] != null).GroupBy(v => ((string)v["asset"]).Split('/')[0]))
+                    {
+                        long? rid = ReleaseId(g.Key);
+                        if (rid == null) continue;
+                        foreach (var v in g) DeleteAsset(rid.Value, ((string)v["asset"]).Split('/')[1]);
+                    }
+                    assetsDone = true;
+                }
+
+                var tree = new JArray();
+                var paths = new HashSet<string>();
+                foreach (var v in victims)
+                {
+                    if (v["thumb"] != null) paths.Add("docs/" + (string)v["thumb"]);
+                    foreach (JObject t in (v["types"] as JArray ?? new JArray()).OfType<JObject>())
+                        if (t["model"] != null) paths.Add("docs/" + (string)t["model"]);
+                    v.Remove();
+                }
+                foreach (string p in paths.Where(Exists))   // sha = null => xoá file khỏi repo
+                    tree.Add(new JObject { ["path"] = p, ["mode"] = "100644", ["type"] = "blob", ["sha"] = JValue.CreateNull() });
+                string blob = (string)Send(HttpMethod.Post, Api("/git/blobs"), new JObject
+                {
+                    ["content"] = Convert.ToBase64String(Encoding.UTF8.GetBytes(catalog.ToString(Formatting.None))), ["encoding"] = "base64"
+                })["sha"];
+                tree.Add(new JObject { ["path"] = "docs/catalog.json", ["mode"] = "100644", ["type"] = "blob", ["sha"] = blob });
+                string newTree = (string)Send(HttpMethod.Post, Api("/git/trees"), new JObject { ["base_tree"] = baseTree, ["tree"] = tree })["sha"];
+                string names = string.Join(", ", victims.Select(v => (string)v["name"]).Take(5)) + (victims.Count > 5 ? $" … (+{victims.Count - 5})" : "");
+                string commit = (string)Send(HttpMethod.Post, Api("/git/commits"), new JObject
+                {
+                    ["message"] = "Xoá family: " + names, ["tree"] = newTree, ["parents"] = new JArray(head)
+                })["sha"];
+                var res = SendRaw(new HttpMethod("PATCH"), Api("/git/refs/heads/" + _branch), new JObject { ["sha"] = commit, ["force"] = false });
+                if (res.IsSuccessStatusCode) return victims.Count;
+                if ((int)res.StatusCode != 422) throw new Exception("Cập nhật branch lỗi " + (int)res.StatusCode);
+            }
+            throw new Exception("Repo đang được cập nhật liên tục, thử lại sau.");
         }
 
         JObject ReadJson(string path) { string s = ReadRaw(path); return s == null ? null : JObject.Parse(s); }
@@ -339,6 +414,112 @@ namespace Dh2.FamilyLibrary
             string owner = p[0].ToLowerInvariant();
             return p[1].ToLowerInvariant() == owner + ".github.io" ? $"https://{owner}.github.io/" : $"https://{owner}.github.io/{p[1]}/";
         }
+    }
+
+
+    // ------------------------------------------------------------------
+    //  Lệnh "Remove from Library": chọn family trong danh sách rồi xoá khỏi web
+    // ------------------------------------------------------------------
+    [Transaction(TransactionMode.Manual)]
+    public class RemoveFamilyCommand : IExternalCommand
+    {
+        public Result Execute(ExternalCommandData data, ref string message, ElementSet elements)
+        {
+            var cfg = LibrarySettings.Load();
+            if (string.IsNullOrEmpty(cfg.Token))
+            { TaskDialog.Show("dh2", "Chưa có GitHub token. Chạy \"dh2 · Upload to Library\" một lần để nhập và lưu token."); return Result.Cancelled; }
+            try
+            {
+                var gh = new GitHubLibrary(cfg.Repo, cfg.Branch, cfg.Token);
+                List<JObject> fams = gh.ListFamilies();
+                if (fams.Count == 0) { TaskDialog.Show("dh2", "Thư viện " + cfg.Repo + " chưa có family nào."); return Result.Cancelled; }
+
+                var win = new RemoveDialog(fams, cfg.Repo);
+                new WindowInteropHelper(win).Owner = data.Application.MainWindowHandle;
+                if (win.ShowDialog() != true || win.Selected.Count == 0) return Result.Cancelled;
+
+                var td = new TaskDialog("Xoá family khỏi dh2 Family Library")
+                {
+                    MainIcon = TaskDialogIcon.TaskDialogIconWarning,
+                    MainInstruction = $"Xoá {win.Selected.Count} family khỏi web?",
+                    MainContent = "File .rfa trên GitHub Releases sẽ bị xoá vĩnh viễn (hãy chắc chắn bạn còn bản trên máy).\n" +
+                                  "Mục trong danh mục, ảnh và hình 3D bị gỡ khỏi web; có thể khôi phục qua lịch sử commit trên GitHub.",
+                    CommonButtons = TaskDialogCommonButtons.Yes | TaskDialogCommonButtons.No,
+                    DefaultButton = TaskDialogResult.No
+                };
+                if (td.Show() != TaskDialogResult.Yes) return Result.Cancelled;
+
+                int n = gh.Remove(win.Selected);
+                TaskDialog.Show("dh2 Family Library", $"Đã xoá {n} family. Web cập nhật sau khoảng 1–2 phút.");
+                return Result.Succeeded;
+            }
+            catch (Exception ex) { message = "Xoá lỗi: " + ex.Message; return Result.Failed; }
+        }
+    }
+
+    public class RemoveDialog : Window
+    {
+        readonly List<JObject> _all;
+        readonly HashSet<string> _picked = new HashSet<string>();
+        readonly TextBox _filter = new TextBox { MinHeight = 28, Padding = new Thickness(4, 2, 4, 2) };
+        readonly StackPanel _list = new StackPanel();
+        readonly TextBlock _count = new TextBlock { VerticalAlignment = VerticalAlignment.Center, Foreground = System.Windows.Media.Brushes.DimGray };
+        public HashSet<string> Selected => _picked;
+
+        public RemoveDialog(List<JObject> fams, string repo)
+        {
+            _all = fams.OrderBy(f => (string)f["name"]).ToList();
+            Title = "Remove from dh2 Family Library — " + repo;
+            Width = 620; Height = 640; WindowStartupLocation = WindowStartupLocation.CenterOwner; FontSize = 13;
+
+            var root = new DockPanel { Margin = new Thickness(14) };
+            var top = new StackPanel();
+            top.Children.Add(new TextBlock { Text = "Tìm (tên, file, hãng):", Margin = new Thickness(0, 0, 0, 4) });
+            top.Children.Add(_filter);
+            DockPanel.SetDock(top, Dock.Top); root.Children.Add(top);
+
+            var bottom = new DockPanel { Margin = new Thickness(0, 10, 0, 0) };
+            var del = new Button { Content = "Xoá đã chọn", MinWidth = 120, MinHeight = 32, Margin = new Thickness(8, 0, 0, 0),
+                                   Background = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0xc6, 0x28, 0x28)),
+                                   Foreground = System.Windows.Media.Brushes.White, FontWeight = FontWeights.SemiBold };
+            var cancel = new Button { Content = "Huỷ", MinWidth = 80, MinHeight = 32, IsCancel = true, Margin = new Thickness(8, 0, 0, 0) };
+            del.Click += (s, e) => { if (_picked.Count > 0) DialogResult = true; };
+            DockPanel.SetDock(cancel, Dock.Right); DockPanel.SetDock(del, Dock.Right);
+            bottom.Children.Add(cancel); bottom.Children.Add(del); bottom.Children.Add(_count);
+            DockPanel.SetDock(bottom, Dock.Bottom); root.Children.Add(bottom);
+
+            root.Children.Add(new ScrollViewer { Content = _list, Margin = new Thickness(0, 10, 0, 0), VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
+            Content = root;
+            _filter.TextChanged += (s, e) => Render();
+            Render();
+        }
+
+        void Render()
+        {
+            string[] q = _filter.Text.ToLowerInvariant().Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+            var hits = _all.Where(f =>
+            {
+                string hay = ((string)f["name"] + " " + (string)f["file"] + " " + (string)f["brand"] + " " + (string)f["cat"]).ToLowerInvariant();
+                return q.All(hay.Contains);
+            }).ToList();
+            _list.Children.Clear();
+            foreach (var f in hits.Take(500))
+            {
+                string id = (string)f["id"];
+                var cb = new CheckBox
+                {
+                    IsChecked = _picked.Contains(id), Margin = new Thickness(0, 3, 0, 3),
+                    Content = new TextBlock { Text = (string)f["name"] + "   ·  " + (string)f["file"] + "  ·  " + (string)f["brand"], TextTrimming = TextTrimming.CharacterEllipsis }
+                };
+                cb.Checked += (s, e) => { _picked.Add(id); Count(); };
+                cb.Unchecked += (s, e) => { _picked.Remove(id); Count(); };
+                _list.Children.Add(cb);
+            }
+            if (hits.Count > 500) _list.Children.Add(new TextBlock { Text = $"… còn {hits.Count - 500} family, gõ thêm từ khoá để thu hẹp.", Foreground = System.Windows.Media.Brushes.DimGray });
+            Count();
+        }
+
+        void Count() => _count.Text = $"Đã chọn {_picked.Count} / {_all.Count} family";
     }
 
     // ------------------------------------------------------------------

@@ -315,8 +315,12 @@ namespace Dh2.FamilyLibrary
             string txt = res.Content.ReadAsStringAsync().Result;
             if (!res.IsSuccessStatusCode)
             {
-                if (res.StatusCode == HttpStatusCode.Unauthorized || res.StatusCode == HttpStatusCode.Forbidden)
-                    throw new Exception("Token không hợp lệ hoặc thiếu quyền Contents: Read and write cho repo " + _repo);
+                string step = m + " " + url.Replace("https://api.github.com/repos/" + _repo, "");
+                if (res.StatusCode == HttpStatusCode.Unauthorized)
+                    throw new Exception("401 – GitHub không nhận token (sai, hết hạn hoặc đã bị xoá). Dán lại token mới vào ô GitHub token.\nBước: " + step);
+                if (res.StatusCode == HttpStatusCode.Forbidden || res.StatusCode == HttpStatusCode.NotFound && m != HttpMethod.Get)
+                    throw new Exception((int)res.StatusCode + " – Token hợp lệ nhưng không được GHI vào " + _repo +
+                        ". Sửa token: Repository access = Only select → " + _repo + "; Contents = Read and write.\nBước: " + step);
                 throw new Exception(m + " " + url + " -> " + (int)res.StatusCode + ": " + txt);
             }
             return txt.Length > 0 ? JObject.Parse(txt) : new JObject();

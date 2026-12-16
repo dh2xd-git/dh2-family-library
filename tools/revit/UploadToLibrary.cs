@@ -351,8 +351,13 @@ namespace Dh2.FamilyLibrary
 
         public static LibrarySettings Load()
         {
-            try { return File.Exists(FilePath) ? JsonConvert.DeserializeObject<LibrarySettings>(File.ReadAllText(FilePath)) : new LibrarySettings(); }
-            catch { return new LibrarySettings(); }
+            LibrarySettings s;
+            try { s = File.Exists(FilePath) ? JsonConvert.DeserializeObject<LibrarySettings>(File.ReadAllText(FilePath)) : null; }
+            catch { s = null; }
+            s = s ?? new LibrarySettings();
+            if (string.IsNullOrWhiteSpace(s.Repo) || s.Repo.StartsWith("ten-ban/", StringComparison.OrdinalIgnoreCase))
+                s.Repo = new LibrarySettings().Repo;   // bỏ giá trị mẫu còn lưu từ bản cũ
+            return s;
         }
 
         public void Save()

@@ -89,10 +89,13 @@ namespace Dh2.FamilyLibrary
                 if (!ok)
                     using (var t = new Transaction(fam, "dh2 morph type"))
                     {
+                        var quiet = new SilentFailures();
+                        SilentFailures.Apply(t, quiet);
                         t.Start();
                         try { fm.CurrentType = ft; fam.Regenerate(); Snap s = Capture(fam); ok = s != null && s.V.Count == b.V.Count; }
                         catch { ok = false; }
-                        finally { t.RollBack(); }
+                        finally { if (t.HasStarted() && !t.HasEnded()) t.RollBack(); }
+                        if (quiet.HadError) ok = false;
                     }
                 typeInfo.Add("{\"name\":" + Q(name) + ",\"same\":" + (ok ? "true" : "false") + "}");
             }
@@ -118,13 +121,17 @@ namespace Dh2.FamilyLibrary
 
         static Snap Perturb(Document fam, FamilyManager fm, FamilyParameter fp, double value)
         {
+            var quiet = new SilentFailures();
+            Snap snap = null;
             using (var t = new Transaction(fam, "dh2 morph"))
             {
+                SilentFailures.Apply(t, quiet);
                 t.Start();
-                try { fm.Set(fp, value); fam.Regenerate(); return Capture(fam); }
-                catch { return null; }                                   // giá trị làm family lỗi ràng buộc
+                try { fm.Set(fp, value); fam.Regenerate(); snap = Capture(fam); }
+                catch { snap = null; }                                   // giá trị làm family lỗi ràng buộc
                 finally { if (t.HasStarted() && !t.HasEnded()) t.RollBack(); }
             }
+            return quiet.HadError ? null : snap;                         // vỡ ràng buộc => bỏ qua tham số, không hỏi người dùng
         }
 
         /// <summary>Lưới tam giác của các khối hình (solid, family lồng) đang hiện trong family document.</summary>
@@ -150,6 +157,35 @@ namespace Dh2.FamilyLibrary
             var sb = new StringBuilder("\"");
             foreach (char c in s ?? "") { if (c == '"' || c == '\\') sb.Append('\\').Append(c); else if (c < 0x20) sb.AppendFormat("\\u{0:x4}", (int)c); else sb.Append(c); }
             return sb.Append('"').ToString();
+        }
+    }
+
+    /// <summary>Xử lý lỗi/cảnh báo của Revit trong im lặng: xoá cảnh báo, lỗi thì rollback và ghi nhận
+    /// (thay vì bật hộp thoại "Errors must be addressed" chặn người dùng).</summary>
+    public class SilentFailures : IFailuresPreprocessor
+    {
+        public bool HadError { get; private set; }
+
+        public static void Apply(Transaction t, SilentFailures handler)
+        {
+            FailureHandlingOptions o = t.GetFailureHandlingOptions();
+            o.SetFailuresPreprocessor(handler);
+            o.SetClearAfterRollback(true);
+            o.SetForcedModalHandling(false);
+            t.SetFailureHandlingOptions(o);
+        }
+
+        public FailureProcessingResult PreprocessFailures(FailuresAccessor fa)
+        {
+            bool error = false;
+            foreach (FailureMessageAccessor m in fa.GetFailureMessages())
+            {
+                if (m.GetSeverity() == FailureSeverity.Warning) fa.DeleteWarning(m);
+                else error = true;
+            }
+            if (!error) return FailureProcessingResult.Continue;
+            HadError = true;
+            return FailureProcessingResult.ProceedWithRollBack;
         }
     }
 }

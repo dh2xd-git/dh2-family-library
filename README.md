@@ -147,6 +147,7 @@ Add-in sẽ tự làm:
 |---|---|
 | Token không hợp lệ hoặc thiếu quyền | Token hết hạn, sai repo hoặc thiếu *Contents: Read and write*. Tạo token mới rồi dán vào ô Token |
 | `GET …/git/ref/heads/… → 404` / "không có nhánh" | Ô **Nhánh Git (branch)** bị gõ nhầm (ví dụ tên nhóm "Hàng rào"). Sửa thành `main`, tên nhóm thì nhập vào ô **Loại**. Nếu repo còn trống thì push README lên trước. |
+| Hộp thoại Revit *"Constraints are not satisfied" / "Can't make type"* khi upload | Do bước đo builder tự động thử một giá trị làm family vỡ ràng buộc. Bấm **Cancel**, upload vẫn tiếp tục. Bản add-in mới tự bỏ qua, không hiện hộp thoại. |
 | Web chưa thấy family | Chờ Pages build xong (tab Actions) rồi tải lại trang |
 | Family in-place / hệ thống | Không upload được. Hãy tạo family `.rfa` riêng |
 

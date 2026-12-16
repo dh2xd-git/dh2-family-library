@@ -89,8 +89,10 @@ namespace Dh2.FamilyLibrary
             bool placed = FamilyPreview.Show(data.Application, path, famDoc =>
             {
                 FamilyManager fm = famDoc.FamilyManager;
+                var quiet = new SilentFailures();
                 using (var t = new Transaction(famDoc, "dh2 apply web params"))
                 {
+                    SilentFailures.Apply(t, quiet);
                     t.Start();
                     FamilyType start = fm.Types.Cast<FamilyType>().FirstOrDefault(x => x.Name == baseType);
                     if (start != null) fm.CurrentType = start;
@@ -100,6 +102,9 @@ namespace Dh2.FamilyLibrary
                     foreach (var kv in values)
                         if (!FamilyValues.Set(fm, fm.get_Parameter(kv.Key), kv.Value)) skipped.Add(kv.Key);
                     t.Commit();
+                    if (quiet.HadError)
+                        TaskDialog.Show("dh2", "Bộ thông số từ web làm family vỡ ràng buộc kích thước nên chưa áp dụng được.\n" +
+                                               "Cửa sổ Preview mở với type gốc: chỉnh từng thông số trong đó.");
                     if (skipped.Count > 0)
                         TaskDialog.Show("dh2", "Không gán được (không có trong family hoặc do công thức điều khiển):\n" + string.Join(", ", skipped));
                 }

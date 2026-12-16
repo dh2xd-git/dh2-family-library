@@ -212,13 +212,16 @@ namespace Dh2.FamilyLibrary
         void Commit(FamilyParameter fp, object value)
         {
             if (_loading) return;
+            var quiet = new SilentFailures();
             using (var t = new Transaction(_fam, "dh2 set " + fp.Definition.Name))
             {
+                SilentFailures.Apply(t, quiet);
                 t.Start();
                 try
                 {
                     FamilyValues.Set(_fm, fp, value);
-                    if (t.Commit() != TransactionStatus.Committed) throw new Exception("Family không regenerate được với giá trị này.");
+                    if (t.Commit() != TransactionStatus.Committed || quiet.HadError)
+                        throw new Exception("Giá trị này làm family vỡ ràng buộc kích thước, đã hoàn tác. Thử giá trị khác.");
                 }
                 catch (Exception ex)
                 {

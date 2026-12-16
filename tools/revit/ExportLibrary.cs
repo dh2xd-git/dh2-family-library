@@ -156,6 +156,7 @@ namespace Dh2.FamilyLibrary
             {
                 using (var tx = new Transaction(proj, "dh2 probe"))
                 {
+                    SilentFailures.Apply(tx, new SilentFailures());   // không bật hộp thoại lỗi khi đặt thử
                     tx.Start();
                     try
                     {

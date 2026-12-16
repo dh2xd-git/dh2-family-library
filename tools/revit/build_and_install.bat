@@ -43,5 +43,5 @@ echo === XONG ===
 echo   DLL   : C:\dh2\Dh2.FamilyLibrary.dll
 echo   .addin: %ADDINS%\Dh2FamilyLibrary.addin
 echo   Goi gui dong nghiep: %~dp0dist\dh2-addin-Revit%REVIT%.zip
-echo Dong Revit (neu dang mo) roi mo lai. Lenh nam o tab Add-Ins ^> External Tools.
+echo Dong Revit (neu dang mo) roi mo lai. Lenh nam o tab dh2 Git tren ribbon.
 pause

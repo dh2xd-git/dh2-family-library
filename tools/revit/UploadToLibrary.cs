@@ -435,9 +435,13 @@ namespace Dh2.FamilyLibrary
             return _http.SendAsync(req).GetAwaiter().GetResult();
         }
 
-        string PagesUrl()
+        string PagesUrl() => PagesUrlFor(_repo);
+
+        /// <summary>Địa chỉ GitHub Pages của repo, ví dụ https://dh2xd-git.github.io/dh2-family-library/</summary>
+        public static string PagesUrlFor(string repo)
         {
-            string[] p = _repo.Split('/');
+            string[] p = (repo ?? "").Trim().Trim('/').Split('/');
+            if (p.Length < 2) return "https://github.com/";
             string owner = p[0].ToLowerInvariant();
             return p[1].ToLowerInvariant() == owner + ".github.io" ? $"https://{owner}.github.io/" : $"https://{owner}.github.io/{p[1]}/";
         }
@@ -445,7 +449,7 @@ namespace Dh2.FamilyLibrary
 
 
     // ------------------------------------------------------------------
-    //  Lệnh "Remove from Library": chọn family trong danh sách rồi xoá khỏi web
+    //  Lệnh "Xoá khỏi web" (tab dh2 Git): chọn family trong danh sách rồi xoá khỏi web
     // ------------------------------------------------------------------
     [Transaction(TransactionMode.Manual)]
     public class RemoveFamilyCommand : IExternalCommand
@@ -454,7 +458,7 @@ namespace Dh2.FamilyLibrary
         {
             var cfg = LibrarySettings.Load();
             if (string.IsNullOrEmpty(cfg.Token))
-            { TaskDialog.Show("dh2", "Chưa có GitHub token. Chạy \"dh2 · Upload to Library\" một lần để nhập và lưu token."); return Result.Cancelled; }
+            { TaskDialog.Show("dh2", "Chưa có GitHub token. Bấm tab dh2 Git → Upload family một lần để nhập và lưu token."); return Result.Cancelled; }
             try
             {
                 var gh = new GitHubLibrary(cfg.Repo, cfg.Branch, cfg.Token);

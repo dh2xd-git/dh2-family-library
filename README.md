@@ -61,7 +61,10 @@ File `.addin` chỉ trỏ tới DLL, nên **phải build DLL trước**. Nếu c
    - build DLL;
    - copy `Dh2.FamilyLibrary.dll` và `Newtonsoft.Json.dll` vào `C:\dh2\`;
    - copy `Dh2FamilyLibrary.addin` vào `%AppData%\Autodesk\Revit\Addins\<năm>\`.
-5. Mở Revit, vào tab **Add-Ins → External Tools**. Sẽ có 4 lệnh `dh2 · …`.
+5. Mở Revit: trên ribbon có tab riêng **dh2 Git** gồm 3 nhóm: *Thư viện* (Upload family, Xoá khỏi web, Xuất hàng loạt), *Dùng family* (Apply từ web, Preview family) và *Web* (Mở thư viện, Builder trực quan).
+
+   ![Tab dh2 Git](tools/revit/ribbon-preview.png)
+
 
 Lần build đầu cần Internet để tải gói NuGet. Nếu máy đã cài Revit đúng phiên bản, script dùng luôn `RevitAPI.dll` của máy.
 
@@ -120,8 +123,8 @@ Dùng khi thêm hoặc sửa vài family hằng ngày. Bước 3–4 dành cho l
 
 | Đang ở đâu | Làm gì |
 |---|---|
-| **Family Editor** | **Save** family, rồi chạy **dh2 · Upload to Library** |
-| **Project** | Chọn 1 family instance (hoặc chạy lệnh rồi click chọn), rồi chạy **dh2 · Upload to Library** |
+| **Family Editor** | **Save** family, rồi bấm **dh2 Git → Upload family** |
+| **Project** | Chọn 1 family instance (hoặc chạy lệnh rồi click chọn), rồi bấm **dh2 Git → Upload family** |
 
 Trong hộp thoại, điền **Tên hiển thị**, **Hãng / nguồn**, **Repo** (`dh2xd-git/dh2-family-library`), **Branch** (`main`) và **Token**. Token chỉ cần nhập lần đầu: nó được mã hoá bằng DPAPI và lưu ở `%AppData%\dh2\settings.json`, chỉ tài khoản Windows của bạn mở được. Sau đó bấm **Upload**.
 
@@ -151,7 +154,7 @@ Add-in sẽ tự làm:
 
 ### Xoá family khỏi web
 
-Chạy **Add-Ins → External Tools → dh2 · Remove from Library**. Gõ tìm theo tên, file hoặc hãng, tick các family cần xoá, bấm **Xoá đã chọn** rồi xác nhận.
+Bấm **dh2 Git → Xoá khỏi web**. Gõ tìm theo tên, file hoặc hãng, tick các family cần xoá, bấm **Xoá đã chọn** rồi xác nhận.
 
 - File `.rfa` trên GitHub Releases bị xoá **vĩnh viễn**, nên hãy giữ bản gốc trên máy.
 - Mục trong catalog, ảnh và OBJ bị gỡ trong một commit. Nếu xoá nhầm, có thể khôi phục từ lịch sử commit, hoặc đơn giản là upload lại family đó.
@@ -162,7 +165,7 @@ Chạy **Add-Ins → External Tools → dh2 · Remove from Library**. Gõ tìm t
 | Mức | Người nhận làm được gì | Bạn gửi gì | Người nhận cần |
 |---|---|---|---|
 | 1. Xem và tải | Tìm, xem 3D, nhập thông số, tải `.rfa` | Link web, hoặc link từng family (nút **Copy link**) | Trình duyệt. Không cần tài khoản |
-| 2. Dùng trong Revit | Preview thông số thật, Apply from clipboard, Place | Gói `dh2-addin-Revit2020.zip` | Chạy `install.bat`. Không cần token |
+| 2. Dùng trong Revit | Preview thông số thật, Apply từ web, Place | Gói `dh2-addin-Revit2020.zip` | Chạy `install.bat`. Không cần token |
 | 3. Upload / xoá | Thêm, sửa, xoá family trên web | Lời mời Collaborator | Tài khoản GitHub + token **classic** |
 
 **Mức 1: gửi link**
@@ -200,7 +203,7 @@ Web áp quy tắc ngay khi tải trang, nên family **đã upload không cần u
 
 ### Builder tự động (add-in tự làm khi upload, không phải thao tác gì)
 
-Khi bạn **Upload** (hoặc **Export Library**), add-in tự đo ảnh hưởng của từng tham số kích thước lên hình học, rồi lưu kết quả vào `docs/models/…/morph.json`. Cách đo:
+Khi bạn **Upload family** (hoặc **Xuất hàng loạt**), add-in tự đo ảnh hưởng của từng tham số kích thước lên hình học, rồi lưu kết quả vào `docs/models/…/morph.json`. Cách đo:
 - Lần lượt tăng và giảm từng tham số **độ dài / góc không có công thức** trong family, regenerate, rồi so sánh lưới tam giác. Không có gì được lưu vào file `.rfa`.
 - Từ đó web dựng lại hình 3D cho **giá trị bất kỳ** bạn nhập, dùng đúng tên tham số Revit. Nút **Copy thông số cho Revit** gửi sang Revit đúng các tên đó.
 

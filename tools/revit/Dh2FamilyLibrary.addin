@@ -1,44 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Copy vào %AppData%\Autodesk\Revit\Addins\<năm>\ ; sửa Assembly thành đường dẫn DLL đã build -->
+<!-- Copy vào %AppData%\Autodesk\Revit\Addins\<năm>\ ; sửa Assembly nếu DLL nằm chỗ khác.
+     Tạo tab "dh2 Git" trên ribbon với toàn bộ lệnh của dh2 Family Library. -->
 <RevitAddIns>
-  <AddIn Type="Command">
-    <Name>dh2 Export Library</Name>
+  <AddIn Type="Application">
+    <Name>dh2 Git</Name>
     <Assembly>C:\dh2\Dh2.FamilyLibrary.dll</Assembly>
-    <AddInId>6b0f3c1e-2a51-4f7e-9a63-1d2c8e4b7a01</AddInId>
-    <FullClassName>Dh2.FamilyLibrary.ExportLibraryCommand</FullClassName>
-    <Text>dh2 · Export Library</Text>
+    <AddInId>6b0f3c1e-2a51-4f7e-9a63-1d2c8e4b7a10</AddInId>
+    <FullClassName>Dh2.FamilyLibrary.App</FullClassName>
     <VendorId>DH2</VendorId>
-  </AddIn>
-  <AddIn Type="Command">
-    <Name>dh2 Apply From Clipboard</Name>
-    <Assembly>C:\dh2\Dh2.FamilyLibrary.dll</Assembly>
-    <AddInId>6b0f3c1e-2a51-4f7e-9a63-1d2c8e4b7a02</AddInId>
-    <FullClassName>Dh2.FamilyLibrary.ApplyFromClipboardCommand</FullClassName>
-    <Text>dh2 · Apply from clipboard</Text>
-    <VendorId>DH2</VendorId>
-  </AddIn>
-  <AddIn Type="Command">
-    <Name>dh2 Preview Local Family</Name>
-    <Assembly>C:\dh2\Dh2.FamilyLibrary.dll</Assembly>
-    <AddInId>6b0f3c1e-2a51-4f7e-9a63-1d2c8e4b7a03</AddInId>
-    <FullClassName>Dh2.FamilyLibrary.PreviewLocalFamilyCommand</FullClassName>
-    <Text>dh2 · Preview family</Text>
-    <VendorId>DH2</VendorId>
-  </AddIn>
-  <AddIn Type="Command">
-    <Name>dh2 Upload Family</Name>
-    <Assembly>C:\dh2\Dh2.FamilyLibrary.dll</Assembly>
-    <AddInId>6b0f3c1e-2a51-4f7e-9a63-1d2c8e4b7a04</AddInId>
-    <FullClassName>Dh2.FamilyLibrary.UploadFamilyCommand</FullClassName>
-    <Text>dh2 · Upload to Library</Text>
-    <VendorId>DH2</VendorId>
-  </AddIn>
-  <AddIn Type="Command">
-    <Name>dh2 Remove Family</Name>
-    <Assembly>C:\dh2\Dh2.FamilyLibrary.dll</Assembly>
-    <AddInId>6b0f3c1e-2a51-4f7e-9a63-1d2c8e4b7a05</AddInId>
-    <FullClassName>Dh2.FamilyLibrary.RemoveFamilyCommand</FullClassName>
-    <Text>dh2 · Remove from Library</Text>
-    <VendorId>DH2</VendorId>
+    <VendorDescription>dh2 Family Library</VendorDescription>
   </AddIn>
 </RevitAddIns>

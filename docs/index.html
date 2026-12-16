@@ -693,7 +693,7 @@ $('#params').addEventListener('click', async e => {
   };
   const txt = JSON.stringify(payload, null, 2), box = $('#jsonBox');
   box.hidden = false; box.querySelector('textarea').value = txt;
-  try { await navigator.clipboard.writeText(txt); $('#msg').textContent = 'Đã copy. Trong Revit bấm “Apply from clipboard”.'; }
+  try { await navigator.clipboard.writeText(txt); $('#msg').textContent = 'Đã copy. Trong Revit bấm tab dh2 Git → Apply từ web.'; }
   catch (err) { $('#msg').textContent = 'Trình duyệt chặn clipboard: chọn và copy JSON bên dưới.'; box.querySelector('textarea').select(); }
 });
 $('#vShare').addEventListener('click', async () => {

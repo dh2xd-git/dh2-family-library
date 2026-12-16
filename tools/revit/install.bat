@@ -19,7 +19,7 @@ powershell -NoProfile -Command "Get-ChildItem 'C:\dh2\*.dll' | Unblock-File" >nu
 
 echo.
 echo === Da cai dh2 Family Library cho Revit %REVIT% ===
-echo Mo Revit ^> tab Add-Ins ^> External Tools.
+echo Mo Revit ^> tab dh2 Git tren ribbon.
 pause
 exit /b 0
 :err

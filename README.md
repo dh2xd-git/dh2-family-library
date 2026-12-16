@@ -136,7 +136,7 @@ Add-in sẽ tự làm:
 - Nếu file mới đã đổi tên (ví dụ `…_v2.rfa`): bấm vào ô **Ghi đè lên**, gõ vài chữ đầu của tên family, rồi chọn family cần thay.
 - Nếu muốn tạo family mới: chọn **(Family mới – không ghi đè)**.
 
-**Quy tắc cập nhật:** cùng **Hãng** và cùng **tên file .rfa** thì cùng id, nên upload lại sẽ *ghi đè* bản cũ. Đổi hãng hoặc đổi tên file thì thành family mới. Family mới có tên khớp `builders.json` (ví dụ `CHN_…`, `首長チャンバー…`) sẽ tự có nhãn **Tham số** và chỉnh được trên web.
+**Quy tắc cập nhật:** cùng **Hãng** và cùng **tên file .rfa** thì cùng id, nên upload lại sẽ *ghi đè* bản cũ. Đổi hãng hoặc đổi tên file thì thành family mới. Family có tên khớp `docs/builders.json` (ví dụ `CHN_…`, `首長チャンバー…`) sẽ tự có nhãn **Tham số** và chỉnh được trên web.
 
 **Lỗi thường gặp**
 
@@ -184,28 +184,68 @@ Chạy **Add-Ins → External Tools → dh2 · Remove from Library**. Gõ tìm t
 
 > Repo đang ở chế độ public, nên ai có link cũng xem và tải được. Đừng đưa lên family có bản quyền hoặc thông tin nội bộ.
 
-## Bước 5: Family có tham số chỉnh trên web
+## Bước 5: Viết builder để chỉnh tham số trên web
 
-Web không đọc được `.rfa` (định dạng đóng, cần chính Revit mới tính được hình học). Vì vậy với các family **dạng template** (chamber, miệng gió, dàn lạnh…), ta viết lại quy tắc hình học bằng JavaScript, gọi là **builder**. Mỗi family khớp builder sẽ có nhãn **Tham số** và chỉnh trực tiếp được trên web.
+Trình duyệt không đọc được hình học bên trong `.rfa`. Muốn gõ thông số trên web mà hình 3D đổi theo, ta viết lại "công thức dựng hình" của family bằng JavaScript, gọi là **builder**. Mỗi builder dùng được cho **mọi family cùng dạng** (cùng logic hình học, khác kích thước).
 
-**Gắn family vào builder:** sửa `tools/python/builders.json`. Trường `match` là regex theo tên file. Trường `map` ánh xạ *khoá builder → tên tham số trong family Revit*, ví dụ `"CF_D": "Front_DN"`.
+```
+ family .rfa ── upload ──▶ catalog.json: type.v = { "Width": 3000, "Goc quay": 60, … }   (tên tham số Revit)
+                                   │
+ docs/builders.json:  match tên file ─▶ builder "door_bifold" + map { "W": "Width", "ANGLE": "Goc quay", … }
+                                   │
+ docs/index.html:  BUILDERS.door_bifold.build(v, k)  ──▶  hình 3D, cập nhật mỗi lần gõ
+```
 
-**Thêm builder mới:** trong `docs/index.html`, phần `BUILDERS`:
+Web áp quy tắc ngay khi tải trang, nên family **đã upload không cần upload lại**. Có sẵn ví dụ thật: **Cửa đi 4 cánh – Trượt gập** (`door_bifold`).
+
+### 5.1 Xem tên tham số của family
+Mở family trên web: các family chưa có builder hiện bảng *Thông số type (chỉ đọc)* với đúng tên tham số Revit. Hoặc trong Revit mở **Family Types**. Chọn những tham số **ảnh hưởng hình dạng**: kích thước, góc, số lượng, bật/tắt.
+
+### 5.2 Viết builder trong `docs/index.html` (mục `BUILDERS`)
 
 ```js
-my_hood: {
-  title: 'Chụp hút',
-  params: [N('W', 800, 'Kích thước', {min: 300, max: 3000}), N('D', 600, 'Kích thước'), N('H', 300, 'Kích thước'),
-           Bo('DUCT_ON', true, 'Đầu nối', {label: 'Top', with: 'DUCT_D'}), N('DUCT_D', 250, null, {min: 100, max: 800, step: 5})],
-  build(v, k) {                        // đơn vị mm, toạ độ như Revit: X dài, Y sâu, Z cao
-    k.box(0, 0, v.H / 2, v.W, v.D, v.H);                     // box(x, y, z tâm, dx, dy, dz, vật liệu?, xoay?)
-    if (v.DUCT_ON) k.cyl(0, 0, v.H + 50, v.DUCT_D / 2, 100, 'z', 'conn');  // cyl(x, y, z, r, dài, trục, vật liệu, rTrên?)
+door_bifold: {
+  title: 'Cửa xếp trượt gập',
+  params: [                                   // mỗi dòng = 1 ô nhập trên web
+    N('W', 3000, 'Lỗ cửa', {label: 'Width', min: 600, max: 8000}),          // N = số (mm)
+    N('ANGLE', 60, 'Cánh', {label: 'Goc quay', min: 0, max: 90, unit: '°'}),
+    N('N', 4, 'Cánh', {label: 'Số cánh (chẵn)', min: 2, max: 12, step: 2, unit: ''}),
+    // Bo('KEY', true, 'Nhóm', {label: '…'})  = ô tick (Yes/No)
+    // Tx('KEY', 'chữ', 'Nhóm', {label: '…'}) = chữ, không ảnh hưởng hình
+  ],
+  build(v, k) {                               // v = giá trị hiện tại, k = bộ dựng hình
+    k.box(-v.W / 2 + 25, 0, v.H / 2, 50, 100, v.H, 'dark');   // khuôn trái
+    // … xem code đầy đủ trong index.html
   },
-  label: v => `${v.W}x${v.D}`        // hậu tố tên type khi copy sang Revit
+  label: v => `${v.W}x${v.H}-${v.ANGLE}deg`   // hậu tố tên type khi Copy sang Revit
 }
 ```
 
-Family không có builder vẫn xem 3D được: web hiện OBJ cố định theo từng type kèm bảng thông số chỉ đọc.
+| Lệnh dựng | Ý nghĩa |
+|---|---|
+| `k.box(x, y, z, dx, dy, dz, màu?, [rx, ry, rz]?)` | Khối hộp, **tâm** tại (x, y, z), kích thước dx × dy × dz (mm), xoay tuỳ chọn (radian) |
+| `k.cyl(x, y, z, r, dài, trục, màu?, rTrên?)` | Trụ hoặc nón, tâm (x, y, z), bán kính r. Trục `'x'`, `'y'` hoặc `'z'`. Có `rTrên` thì thành hình nón cụt |
+| Màu | `'body'` (xám), `'dark'` (xám đậm), `'grille'` (trắng), `'conn'` (xanh, đầu nối) |
+| Toạ độ | Giống Revit: **X** dọc, **Y** ngang, **Z** lên trên, đơn vị mm. `R` = đổi độ sang radian (`v.ANGLE * R`) |
+
+### 5.3 Nối builder với family trong `docs/builders.json`
+
+```json
+{ "match": "CuaDi4CanhTruotGap|Truot ?gap",
+  "builder": "door_bifold",
+  "map": { "W": "Width", "H": "Height", "LEAF_W": "Rong canh", "LEAF_H": "Cao canh",
+           "GAP": "Canh cach san", "ANGLE": "Goc quay" } }
+```
+
+- `match`: mẫu tìm trong **tên file .rfa**, không phân biệt hoa thường, `|` nghĩa là "hoặc".
+- `map`: **khoá trong builder → tên tham số trong family Revit**. Khoá nào không có trong map thì dùng giá trị mặc định của builder (ví dụ `FRAME`, `THK`, `N`).
+- Nút **Copy thông số cho Revit** dùng map theo chiều ngược lại, nên Revit nhận đúng tên `Width`, `Goc quay`… Tham số do công thức điều khiển thì add-in tự bỏ qua.
+
+### 5.4 Sửa và kiểm tra
+
+- **Sửa ngay trên GitHub:** mở file trong repo → bấm biểu tượng bút chì (*Edit*) → sửa → **Commit changes**. Web cập nhật sau 1–2 phút.
+- **Thử trên máy trước:** `cd docs` → `python -m http.server 8000` → mở `http://localhost:8000`. Nếu hình không hiện, bấm F12 và xem tab **Console**: lỗi JavaScript hiện ở đó.
+- Builder chỉ là **hình đơn giản hoá** để xem nhanh. Hình chuẩn xem trong cửa sổ PreviewControl của Revit.
 
 ## Bước 6: Từ web vào Revit
 

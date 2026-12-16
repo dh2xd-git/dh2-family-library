@@ -165,7 +165,7 @@ namespace Dh2.FamilyLibrary
                 string head = (string)Send(HttpMethod.Get, Api("/git/ref/heads/" + _branch))["object"]["sha"];
                 string baseTree = (string)Send(HttpMethod.Get, Api("/git/commits/" + head))["tree"]["sha"];
                 JObject catalog = ReadJson("docs/catalog.json") ?? new JObject { ["name"] = "dh2 Family Library", ["families"] = new JArray() };
-                JObject rules = ReadJson("tools/python/builders.json") ?? new JObject();
+                JObject rules = ReadJson("docs/builders.json") ?? new JObject();
                 var fams = (JArray)catalog["families"];
                 JObject old = fams.OfType<JObject>().FirstOrDefault(f => (string)f["id"] == id);
                 string tag = old != null ? ((string)old["asset"]).Split('/')[0] : PickTag(fams);

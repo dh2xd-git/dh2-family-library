@@ -47,7 +47,7 @@ def main():
     ap.add_argument("--rfa", required=True, help="thư mục gốc chứa .rfa (SourceDir trong Revit)")
     ap.add_argument("--docs", default="docs", help="thư mục web (GitHub Pages)")
     ap.add_argument("--repo", required=True, help="owner/repo trên GitHub")
-    ap.add_argument("--builders", default=str(Path(__file__).with_name("builders.json")))
+    ap.add_argument("--builders", default=str(Path(__file__).resolve().parents[2] / "docs" / "builders.json"))
     ap.add_argument("--name", default="dh2 Family Library")
     ap.add_argument("--upload", action="store_true", help="upload .rfa lên GitHub Releases bằng gh")
     a = ap.parse_args()

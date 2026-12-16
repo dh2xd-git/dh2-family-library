@@ -200,7 +200,7 @@ const BUILDERS = {
   wall_outlet: {
     title: 'Miệng gió tường (壁吹出口)',
     params: [N('W', 400, 'Mặt miệng gió', {min:100, max:2000}), N('H', 200, 'Mặt miệng gió', {min:80, max:1200}), N('FRAME', 30, 'Mặt miệng gió', {min:10, max:80, step:1}),
-             N('N_LOUVER', 6, 'Cánh gió', {label:'Số cánh', min:2, max:40, step:1}), N('ANGLE', 15, 'Cánh gió', {label:'Góc cánh (°)', min:-45, max:45, step:1, unit:'°'}),
+             N('N_LOUVER', 6, 'Cánh gió', {label:'Số cánh', min:2, max:40, step:1, unit:''}), N('ANGLE', 15, 'Cánh gió', {label:'Góc cánh', min:-45, max:45, step:1, unit:'°'}),
              N('DEPTH', 200, 'Plenum phía sau', {min:50, max:800}), Bo('DAMPER', true, 'Plenum phía sau', {label:'Có damper OBD'}),
              Bo('C_ON', true, 'Đầu nối (tick = bật, số = Ø mm)', {label:'Back', with:'C_D'}), N('C_D', 150, null, {min:50, max:800, step:5})],
     build(v, k) {
@@ -216,7 +216,7 @@ const BUILDERS = {
   },
   ceiling_diffuser: {
     title: 'Miệng gió tròn âm trần (アネモ)',
-    params: [N('FACE', 450, 'Mặt', {label:'Kích thước mặt □', min:150, max:900}), N('T', 8, 'Mặt', {label:'Dày mặt', min:2, max:40, step:1}), N('RINGS', 3, 'Mặt', {label:'Số vòng côn', min:1, max:6, step:1}),
+    params: [N('FACE', 450, 'Mặt', {label:'Kích thước mặt □', min:150, max:900}), N('T', 8, 'Mặt', {label:'Dày mặt', min:2, max:40, step:1}), N('RINGS', 3, 'Mặt', {label:'Số vòng côn', min:1, max:6, step:1, unit:''}),
              N('NECK_D', 200, 'Cổ', {label:'Ø cổ', min:100, max:600, step:5}), N('NECK_H', 150, 'Cổ', {label:'Chiều cao cổ', min:30, max:500})],
     build(v, k) {
       k.box(0, 0, v.T / 2, v.FACE, v.FACE, v.T, 'grille');
@@ -226,6 +226,31 @@ const BUILDERS = {
       k.cyl(0, 0, v.T + v.NECK_H / 2, Math.min(v.NECK_D, v.FACE * .9) / 2, v.NECK_H, 'z', 'conn');
     },
     label: v => `#${Math.round(v.NECK_D / 10)}-${v.FACE}`
+  },
+  // Ví dụ viết cho family "Cửa đi 4 cánh – Trượt gập" (dh2-VP-CuaDi4CanhTruotGap.rfa).
+  // Gốc toạ độ = tâm lỗ cửa trên mặt sàn; X dọc tường, Y vuông góc tường, Z lên trên.
+  door_bifold: {
+    title: 'Cửa xếp trượt gập',
+    params: [N('W', 3000, 'Lỗ cửa', {label:'Width', min:600, max:8000}), N('H', 2400, 'Lỗ cửa', {label:'Height', min:1500, max:4000}),
+             N('FRAME', 50, 'Lỗ cửa', {label:'Khung', min:20, max:150, step:5}),
+             N('LEAF_W', 735.5, 'Cánh', {label:'Rong canh', min:200, max:2000, step:0.5}), N('LEAF_H', 2308, 'Cánh', {label:'Cao canh', min:1000, max:4000}),
+             N('THK', 40, 'Cánh', {label:'Dày cánh', min:20, max:100, step:1}), N('N', 4, 'Cánh', {label:'Số cánh (chẵn)', min:2, max:12, step:2, unit:''}),
+             N('GAP', 32, 'Cánh', {label:'Canh cach san', min:0, max:200, step:1}), N('ANGLE', 60, 'Cánh', {label:'Goc quay', min:0, max:90, step:1, unit:'°'})],
+    build(v, k) {
+      const {W, H, FRAME:F, LEAF_W:L, LEAF_H:LH, THK, GAP} = v, a = v.ANGLE * R, half = Math.max(1, Math.round(v.N / 2));
+      k.box(-W / 2 + F / 2, 0, H / 2, F, 100, H, 'dark');            // khuôn trái
+      k.box(W / 2 - F / 2, 0, H / 2, F, 100, H, 'dark');             // khuôn phải
+      k.box(0, 0, H - F / 2, W, 100, F, 'dark');                     // khuôn trên
+      for (const s of [-1, 1]) {                                     // 2 bộ cánh: trái gập sang phải, phải gập sang trái
+        let x = s * (W / 2 - F), y = 0;
+        for (let j = 0; j < half; j++) {
+          const dx = -s * Math.cos(a) * L, dy = (j % 2 ? -1 : 1) * Math.sin(a) * L;   // cánh chẵn/lẻ gập zig-zag
+          k.box(x + dx / 2, y + dy / 2, GAP + LH / 2, L, THK, LH, 'grille', [0, 0, Math.atan2(dy, dx)]);
+          x += dx; y += dy;
+        }
+      }
+    },
+    label: v => `${v.W}x${v.H}-${v.ANGLE}deg`
   },
   ducted_unit: {
     title: 'Dàn lạnh nối ống gió (ẩn trần)',
@@ -492,7 +517,7 @@ function field(p, b) {
     return `<label class="chk"><input type="checkbox" name="${p.key}" ${vals[p.key] ? 'checked' : ''} ${dis}>${lab}
       ${w ? `<input type="number" name="${w.key}" value="${esc(vals[w.key])}" min="${w.min}" max="${w.max}" step="${w.step}" aria-label="${lab} Ø" class="dn">` : ''}</label>`;
   }
-  const unit = p.type === 'num' ? ` (${p.unit || 'mm'})` : '';
+  const unit = p.type === 'num' && p.unit !== '' ? ` (${p.unit || 'mm'})` : '';
   const inp = p.type === 'num'
     ? `<input type="number" name="${p.key}" value="${esc(vals[p.key])}" min="${p.min}" max="${p.max}" step="${p.step}" inputmode="decimal" ${dis}>`
     : `<input type="text" name="${p.key}" value="${esc(vals[p.key])}" ${dis}>`;
@@ -569,8 +594,24 @@ addEventListener('hashchange', route);
 /* =========================================================
    5. KHỞI ĐỘNG
    ========================================================= */
-fetch('catalog.json', {cache:'no-cache'}).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(data => {
+/* Áp builder theo docs/builders.json ngay khi tải trang: family đã upload không cần upload lại.
+   map = khoá builder -> tên tham số trong family Revit; giá trị gốc của type giữ ở t.raw. */
+function applyRules(rules) {
+  for (const f of CAT.families) {
+    if (f.builder && BUILDERS[f.builder]) continue;
+    const r = (rules || []).find(r => BUILDERS[r.builder] && (() => { try { return new RegExp(r.match, 'i').test(f.file); } catch (e) { return false; } })());
+    if (!r) continue;
+    f.builder = r.builder; f.map = r.map || {};
+    for (const t of f.types || []) {
+      t.raw = t.v || {}; t.v = {};
+      for (const [key, rv] of Object.entries(f.map)) if (rv in t.raw) t.v[key] = t.raw[rv];
+    }
+  }
+}
+const getJson = u => fetch(u, {cache:'no-cache'}).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
+Promise.all([getJson('catalog.json'), getJson('builders.json').catch(() => null)]).then(([data, rules]) => {
   CAT = data;
+  applyRules(rules && rules.rules);
   CAT.families.forEach(f => { f._s = [f.name, f.file, f.brand, f.cat, f.ver, ...(f.tags || []), ...(f.types || []).map(t => t.name)].join(' ').toLowerCase(); byId.set(f.id, f); });
   buildFilters(); refresh();
   if (location.hash.length > 1 && byId.has(decodeURIComponent(location.hash.slice(1)))) route();

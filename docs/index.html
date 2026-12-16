@@ -119,6 +119,7 @@ button,input,select{font:inherit;color:inherit}
       <div class="vact">
         <select id="vType" aria-label="Type"></select>
         <a class="btn" id="vDl" href="#" target="_blank" rel="noopener">Tải .rfa</a>
+        <button class="btn ghost" id="vShare" type="button" title="Copy link tới family này để gửi người khác">Copy link</button>
       </div>
     </div>
     <div class="stage">
@@ -537,6 +538,13 @@ $('#params').addEventListener('click', async e => {
   box.hidden = false; box.querySelector('textarea').value = txt;
   try { await navigator.clipboard.writeText(txt); $('#msg').textContent = 'Đã copy. Trong Revit bấm “Apply from clipboard”.'; }
   catch (err) { $('#msg').textContent = 'Trình duyệt chặn clipboard: chọn và copy JSON bên dưới.'; box.querySelector('textarea').select(); }
+});
+$('#vShare').addEventListener('click', async () => {
+  if (!cur) return;
+  const link = location.origin + location.pathname + '#' + cur.id, b = $('#vShare');
+  try { await navigator.clipboard.writeText(link); b.textContent = 'Đã copy link'; }
+  catch (e) { b.textContent = 'Copy địa chỉ trên thanh trình duyệt'; }
+  setTimeout(() => b.textContent = 'Copy link', 2500);
 });
 $('#vType').addEventListener('change', e => { typeIdx = +e.target.value; loadType(!BUILDERS[cur.builder]); });
 $('#modes').addEventListener('click', e => {

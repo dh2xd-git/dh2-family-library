@@ -27,9 +27,21 @@ set ADDINS=%APPDATA%\Autodesk\Revit\Addins\%REVIT%
 if not exist "%ADDINS%" mkdir "%ADDINS%"
 copy /Y "%~dp0Dh2FamilyLibrary.addin" "%ADDINS%\" >nul
 
+REM ---- Dong goi de gui dong nghiep (khong can build) ----
+set DIST=%~dp0dist\Revit%REVIT%
+if exist "%DIST%" rmdir /s /q "%DIST%"
+mkdir "%DIST%"
+copy /Y "%~dp0bin\Release\Revit%REVIT%\Dh2.FamilyLibrary.dll" "%DIST%\" >nul
+copy /Y "%~dp0bin\Release\Revit%REVIT%\Newtonsoft.Json.dll" "%DIST%\" >nul
+copy /Y "%~dp0Dh2FamilyLibrary.addin" "%DIST%\" >nul
+copy /Y "%~dp0install.bat" "%DIST%\" >nul
+>"%DIST%\revit-version.txt" echo %REVIT%
+powershell -NoProfile -Command "Compress-Archive -Path '%DIST%\*' -DestinationPath '%~dp0dist\dh2-addin-Revit%REVIT%.zip' -Force"
+
 echo.
 echo === XONG ===
 echo   DLL   : C:\dh2\Dh2.FamilyLibrary.dll
 echo   .addin: %ADDINS%\Dh2FamilyLibrary.addin
+echo   Goi gui dong nghiep: %~dp0dist\dh2-addin-Revit%REVIT%.zip
 echo Dong Revit (neu dang mo) roi mo lai. Lenh nam o tab Add-Ins ^> External Tools.
 pause

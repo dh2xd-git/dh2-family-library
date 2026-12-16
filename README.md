@@ -153,6 +153,33 @@ Chạy **Add-Ins → External Tools → dh2 · Remove from Library**. Gõ tìm t
 - Mục trong catalog, ảnh và OBJ bị gỡ trong một commit. Nếu xoá nhầm, có thể khôi phục từ lịch sử commit, hoặc đơn giản là upload lại family đó.
 - Lệnh dùng token đã lưu khi Upload. Nếu chưa có token, chạy Upload một lần trước.
 
+## Chia sẻ thư viện cho người khác
+
+| Mức | Người nhận làm được gì | Bạn gửi gì | Người nhận cần |
+|---|---|---|---|
+| 1. Xem và tải | Tìm, xem 3D, nhập thông số, tải `.rfa` | Link web, hoặc link từng family (nút **Copy link**) | Trình duyệt. Không cần tài khoản |
+| 2. Dùng trong Revit | Preview thông số thật, Apply from clipboard, Place | Gói `dh2-addin-Revit2020.zip` | Chạy `install.bat`. Không cần token |
+| 3. Upload / xoá | Thêm, sửa, xoá family trên web | Lời mời Collaborator | Tài khoản GitHub + token **classic** |
+
+**Mức 1: gửi link**
+- Cả thư viện: `https://dh2xd-git.github.io/dh2-family-library/`
+- Một family: mở family đó rồi bấm **Copy link**. Link có dạng `…/dh2-family-library/#<id>`, người nhận bấm vào là mở thẳng family đó.
+- Người nhận bấm **Tải .rfa**, rồi trong Revit vào **Insert → Load Family**.
+
+**Mức 2: gửi add-in (không cần build)**
+1. Chạy `tools\revit\build_and_install.bat` trên máy bạn. Script tạo thêm file `tools\revit\dist\dh2-addin-Revit2020.zip`.
+2. Đưa gói lên GitHub: repo → **Releases → Draft a new release** → *Choose a tag*: gõ `addin-v1` → **Create new tag**. Kéo thả file zip vào ô *Attach binaries* → **Publish release**.
+3. Gửi link: `https://github.com/dh2xd-git/dh2-family-library/releases/download/addin-v1/dh2-addin-Revit2020.zip`
+4. Người nhận làm 3 bước: giải nén, **đóng Revit**, double-click `install.bat`. Script tự gỡ chặn file tải từ Internet.
+
+**Mức 3: cho phép upload / xoá**
+1. Repo → **Settings → Collaborators → Add people**, nhập username GitHub của người đó. Họ cần bấm chấp nhận trong email mời.
+2. Người đó tạo **token classic** tại `https://github.com/settings/tokens/new`, tick `public_repo`. Token *fine-grained* **không dùng được** để ghi vào repo của tài khoản khác.
+3. Trong hộp thoại Upload, giữ Repo là `dh2xd-git/dh2-family-library` và dán token **của họ**.
+4. Collaborator có toàn quyền ghi, kể cả xoá family. Muốn gỡ quyền: **Settings → Collaborators → Remove**. Nếu nhóm lớn, nên chuyển repo sang một **Organization** (miễn phí) để phân quyền theo nhóm.
+
+> Repo đang ở chế độ public, nên ai có link cũng xem và tải được. Đừng đưa lên family có bản quyền hoặc thông tin nội bộ.
+
 ## Bước 5: Family có tham số chỉnh trên web
 
 Web không đọc được `.rfa` (định dạng đóng, cần chính Revit mới tính được hình học). Vì vậy với các family **dạng template** (chamber, miệng gió, dàn lạnh…), ta viết lại quy tắc hình học bằng JavaScript, gọi là **builder**. Mỗi family khớp builder sẽ có nhãn **Tham số** và chỉnh trực tiếp được trên web.

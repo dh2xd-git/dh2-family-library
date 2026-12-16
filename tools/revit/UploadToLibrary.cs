@@ -96,7 +96,7 @@ namespace Dh2.FamilyLibrary
             try
             {
                 var gh = new GitHubLibrary(cfg.Repo, cfg.Branch, cfg.Token);
-                string url = gh.Publish(exp, rfa, dlg.DisplayName);
+                string url = gh.Publish(exp, rfa, dlg.DisplayName, dlg.Category);
                 var td = new TaskDialog("dh2 Family Library")
                 {
                     MainInstruction = (dlg.OverwriteId != null ? "Đã cập nhật: " : "Đã upload: ") + dlg.DisplayName,
@@ -154,7 +154,7 @@ namespace Dh2.FamilyLibrary
         string Api(string path) => "https://api.github.com/repos/" + _repo + path;
 
         /// <returns>Link tới family trên web.</returns>
-        public string Publish(string exportDir, string rfaPath, string displayName)
+        public string Publish(string exportDir, string rfaPath, string displayName, string category = null)
         {
             JObject meta = JObject.Parse(File.ReadAllText(Path.Combine(exportDir, "meta.json"), Encoding.UTF8));
             string id = (string)meta["id"];
@@ -174,6 +174,7 @@ namespace Dh2.FamilyLibrary
 
                 var files = new List<KeyValuePair<string, byte[]>>();
                 JObject entry = BuildEntry(meta, rules, tag, displayName, exportDir, files);
+                if (!string.IsNullOrWhiteSpace(category)) entry["cat"] = category.Trim();   // nhóm do người dùng chọn
                 if (old != null) old.Replace(entry); else fams.Add(entry);
                 catalog["release_base"] = "https://github.com/" + _repo + "/releases/download/";
                 files.Add(new KeyValuePair<string, byte[]>("docs/catalog.json", Encoding.UTF8.GetBytes(catalog.ToString(Formatting.None))));
@@ -418,6 +419,8 @@ namespace Dh2.FamilyLibrary
             if (!res.IsSuccessStatusCode)
             {
                 string step = m + " " + url.Replace("https://api.github.com/repos/" + _repo, "");
+                if (res.StatusCode == HttpStatusCode.NotFound && url.Contains("/git/ref/heads/"))
+                    throw new Exception("Repo " + _repo + " không có nhánh \"" + _branch + "\". Ô \"Nhánh Git (branch)\" phải là main (tên nhóm family nhập vào ô \"Loại\").");
                 if (res.StatusCode == HttpStatusCode.Unauthorized)
                     throw new Exception("401 – GitHub không nhận token (sai, hết hạn hoặc đã bị xoá). Dán lại token mới vào ô GitHub token.\nBước: " + step);
                 if (res.StatusCode == HttpStatusCode.Forbidden || res.StatusCode == HttpStatusCode.NotFound && m != HttpMethod.Get)
@@ -561,6 +564,9 @@ namespace Dh2.FamilyLibrary
         public string Repo = "dh2xd-git/dh2-family-library";
         public string Branch = "main";
         public string LastBrand = "dh2";
+
+        /// <summary>Tên nhánh Git hợp lệ: chữ không dấu, số, . _ - /, không có dấu cách.</summary>
+        public static bool ValidBranch(string b) => !string.IsNullOrWhiteSpace(b) && Regex.IsMatch(b.Trim(), @"^[A-Za-z0-9._/-]+$");
         public string TokenProtected = "";
 
         static string FilePath => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "dh2", "settings.json");
@@ -571,6 +577,7 @@ namespace Dh2.FamilyLibrary
             try { s = File.Exists(FilePath) ? JsonConvert.DeserializeObject<LibrarySettings>(File.ReadAllText(FilePath)) : null; }
             catch { s = null; }
             s = s ?? new LibrarySettings();
+            if (!ValidBranch(s.Branch)) s.Branch = "main";            // sửa giá trị sai đã lưu (vd. gõ nhầm tên nhóm vào ô Branch)
             if (string.IsNullOrWhiteSpace(s.Repo) || s.Repo.StartsWith("ten-ban/", StringComparison.OrdinalIgnoreCase))
                 s.Repo = new LibrarySettings().Repo;   // bỏ giá trị mẫu còn lưu từ bản cũ
             return s;
@@ -602,11 +609,14 @@ namespace Dh2.FamilyLibrary
     {
         readonly LibrarySettings _cfg;
         readonly TextBox _repo = Box(), _branch = Box(), _brand = Box(), _name = Box();
+        readonly ComboBox _cat = new ComboBox { MinHeight = 28, IsEditable = true, IsTextSearchEnabled = true };
         readonly PasswordBox _token = new PasswordBox { MinHeight = 28, Padding = new Thickness(4, 2, 4, 2) };
         readonly ComboBox _target = new ComboBox { MinHeight = 28, IsEditable = true, IsTextSearchEnabled = true, StaysOpenOnEdit = true };
         readonly TextBlock _hint = new TextBlock { TextWrapping = TextWrapping.Wrap, Foreground = System.Windows.Media.Brushes.DimGray, FontSize = 12 };
         readonly string _defaultName;
         public string Brand => _brand.Text.Trim();
+        /// <summary>Loại / nhóm hiển thị trên web (bộ lọc "Loại"). Trống = theo category của Revit.</summary>
+        public string Category => (_cat.Text ?? "").Trim();
         public string DisplayName => _name.Text.Trim();
         /// <summary>id family trên web sẽ bị ghi đè; null = family mới.</summary>
         public string OverwriteId => (_target.SelectedItem as FamItem)?.Id;
@@ -652,15 +662,18 @@ namespace Dh2.FamilyLibrary
                 .OrderByDescending(i => (string)i.F["brand"] == cfg.LastBrand).FirstOrDefault();
             _target.SelectionChanged += (s, e) => OnTarget();
             _target.SelectedItem = auto ?? items[0];
+            _cat.ItemsSource = (existing ?? new List<JObject>()).Select(f => (string)f["cat"]).Where(c => !string.IsNullOrWhiteSpace(c))
+                                .Distinct().OrderBy(c => c).ToList();
             Row("Ghi đè lên", _target, "Gõ vài chữ đầu của tên family để tìm nhanh");
             int hr = g.RowDefinitions.Count; g.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             Grid.SetRow(_hint, hr); Grid.SetColumn(_hint, 1); _hint.Margin = new Thickness(0, 0, 0, 6); g.Children.Add(_hint);
             OnTarget();
 
             Row("Tên hiển thị trên web", _name);
+            Row("Loại (nhóm trên web)", _cat, "Ví dụ: Hàng rào, Cửa đi, Chamber… Dùng cho bộ lọc \"Loại\" trên web. Để trống = theo category Revit.");
             Row("Hãng / nguồn", _brand, "Dùng cho bộ lọc trên web. Cùng hãng + cùng tên file = cập nhật family cũ.");
             Row("Repo (owner/repo)", _repo);
-            Row("Branch", _branch);
+            Row("Nhánh Git (branch)", _branch, "Tên nhánh Git của repo – để nguyên \"main\". Không phải nhóm family.");
             Row("GitHub token", _token, string.IsNullOrEmpty(cfg.TokenProtected) ? "Fine-grained token, quyền Contents: Read and write" : "Để trống = dùng token đã lưu");
 
             var ok = new Button { Content = "Upload", MinWidth = 110, MinHeight = 32, IsDefault = true, Margin = new Thickness(0, 12, 8, 0) };
@@ -681,6 +694,7 @@ namespace Dh2.FamilyLibrary
                 _name.Text = (string)it.F["name"];
                 _brand.Text = (string)it.F["brand"];
                 _brand.IsEnabled = false;
+                _cat.Text = (string)it.F["cat"] ?? "";
                 _hint.Text = "Thay file .rfa, ảnh, hình 3D và thông số của family này. Tên, hãng và link chia sẻ giữ nguyên (sửa tên hiển thị nếu muốn).";
             }
             else
@@ -688,6 +702,7 @@ namespace Dh2.FamilyLibrary
                 _name.Text = _defaultName;
                 _brand.Text = _cfg.LastBrand;
                 _brand.IsEnabled = true;
+                _cat.Text = "";
                 _hint.Text = _target.Items.Count > 1 ? "Tạo family mới trên web." : "Chưa đọc được danh sách family trên web – sẽ upload như family mới.";
             }
         }
@@ -699,6 +714,14 @@ namespace Dh2.FamilyLibrary
             if (!Regex.IsMatch(_repo.Text.Trim(), @"^[\w.-]+/[\w.-]+$")) { MessageBox.Show("Repo phải có dạng owner/repo."); return; }
             if (Brand.Length == 0 || DisplayName.Length == 0) { MessageBox.Show("Nhập tên hiển thị và hãng."); return; }
             if (_token.Password.Length == 0 && string.IsNullOrEmpty(_cfg.TokenProtected)) { MessageBox.Show("Nhập GitHub token."); return; }
+            if (!LibrarySettings.ValidBranch(_branch.Text))
+            {
+                MessageBox.Show("Ô \"Nhánh Git (branch)\" là tên nhánh của repo, thường là main – không phải tên nhóm family.\n" +
+                                "Muốn xếp family vào nhóm (vd. \"" + _branch.Text.Trim() + "\") thì nhập vào ô \"Loại (nhóm trên web)\".");
+                if (string.IsNullOrWhiteSpace(_cat.Text)) _cat.Text = _branch.Text.Trim();
+                _branch.Text = "main";
+                return;
+            }
             _cfg.Repo = _repo.Text.Trim(); _cfg.Branch = _branch.Text.Trim();
             if (OverwriteId == null) _cfg.LastBrand = Brand;
             if (_token.Password.Length > 0) _cfg.Token = _token.Password;

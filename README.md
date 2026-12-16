@@ -126,7 +126,7 @@ Dùng khi thêm hoặc sửa vài family hằng ngày. Bước 3–4 dành cho l
 | **Family Editor** | **Save** family, rồi bấm **dh2 Git → Upload family** |
 | **Project** | Chọn 1 family instance (hoặc chạy lệnh rồi click chọn), rồi bấm **dh2 Git → Upload family** |
 
-Trong hộp thoại, điền **Tên hiển thị**, **Hãng / nguồn**, **Repo** (`dh2xd-git/dh2-family-library`), **Branch** (`main`) và **Token**. Token chỉ cần nhập lần đầu: nó được mã hoá bằng DPAPI và lưu ở `%AppData%\dh2\settings.json`, chỉ tài khoản Windows của bạn mở được. Sau đó bấm **Upload**.
+Trong hộp thoại, điền **Tên hiển thị**, **Loại (nhóm trên web)** (ví dụ `Hàng rào`, `Cửa đi`; để trống thì dùng category Revit), **Hãng / nguồn**, **Repo** (`dh2xd-git/dh2-family-library`), **Nhánh Git (branch)** và **Token**. Ô branch luôn để `main`: đó là tên nhánh Git, không phải nhóm family. Token chỉ cần nhập lần đầu: nó được mã hoá bằng DPAPI và lưu ở `%AppData%\dh2\settings.json`, chỉ tài khoản Windows của bạn mở được. Sau đó bấm **Upload**.
 
 Add-in sẽ tự làm:
 
@@ -146,7 +146,7 @@ Add-in sẽ tự làm:
 | Thông báo | Cách xử lý |
 |---|---|
 | Token không hợp lệ hoặc thiếu quyền | Token hết hạn, sai repo hoặc thiếu *Contents: Read and write*. Tạo token mới rồi dán vào ô Token |
-| `GET …/git/ref/heads/main → 404` | Repo chưa có commit nào hoặc branch tên khác. Push README lên trước, hoặc sửa ô Branch |
+| `GET …/git/ref/heads/… → 404` / "không có nhánh" | Ô **Nhánh Git (branch)** bị gõ nhầm (ví dụ tên nhóm "Hàng rào"). Sửa thành `main`, tên nhóm thì nhập vào ô **Loại**. Nếu repo còn trống thì push README lên trước. |
 | Web chưa thấy family | Chờ Pages build xong (tab Actions) rồi tải lại trang |
 | Family in-place / hệ thống | Không upload được. Hãy tạo family `.rfa` riêng |
 

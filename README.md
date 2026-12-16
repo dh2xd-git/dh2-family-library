@@ -198,6 +198,20 @@ Trình duyệt không đọc được hình học bên trong `.rfa`. Muốn gõ 
 
 Web áp quy tắc ngay khi tải trang, nên family **đã upload không cần upload lại**. Có sẵn ví dụ thật: **Cửa đi 4 cánh – Trượt gập** (`door_bifold`).
 
+### Builder tự động (add-in tự làm khi upload, không phải thao tác gì)
+
+Khi bạn **Upload** (hoặc **Export Library**), add-in tự đo ảnh hưởng của từng tham số kích thước lên hình học, rồi lưu kết quả vào `docs/models/…/morph.json`. Cách đo:
+- Lần lượt tăng và giảm từng tham số **độ dài / góc không có công thức** trong family, regenerate, rồi so sánh lưới tam giác. Không có gì được lưu vào file `.rfa`.
+- Từ đó web dựng lại hình 3D cho **giá trị bất kỳ** bạn nhập, dùng đúng tên tham số Revit. Nút **Copy thông số cho Revit** gửi sang Revit đúng các tên đó.
+
+Lưu ý:
+- **Chính xác** với kích thước và vị trí tuyến tính, tức phần lớn family MEP và kiến trúc.
+- **Góc quay** chỉ gần đúng (có dấu ≈) và bị giới hạn ±15°.
+- Tham số làm **đổi số lượng phần tử** (mảng, ẩn/hiện) bị bỏ qua. Type khác cấu trúc với type gốc thì hiện hình cố định.
+- Family đã có builder trực quan hoặc builder code thì dùng builder đó (được ưu tiên).
+- Tuỳ chỉnh trong `MorphExporter.cs`: `Enabled` bật/tắt, `MaxParams = 40`, `MaxVertices = 60000`. Mỗi tham số cần 2 lần regenerate, nên family nhiều tham số upload lâu hơn vài chục giây.
+- Family upload **trước** bản add-in này cần upload lại (ô "Ghi đè lên" tự chọn) để có builder tự động.
+
 ### 5.0 Builder trực quan (khuyên dùng, không cần code)
 
 Mở `https://dh2xd-git.github.io/dh2-family-library/builder.html`, hoặc trên thư viện mở family rồi bấm **Tạo builder** / **Sửa builder**.

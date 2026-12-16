@@ -76,7 +76,13 @@ button,input,select{font:inherit;color:inherit}
 .vact{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .vact select{min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:0 10px;font-size:16px;max-width:220px}
 .back{display:none}
-.stage{position:relative;flex:1 1 52%;min-height:240px;background:var(--view)}
+.stage{position:relative;flex:1 1 46%;min-height:230px;background:var(--view)}
+.v2d{flex:0 0 auto;display:grid;grid-template-columns:repeat(3,minmax(140px,1fr));gap:8px;padding:8px 12px;border-top:1px solid var(--line);overflow-x:auto;background:var(--panel)}
+.v2d[hidden]{display:none}
+.v2d figure{margin:0}
+.v2d canvas{display:block;width:100%;height:clamp(120px,18vh,180px);background:#fff;border:1px solid var(--line);border-radius:8px}
+.v2d figcaption{font-size:13px;font-weight:600;margin-top:3px}
+.v2d small{font-weight:400;color:var(--mute)}
 #three{position:absolute;inset:0}
 #still{position:absolute;inset:48px 12px 64px;width:calc(100% - 24px);height:calc(100% - 112px);object-fit:contain;background:var(--view)}
 #three canvas{display:block;width:100%!important;height:100%!important;touch-action:none}
@@ -86,7 +92,7 @@ button,input,select{font:inherit;color:inherit}
 .seg button{border:0;background:none;min-height:40px;min-width:44px;padding:0 12px;font-size:14px;cursor:pointer}
 .seg button[aria-pressed=true]{background:var(--acc);color:#fff}
 .hint{position:absolute;right:12px;top:12px;font-size:13px;color:var(--mute)}
-.params{flex:1 1 48%;overflow:auto;padding:12px 18px 20px;border-top:1px solid var(--line)}
+.params{flex:1 1 40%;overflow:auto;padding:12px 18px 20px;border-top:1px solid var(--line)}
 .params h3{font-size:14px;color:var(--acc);margin:14px 0 8px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px 14px}
 .fld{display:flex;flex-direction:column;gap:3px;font-size:13px;color:var(--mute)}
@@ -132,8 +138,13 @@ button,input,select{font:inherit;color:inherit}
       <div class="hint">Kéo để xoay · cuộn để zoom</div>
       <div class="tools">
         <div class="seg" id="modes"><button type="button" data-m="shade" aria-pressed="true">Shaded</button><button type="button" data-m="hidden" aria-pressed="false">Hidden</button><button type="button" data-m="wire" aria-pressed="false">Wire</button></div>
-        <div class="seg" id="views"><button type="button" data-v="iso">3D</button><button type="button" data-v="top">Top</button><button type="button" data-v="front">Front</button><button type="button" data-v="right">Right</button></div>
+        <div class="seg" id="views"><button type="button" id="t2d" aria-pressed="true" title="Hiện / ẩn hình chiếu 2D">2D</button><button type="button" data-v="iso">3D</button><button type="button" data-v="top">Top</button><button type="button" data-v="front">Front</button><button type="button" data-v="right">Right</button></div>
       </div>
+    </div>
+    <div class="v2d" id="v2d">
+      <figure><canvas aria-label="Mặt bằng"></canvas><figcaption>Mặt bằng <small>(nhìn từ trên)</small></figcaption></figure>
+      <figure><canvas aria-label="Mặt đứng"></canvas><figcaption>Mặt đứng <small>(nhìn từ trước)</small></figcaption></figure>
+      <figure><canvas aria-label="Mặt bên"></canvas><figcaption>Mặt bên <small>(nhìn từ phải)</small></figcaption></figure>
     </div>
     <form class="params" id="params" autocomplete="off"></form>
   </section>
@@ -305,6 +316,11 @@ function kit(g) {
   };
   return {
     box: (x, y, z, sx, sy, sz, m = 'body', rot) => add(new THREE.BoxGeometry(Math.max(sx, .5), Math.max(sy, .5), Math.max(sz, .5)), m, x, y, z, rot),
+    mesh: (pos, idx, m = 'body') => {
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setIndex(new THREE.BufferAttribute(idx, 1)); geo.computeVertexNormals();
+      return add(geo, m, 0, 0, 0);
+    },
     cyl: (x, y, z, r, len, ax = 'z', m = 'conn', rTop) => add(new THREE.CylinderGeometry(Math.max(rTop ?? r, .5), Math.max(r, .5), Math.max(len, .5), 40), m, x, y, z,
            ax === 'z' ? [Math.PI / 2, 0, 0] : ax === 'x' ? [0, 0, -Math.PI / 2] : null)
   };
@@ -329,8 +345,44 @@ function loadObj(url) {
   });
 }
 
+function B(entry, ti = typeIdx) {
+  const b = BUILDERS[entry?.builder];
+  if (!b) return null;
+  if (b.auto && b.bad.has(entry.types?.[ti]?.name)) return null;   // type khác cấu trúc lưới -> dùng hình cố định
+  return b;
+}
+
+/* ---------- Builder tự động (morph.json do add-in đo trong Revit) ---------- */
+const morphCache = new Map();
+function loadMorph(f) {
+  if (!morphCache.has(f.morph)) morphCache.set(f.morph, fetch(f.morph).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }));
+  return morphCache.get(f.morph);
+}
+function morphBuilder(m) {
+  const base = Float32Array.from(m.v), idx = Uint32Array.from(m.f);
+  const params = m.params.map(p => {
+    const ang = p.kind === 'angle', d = p.def;
+    return {key:p.name, def:d, type:'num', label:p.name + (p.approx ? ' ≈' : ''), step:1, unit:ang ? '°' : 'mm',
+      g:(ang ? 'Góc' : 'Kích thước') + (p.approx ? ' (gần đúng)' : '') + ' – tự động từ Revit',
+      min:ang ? d - (p.approx ? 15 : 180) : Math.max(0, Math.round(d * .2)), max:ang ? d + (p.approx ? 15 : 180) : Math.max(100, Math.round(d * 4))};
+  });
+  return {
+    title:'Builder tự động', auto:true, params,
+    bad:new Set((m.types || []).filter(t => !t.same).map(t => t.name)),
+    label:v => params.filter(p => p.unit === 'mm').slice(0, 3).map(p => Math.round(v[p.key])).join('x'),
+    build(v, k) {
+      const pos = base.slice();
+      for (const p of m.params) {
+        const dv = (+v[p.name] || 0) - p.def; if (!dv) continue;
+        for (const [i, gx, gy, gz] of p.d) { pos[i * 3] += gx * dv; pos[i * 3 + 1] += gy * dv; pos[i * 3 + 2] += gz * dv; }
+      }
+      k.mesh(pos, idx, 'body');
+    }
+  };
+}
+
 function makeModel(entry, v, typeIdx) {
-  const b = BUILDERS[entry.builder];
+  const b = B(entry, typeIdx);
   if (b) { const g = new THREE.Group(); b.build(v, kit(g)); return Promise.resolve(g); }
   const t = entry.types[typeIdx] || entry.types[0];
   const url = t.model || entry.model;
@@ -382,7 +434,65 @@ let reqId = 0;
 function setModel(g, refit) {
   if (model) { root.remove(model); disposeGroup(model); }
   model = g; applyMode(g); root.add(g); showDims(); if (refit) fit();
+  queue2D();
 }
+
+/* ---------- Hình chiếu 2D: mặt bằng, mặt đứng, mặt bên (nét thấy, có kích thước bao) ---------- */
+const r2 = new THREE.WebGLRenderer({antialias:true, preserveDrawingBuffer:true});
+r2.setPixelRatio(1);
+let q2 = false;
+function queue2D() { if (!q2) { q2 = true; requestAnimationFrame(() => { q2 = false; render2D(); }); } }
+function dimLine(ctx, x1, y1, x2, y2, text, vertical) {
+  ctx.strokeStyle = '#2f8fdc'; ctx.fillStyle = '#16202b'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2);
+  const t = 5;   // vạch chặn hai đầu
+  if (vertical) { ctx.moveTo(x1 - t, y1); ctx.lineTo(x1 + t, y1); ctx.moveTo(x2 - t, y2); ctx.lineTo(x2 + t, y2); }
+  else { ctx.moveTo(x1, y1 - t); ctx.lineTo(x1, y1 + t); ctx.moveTo(x2, y2 - t); ctx.lineTo(x2, y2 + t); }
+  ctx.stroke();
+  ctx.font = '600 12px "Red Hat Text", system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+  if (vertical) { ctx.save(); ctx.translate(x1 - 4, (y1 + y2) / 2); ctx.rotate(-Math.PI / 2); ctx.fillText(text, 0, 0); ctx.restore(); }
+  else ctx.fillText(text, (x1 + x2) / 2, y1 - 3);
+}
+function render2D() {
+  const wrap = $('#v2d'); if (wrap.hidden || !model) return;
+  const box = new THREE.Box3().setFromObject(model); if (box.isEmpty()) return;
+  const S = box.getSize(new THREE.Vector3()), C = box.getCenter(new THREE.Vector3());
+  // Toạ độ three: x = X Revit, y = Z Revit (lên), -z = Y Revit
+  const views = [
+    {dir:[0, 1, 0], up:[0, 0, -1], w:S.x, h:S.z, lw:'X', lh:'Y'},   // mặt bằng
+    {dir:[0, 0, 1], up:[0, 1, 0], w:S.x, h:S.y, lw:'X', lh:'Z'},    // mặt đứng (nhìn từ phía -Y Revit)
+    {dir:[1, 0, 0], up:[0, 1, 0], w:S.z, h:S.y, lw:'Y', lh:'Z'}     // mặt bên (nhìn từ phía +X Revit)
+  ];
+  const saved = [];
+  model.traverse(o => { if (o.isMesh) { saved.push([o, o.material]); o.material = MAT.white; o.children.forEach(c => c.visible = true); } });
+  const gv = grid ? grid.visible : false; if (grid) grid.visible = false;
+  const dpr = Math.min(devicePixelRatio || 1, 2);
+  wrap.querySelectorAll('canvas').forEach((cv, i) => {
+    const vw = views[i], W = cv.clientWidth, H = cv.clientHeight; if (!W || !H) return;
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    r2.setSize(cv.width, cv.height, false);
+    const pad = 34, s = Math.min((W - 2 * pad) / Math.max(vw.w, 1), (H - 2 * pad) / Math.max(vw.h, 1));   // px / mm
+    const hw = W / 2 / s, hh = H / 2 / s;
+    const cam = new THREE.OrthographicCamera(-hw, hw, hh, -hh, -1e7, 1e7);
+    cam.up.set(...vw.up); cam.position.copy(C).add(new THREE.Vector3(...vw.dir).multiplyScalar(1e5)); cam.lookAt(C); cam.updateProjectionMatrix();
+    r2.setClearColor(0xffffff); r2.render(scene, cam);
+    const ctx = cv.getContext('2d');
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(r2.domElement, 0, 0); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const x1 = W / 2 - vw.w * s / 2, x2 = W / 2 + vw.w * s / 2, y1 = H / 2 - vw.h * s / 2, y2 = H / 2 + vw.h * s / 2;
+    dimLine(ctx, x1, Math.max(14, y1 - 12), x2, Math.max(14, y1 - 12), `${Math.round(vw.w)}`, false);
+    dimLine(ctx, Math.max(16, x1 - 12), y1, Math.max(16, x1 - 12), y2, `${Math.round(vw.h)}`, true);
+  });
+  saved.forEach(([o, m]) => o.material = m);
+  applyMode(model);
+  if (grid) grid.visible = gv;
+}
+new ResizeObserver(queue2D).observe($('#v2d'));
+$('#t2d').addEventListener('click', () => {
+  const w = $('#v2d'); w.hidden = !w.hidden; $('#t2d').setAttribute('aria-pressed', !w.hidden);
+  try { localStorage.setItem('dh2.v2d', w.hidden ? '0' : '1'); } catch (e) {}
+  queue2D();
+});
+try { if (localStorage.getItem('dh2.v2d') === '0') { $('#v2d').hidden = true; $('#t2d').setAttribute('aria-pressed', 'false'); } } catch (e) {}
 function resize() {
   const w = host.clientWidth, h = host.clientHeight;
   if (!w || !h) return;
@@ -408,7 +518,10 @@ function pumpThumbs() {
   if (tBusy || !tQueue.length) return;
   tBusy = true;
   const {entry, img} = tQueue.shift();
-  makeModel(entry, valuesFor(entry, 0), 0).then(g => {
+  const ready = entry.morph && !BUILDERS[entry.builder]
+    ? loadMorph(entry).then(m => { BUILDERS['m:' + entry.id] = morphBuilder(m); entry.builder = 'm:' + entry.id; }).catch(() => {})
+    : Promise.resolve();
+  ready.then(() => makeModel(entry, valuesFor(entry, 0), 0)).then(g => {
     tRoot.add(g);
     const s = new THREE.Box3().setFromObject(tRoot).getBoundingSphere(new THREE.Sphere());
     tCam.position.copy(s.center).addScaledVector(new THREE.Vector3(...DIRS.iso).normalize(), s.radius / Math.sin(15 * R) * 1.05);
@@ -437,7 +550,7 @@ const PAGE = 40;
 const off = {cat:new Set(), brand:new Set()};
 
 function valuesFor(entry, typeIdx) {
-  const b = BUILDERS[entry.builder], t = entry.types?.[typeIdx] || {};
+  const b = B(entry, typeIdx), t = entry.types?.[typeIdx] || {};
   const base = {};
   if (b) b.params.forEach(p => base[p.key] = p.def);
   return {...base, ...(t.v || {})};
@@ -466,7 +579,7 @@ function cardHtml(f) {
   return `<button type="button" class="card" data-id="${esc(f.id)}" aria-current="${f.id === cur?.id}">
     <span class="thumb" data-id="${esc(f.id)}"><img alt=""></span>
     <span><b>${esc(f.name)}</b><span class="f">${esc(f.file)}</span>
-    <span class="tags"><span>${esc(f.ver)}</span><span>${esc(f.brand)}</span><span>${esc(f.cat)}</span>${BUILDERS[f.builder] ? '<span class="p">Tham số</span>' : ''}</span></span></button>`;
+    <span class="tags"><span>${esc(f.ver)}</span><span>${esc(f.brand)}</span><span>${esc(f.cat)}</span>${BUILDERS[f.builder] || f.morph ? '<span class="p">Tham số</span>' : ''}</span></span></button>`;
 }
 function more() {
   const slice = shown.slice(page * PAGE, ++page * PAGE);
@@ -493,9 +606,13 @@ function open(id) {
   $('#vType').innerHTML = (f.types || []).map((t, i) => `<option value="${i}">${esc(t.name)}</option>`).join('');
   const href = CAT.release_base && f.asset ? CAT.release_base + f.asset : '';
   const vb = f.builder && f.builder.startsWith('v:') ? f.builder.slice(2) : '';
-  $('#vBuild').textContent = vb ? 'Sửa builder' : BUILDERS[f.builder] ? 'Builder (code)' : 'Tạo builder';
+  $('#vBuild').textContent = vb ? 'Sửa builder' : BUILDERS[f.builder] && !BUILDERS[f.builder].auto ? 'Builder (code)' : 'Tạo builder';
   $('#vBuild').href = 'builder.html?fam=' + encodeURIComponent(f.id) + (vb ? '&b=' + encodeURIComponent(vb) : '');
   const dl = $('#vDl'); dl.href = href || '#'; dl.title = /YOUR-/.test(href) ? 'Đặt release_base trong catalog.json thành repo của bạn' : '';
+  if (f.morph && !BUILDERS[f.builder]) {   // builder tự động: tải morph.json rồi dựng lại
+    loadMorph(f).then(m => { BUILDERS['m:' + f.id] = morphBuilder(m); f.builder = 'm:' + f.id; if (cur === f) loadType(true); })
+      .catch(() => { f.morph = null; });
+  }
   loadType(true);
 }
 function loadType(refit) {
@@ -530,7 +647,7 @@ function field(p, b) {
   return `<label class="fld">${lab}${unit}${inp}</label>`;
 }
 function renderForm() {
-  const b = BUILDERS[cur.builder];
+  const b = B(cur);
   let params = b ? b.params : Object.keys(vals).map(k => ({key:k, type:typeof vals[k] === 'number' ? 'num' : typeof vals[k] === 'boolean' ? 'bool' : 'text', g:'Thông số type (chỉ đọc – hình học cố định từ Revit)'}));
   const paired = new Set(params.filter(p => p.with).map(p => p.with));
   const groups = new Map();
@@ -539,10 +656,10 @@ function renderForm() {
     + `<h3>Đưa vào Revit</h3><div class="pbar">
          ${b ? '<button type="button" class="btn ghost" id="reset">Về giá trị của type</button>' : ''}
          <button type="button" class="btn" id="copy">Copy thông số cho Revit</button>
-         <span class="msg" id="msg">${b ? 'Hình 3D cập nhật ngay khi bạn gõ.' : 'Family này chưa có builder tham số: xem hình theo từng type.'}</span></div>
+         <span class="msg" id="msg">${b ? (b.auto ? 'Builder tự động (đo trong Revit lúc upload). Hình 3D cập nhật ngay khi bạn gõ; ô có ≈ là gần đúng.' : 'Hình 3D cập nhật ngay khi bạn gõ.') : BUILDERS[cur.builder]?.auto ? 'Type này khác cấu trúc với type gốc: xem hình cố định.' : 'Family này chưa có builder tham số: xem hình theo từng type.'}</span></div>
        <div class="json" id="jsonBox" hidden><textarea readonly aria-label="JSON thông số"></textarea></div>`;
 }
-const pDef = key => BUILDERS[cur?.builder]?.params.find(p => p.key === key);
+const pDef = key => (cur && B(cur))?.params.find(p => p.key === key);
 let rafPending = false;
 $('#params').addEventListener('input', e => {
   const t = e.target, p = pDef(t.name); if (!p) return;
@@ -568,7 +685,7 @@ $('#params').addEventListener('submit', e => e.preventDefault());
 $('#params').addEventListener('click', async e => {
   if (e.target.id === 'reset') { loadType(false); return; }
   if (e.target.id !== 'copy') return;
-  const b = BUILDERS[cur.builder], base = cur.types?.[typeIdx]?.name || 'Type';
+  const b = B(cur), base = cur.types?.[typeIdx]?.name || 'Type';
   const payload = {
     family: cur.file, url: CAT.release_base && cur.asset ? CAT.release_base + cur.asset : null,
     baseType: base, newType: b ? `${base}_${b.label(vals)}` : base,
@@ -586,7 +703,7 @@ $('#vShare').addEventListener('click', async () => {
   catch (e) { b.textContent = 'Copy địa chỉ trên thanh trình duyệt'; }
   setTimeout(() => b.textContent = 'Copy link', 2500);
 });
-$('#vType').addEventListener('change', e => { typeIdx = +e.target.value; loadType(!BUILDERS[cur.builder]); });
+$('#vType').addEventListener('change', e => { typeIdx = +e.target.value; loadType(!B(cur)); });
 $('#modes').addEventListener('click', e => {
   const m = e.target.dataset.m; if (!m) return;
   mode = m; document.querySelectorAll('#modes button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === m));

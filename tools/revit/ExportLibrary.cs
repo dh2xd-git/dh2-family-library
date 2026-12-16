@@ -70,7 +70,7 @@ namespace Dh2.FamilyLibrary
             Directory.CreateDirectory(dir);
             var defs = new List<object>();
             var types = new List<Dictionary<string, object>>();
-            string category;
+            string category, morph = null;
 
             Document fam = app.OpenDocumentFile(path);
             Family loaded;
@@ -97,6 +97,9 @@ namespace Dh2.FamilyLibrary
                     types.Add(new Dictionary<string, object> { ["name"] = (ft.Name ?? "").Trim(), ["v"] = v });
                 }
                 category = fam.OwnerFamily.FamilyCategory?.Name ?? "";
+                // Builder tự động: đo ảnh hưởng của từng tham số lên hình học (xem MorphExporter.cs)
+                try { if (MorphExporter.Enabled && MorphExporter.Export(fam, Path.Combine(dir, "morph.json"))) morph = "morph.json"; }
+                catch { morph = null; }
                 loaded = fam.LoadFamily(proj, new FamilyValues.LoadOptions(true));
             }
             finally { fam.Close(false); }
@@ -128,7 +131,7 @@ namespace Dh2.FamilyLibrary
                 ["brand"] = rel.Contains("/") ? rel.Substring(0, rel.IndexOf('/')) : "Khác",
                 ["category"] = category, ["revit"] = app.VersionNumber,
                 ["size_kb"] = (int)Math.Ceiling(fi.Length / 1024.0), ["sha1"] = Sha1File(path),
-                ["params"] = defs, ["types"] = types
+                ["params"] = defs, ["types"] = types, ["morph"] = morph
             };
             File.WriteAllText(Path.Combine(dir, "meta.json"), Json.Write(meta), new UTF8Encoding(false));
         }
@@ -241,6 +244,8 @@ namespace Dh2.FamilyLibrary
     {
         readonly List<XYZ> _v = new List<XYZ>();
         readonly List<int[]> _f = new List<int[]>();
+        public List<XYZ> Vertices => _v;      // toạ độ nội bộ Revit (feet)
+        public List<int[]> Faces => _f;       // chỉ số bắt đầu từ 1 (kiểu OBJ)
 
         public void Add(GeometryElement ge)
         {

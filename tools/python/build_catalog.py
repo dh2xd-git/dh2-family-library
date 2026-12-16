@@ -104,6 +104,11 @@ def main():
             if i == 0 and "png" in t:
                 shutil.copy2(src_dir / t["png"], docs / "thumbs" / f"{fid}.png")
                 e["thumb"] = f"thumbs/{fid}.png"
+        if m.get("morph") and (src_dir / m["morph"]).exists():   # builder tự động
+            dst = docs / "models" / shard / fid / "morph.json"
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(src_dir / m["morph"], dst)
+            e["morph"] = dst.relative_to(docs).as_posix()
         if rule:
             e["builder"] = rule["builder"]
             if any(k != v for k, v in rule["map"].items()):

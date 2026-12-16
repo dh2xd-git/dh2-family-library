@@ -243,6 +243,12 @@ namespace Dh2.FamilyLibrary
                 types.Add(te);
             }
             e["types"] = types;
+            if (m["morph"] != null && m["morph"].Type != JTokenType.Null && File.Exists(Path.Combine(dir, (string)m["morph"])))
+            {   // builder tự động (MorphExporter)
+                string mp = "models/" + shard + "/" + id + "/morph.json";
+                files.Add(new KeyValuePair<string, byte[]>("docs/" + mp, File.ReadAllBytes(Path.Combine(dir, (string)m["morph"]))));
+                e["morph"] = mp;
+            }
             if (rule != null)
             {
                 e["builder"] = rule["builder"];
@@ -367,6 +373,7 @@ namespace Dh2.FamilyLibrary
                 foreach (var v in victims)
                 {
                     if (v["thumb"] != null) paths.Add("docs/" + (string)v["thumb"]);
+                    if (v["morph"] != null) paths.Add("docs/" + (string)v["morph"]);
                     foreach (JObject t in (v["types"] as JArray ?? new JArray()).OfType<JObject>())
                         if (t["model"] != null) paths.Add("docs/" + (string)t["model"]);
                     v.Remove();

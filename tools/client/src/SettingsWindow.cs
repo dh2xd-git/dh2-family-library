@@ -24,6 +24,7 @@ namespace Dh2.LibraryClient
             Title = "dh2 Library — Cài đặt";
             Width = 560; SizeToContent = SizeToContent.Height; ResizeMode = ResizeMode.NoResize;
             WindowStartupLocation = WindowStartupLocation.CenterOwner;
+            Icon = LibraryWindow.LogoIcon;
             Background = LibraryWindow.B(LibraryWindow.Bg); FontFamily = new FontFamily("Segoe UI"); FontSize = 13; Foreground = LibraryWindow.B(LibraryWindow.Navy);
 
             var p = new StackPanel { Margin = new Thickness(22, 18, 22, 18) };

@@ -79,6 +79,7 @@ namespace Dh2.LibraryClient
             _fam = famDoc; _fm = famDoc.FamilyManager;
             Title = "dh2 Library — chỉnh thông số — " + famDoc.Title;
             Width = 1180; Height = 760; WindowStartupLocation = WindowStartupLocation.CenterOwner;
+            Icon = LibraryWindow.LogoIcon;
             FontSize = 13;
 
             var root = new Grid();

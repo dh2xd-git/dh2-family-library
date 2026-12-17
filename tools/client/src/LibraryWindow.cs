@@ -69,6 +69,7 @@ namespace Dh2.LibraryClient
             WindowStartupLocation = WindowStartupLocation.CenterOwner;
             Background = B(Bg); FontFamily = new FontFamily("Segoe UI"); FontSize = 13; Foreground = B(Navy);
             UseLayoutRounding = true;
+            Icon = LogoIcon;
 
             var root = new Grid();
             root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
@@ -80,13 +81,16 @@ namespace Dh2.LibraryClient
             head.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             head.ColumnDefinitions.Add(new ColumnDefinition());
             head.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            var brand = new StackPanel { Margin = new Thickness(18, 10, 22, 10), VerticalAlignment = VerticalAlignment.Center };
+            var brandRow = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(16, 10, 22, 10), VerticalAlignment = VerticalAlignment.Center };
+            brandRow.Children.Add(new System.Windows.Shapes.Path { Data = LogoGeometry, Fill = B(Navy), Width = 46, Height = 36, Stretch = Stretch.Uniform, Margin = new Thickness(0, 0, 11, 0), VerticalAlignment = VerticalAlignment.Center, SnapsToDevicePixels = true });
+            var brand = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+            brandRow.Children.Add(brand);
             var t1 = new TextBlock { FontSize = 20, FontWeight = FontWeights.Bold };
             t1.Inlines.Add(new System.Windows.Documents.Run("dh2 ") { Foreground = B(Mid) });
             t1.Inlines.Add(new System.Windows.Documents.Run("Family Library"));
             brand.Children.Add(t1);
             brand.Children.Add(new TextBlock { Text = "Thư viện family Revit · lấy thẳng từ web về dự án", Foreground = B(Mute), FontSize = 12 });
-            head.Children.Add(brand);
+            head.Children.Add(brandRow);
 
             var sbox = new Border { Margin = new Thickness(0, 12, 12, 12), Background = B(Bg), BorderBrush = B(Line), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(8), Height = 38 };
             var sg = new Grid();
@@ -400,6 +404,26 @@ namespace Dh2.LibraryClient
         {
             foreach (var b in new[] { _bPlace, _bEdit, _bLoad }) b.IsEnabled = on;
             _list.IsEnabled = on; _tree.IsEnabled = on; _dType.IsEnabled = on;
+        }
+
+        // ================================================================== logo dh2
+        /// <summary>Logo d2 (vẽ lại từ logo gốc, giống docs/logo-dh2.svg).</summary>
+        internal static readonly Geometry LogoGeometry = Freeze(Geometry.Parse(
+            "M186 204A120 120 0 0 0 186 444Z M197 105H295V445H197Z M373 105A67 67 0 0 0 373 239Z M384 105A120 120 0 0 1 384 345Z M306 347H504V444H306Z"));
+
+        /// <summary>Biểu tượng cửa sổ: logo xanh than trên ô xanh ngọc bo góc.</summary>
+        internal static readonly ImageSource LogoIcon = MakeIcon();
+
+        static Geometry Freeze(Geometry g) { g.Freeze(); return g; }
+
+        static ImageSource MakeIcon()
+        {
+            var grp = new DrawingGroup();
+            grp.Children.Add(new GeometryDrawing(B(Aqua), null, new RectangleGeometry(new Rect(40, 60, 490, 490), 90, 90)));
+            grp.Children.Add(new GeometryDrawing(B(Navy), null, LogoGeometry));
+            var img = new DrawingImage(grp);
+            img.Freeze();
+            return img;
         }
 
         // ================================================================== tiện ích giao diện

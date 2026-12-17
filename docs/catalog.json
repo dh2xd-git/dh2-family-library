@@ -2164,7 +2164,8 @@
      "model": "models/78/dh2-hoatiet1-528d3478/0.obj"
     }
    ],
-   "path": "Generic Models/06.HoaTietThepDac"
+   "path": "Generic Models",
+   "moved": true
   },
   {
    "id": "dh2-hoatiet2-3c84695f",
@@ -2184,7 +2185,8 @@
      "model": "models/5f/dh2-hoatiet2-3c84695f/0.obj"
     }
    ],
-   "path": "Generic Models/06.HoaTietThepDac"
+   "path": "Generic Models",
+   "moved": true
   },
   {
    "id": "dh2-hoatiet3-1e2e4523",
@@ -2204,7 +2206,8 @@
      "model": "models/23/dh2-hoatiet3-1e2e4523/0.obj"
     }
    ],
-   "path": "Generic Models/06.HoaTietThepDac"
+   "path": "Generic Models",
+   "moved": true
   },
   {
    "id": "dh2-hoganuocthai-214f4dd8",

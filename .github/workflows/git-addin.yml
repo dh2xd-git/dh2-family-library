@@ -39,8 +39,9 @@ jobs:
             Write-Host "::endgroup::"
             if ($code -ne 0) { throw "Build cho Revit $v lỗi" }
             New-Item -ItemType Directory -Force "installer/stage/$v" | Out-Null
-            Copy-Item "bin/Release/Revit$v/Dh2.FamilyLibrary.dll" "installer/stage/$v/"
-            Copy-Item "bin/Release/Revit$v/Newtonsoft.Json.dll" "installer/stage/$v/"
+            # DLL của add-in + thư viện đi kèm (Newtonsoft, và System.Drawing.Common… với Revit 2025+)
+            Copy-Item "bin/Release/Revit$v/*.dll" "installer/stage/$v/"
+            Write-Host "Revit $v :" ((Get-ChildItem "installer/stage/$v").Name -join ', ')
             $built += $v
           }
           $ver = ([xml](Get-Content Dh2.FamilyLibrary.csproj)).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1

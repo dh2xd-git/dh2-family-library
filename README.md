@@ -49,23 +49,23 @@ Sau 1–2 phút web chạy tại `https://dh2xd-git.github.io/dh2-family-library
 
 Muốn chạy thử trên máy: `cd docs && python -m http.server 8000` rồi mở `http://localhost:8000`. Mở thẳng file bằng double-click sẽ không chạy, vì trang phải đọc `catalog.json` qua web server.
 
-## Bước 3: Build và cài add-in (Revit 2020 → 2025+)
+## Bước 3: Cài add-in quản trị dh2 Git (Revit 2020 → 2027)
 
-File `.addin` chỉ trỏ tới DLL, nên **phải build DLL trước**. Nếu chưa build, Revit sẽ báo *"Add-in Assembly Not Found… C:\dh2\Dh2.FamilyLibrary.dll does not exist"*.
+> **Không tải "Download ZIP" của repo để cài.** File zip `dh2-family-library-main` chỉ có mã nguồn, chưa có DLL, nên Revit không nhận. Dùng bộ cài dưới đây.
 
-**Cách nhanh (không cần Visual Studio):**
-
-1. Cài **.NET 8 SDK** từ https://dotnet.microsoft.com/download (bản *SDK*, không phải Runtime).
-2. Đóng Revit.
-3. Double-click `tools\revit\build_and_install.bat`. Mặc định script build cho Revit 2020. Với Revit khác thì chạy trong cmd: `build_and_install.bat 2024`.
-4. Script sẽ:
-   - build DLL;
-   - copy `Dh2.FamilyLibrary.dll` và `Newtonsoft.Json.dll` vào `C:\dh2\`;
-   - copy `Dh2FamilyLibrary.addin` vào `%AppData%\Autodesk\Revit\Addins\<năm>\`.
-5. Mở Revit: trên ribbon có tab riêng **dh2 Git** gồm 3 nhóm: *Thư viện* (Upload family, Xoá khỏi web, Xuất hàng loạt), *Dùng family* (Apply từ web, Preview family) và *Web* (Mở thư viện, Builder trực quan).
+**Cách nhanh (khuyên dùng): bộ cài**
+1. Tải **[dh2-Git-Setup.exe](https://github.com/dh2xd-git/dh2-family-library/releases/download/git-addin/dh2-Git-Setup.exe)** (link cố định, luôn là bản mới nhất; GitHub tự build mỗi khi `tools/revit` thay đổi).
+2. Đóng Revit, chạy file. Windows có thể báo *Windows protected your PC*: bấm **More info → Run anyway**.
+3. Chọn phiên bản Revit (máy có bản nào được chọn sẵn) → **Cài đặt**. Không cần quyền Administrator.
+4. Mở Revit: tab **dh2 Git** gồm 3 nhóm: *Thư viện* (Upload family, Xoá khỏi web, Xuất hàng loạt), *Dùng family* (Apply từ web, Preview family) và *Web* (Mở thư viện, Builder trực quan).
 
    ![Tab dh2 Git](tools/revit/ribbon-preview.png)
 
+File được cài vào `%AppData%\Autodesk\Revit\Addins\<năm>\dh2Git\`, mỗi năm Revit một bản riêng. Token đã lưu (`%AppData%\dh2\settings.json`) giữ nguyên khi cài lại.
+
+**Tự build từ mã nguồn (khi sửa code)**
+1. Cài **.NET 8 SDK** (thêm **.NET 10 SDK** nếu build cho Revit 2027) từ https://dotnet.microsoft.com/download.
+2. Đóng Revit, double-click `tools\revit\build_and_install.bat`: script tự tìm các bản Revit có trên máy, build và cài cho từng bản. Chỉ một bản: `build_and_install.bat 2024`.
 
 Lần build đầu cần Internet để tải gói NuGet. Nếu máy đã cài Revit đúng phiên bản, script dùng luôn `RevitAPI.dll` của máy.
 
@@ -181,7 +181,7 @@ Gửi link bộ cài: `https://github.com/dh2xd-git/dh2-family-library/releases/
 **Mức 3: cho phép upload / xoá**
 1. Repo → **Settings → Collaborators → Add people**, nhập username GitHub của người đó. Họ cần bấm chấp nhận trong email mời.
 2. Người đó tạo **token classic** tại `https://github.com/settings/tokens/new`, tick `public_repo`. Token *fine-grained* **không dùng được** để ghi vào repo của tài khoản khác.
-3. Trong hộp thoại Upload, giữ Repo là `dh2xd-git/dh2-family-library` và dán token **của họ**.
+3. Người đó cài add-in quản trị bằng **dh2-Git-Setup.exe** (Bước 3). Trong hộp thoại Upload, giữ Repo là `dh2xd-git/dh2-family-library` và dán token **của họ**.
 4. Collaborator có toàn quyền ghi, kể cả xoá family. Muốn gỡ quyền: **Settings → Collaborators → Remove**. Nếu nhóm lớn, nên chuyển repo sang một **Organization** (miễn phí) để phân quyền theo nhóm.
 
 > Repo đang ở chế độ public, nên ai có link cũng xem và tải được. Đừng đưa lên family có bản quyền hoặc thông tin nội bộ.

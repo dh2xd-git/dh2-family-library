@@ -227,6 +227,13 @@ body.admin .card[draggable]{cursor:grab}
 .node svg{flex:none}
 .node .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .node[aria-selected=true] .n{color:var(--acc-ink)}
+.lhead{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.lhead .crumb{flex:1 1 auto;min-width:0}
+.minisearch{font:14px "Roboto",sans-serif;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:6px 10px;min-height:32px}
+.minisearch:focus{outline:2px solid var(--acc);outline-offset:-1px;border-color:var(--acc)}
+#lq{flex:0 1 280px;min-width:180px}
+#fq{display:block;width:calc(100% - 16px);margin:0 8px 8px;box-sizing:border-box}
+.tree .nm mark{background:#FF9F1C;color:#14232b;border-radius:3px;padding:0 1px}
 .crumb{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;font-size:14px;color:var(--mute);padding:2px 2px 4px}
 .crumb button{border:0;background:none;color:var(--acc);font-weight:600;cursor:pointer;padding:2px 0}
 .crumb b{color:var(--ink)}
@@ -248,7 +255,7 @@ body.admin .card[draggable]{cursor:grab}
 <main class="app">
   <nav class="filters" id="filters" aria-label="Bộ lọc"></nav>
   <section class="list" id="list" aria-label="Danh sách family">
-    <div class="crumb" id="crumb"></div>
+    <div class="lhead"><div class="crumb" id="crumb"></div><input type="search" class="minisearch" id="lq" placeholder="Tìm tên family trong thư mục này…" aria-label="Chỉ tìm tên family" autocomplete="off"></div>
     <p class="mvhint admin-only">Quản trị: kéo family thả vào thư mục bên trái để chuyển chỗ · Ctrl+bấm (hoặc Shift+bấm) để chọn nhiều family rồi kéo cùng lúc · Thêm / Đổi tên / Xoá thư mục bằng các nút trên cây (áp dụng cho thư mục đang chọn).</p>
     <div id="cards"></div>
     <div id="sentinel"></div>
@@ -826,25 +833,35 @@ function treeFrom(list) {
   return root;
 }
 function findNode(root, p) { let node = root; for (const part of p.split('/').filter(Boolean)) { node = node.kids.get(part); if (!node) return null; } return node; }
+let fQ = '';   // ô "Tìm thư mục": chỉ lọc cây thư mục, không lọc danh sách family
 function renderTree(root) {
+  const fq = fold(fQ.trim()).split(/\s+/).filter(Boolean), keep = new Set();
+  if (fq.length) {   // giữ thư mục khớp + các thư mục cha của nó
+    const walk = node => { let hit = node.path !== '' && ixHit(nameIndex(node.name), fq);
+      for (const k of node.kids.values()) if ((!hideEmpty || k.n > 0) && walk(k)) hit = true;
+      if (hit) keep.add(node.path); return hit; };
+    walk(root);
+  }
   const row = node => {
-    const kids = [...node.kids.values()].filter(k => !hideEmpty || k.n > 0).sort((a, b) => a.name.localeCompare(b.name, 'vi'));
-    const isRoot = node.path === '', open = isRoot || openSet.has(node.path) || (selPath + '/').startsWith(node.path + '/');
+    const kids = [...node.kids.values()].filter(k => (!hideEmpty || k.n > 0) && (!fq.length || keep.has(k.path))).sort((a, b) => a.name.localeCompare(b.name, 'vi'));
+    const isRoot = node.path === '', open = isRoot || openSet.has(node.path) || (selPath + '/').startsWith(node.path + '/') || (fq.length > 0 && kids.length > 0);
     const tw = kids.length && !isRoot ? `<button class="tw" type="button" data-tw="${esc(node.path)}" aria-label="${open ? 'Thu gọn' : 'Mở'} ${esc(node.name)}">${open ? '▼' : '▶'}</button>` : '<span class="tw"></span>';
-    return `<li><div class="node ${node.n ? '' : 'dim'}" role="treeitem" tabindex="0" aria-selected="${node.path === selPath}" data-p="${esc(node.path)}"${kids.length ? ` aria-expanded="${open}"` : ''}>${tw}${FOLDER}<span class="nm" title="${esc(node.name)}">${esc(node.name)}</span><span class="n">${node.n || ''}</span></div>`
+    return `<li><div class="node ${node.n ? '' : 'dim'}" role="treeitem" tabindex="0" aria-selected="${node.path === selPath}" data-p="${esc(node.path)}"${kids.length ? ` aria-expanded="${open}"` : ''}>${tw}${FOLDER}<span class="nm" title="${esc(node.name)}">${node.path ? hlText(node.name, fq) : esc(node.name)}</span><span class="n">${node.n || ''}</span></div>`
       + (kids.length && open ? `<ul role="group">${kids.map(row).join('')}</ul>` : '') + '</li>';
   };
-  return `<ul class="tree" role="tree" aria-label="Thư mục">${row(root)}</ul>`;
+  return `<ul class="tree" role="tree" aria-label="Categories">${row(root)}</ul>` + (fq.length && !keep.size ? '<p class="empty" style="margin:8px">Không có thư mục khớp.</p>' : '');
 }
 function buildFilters() {
   const brands = CAT.families.reduce((m, f) => m.set(f.brand, (m.get(f.brand) || 0) + 1), new Map());
-  $('#filters').innerHTML = `<div class="fh"><h2>Thư mục</h2><label><input type="checkbox" id="hideEmpty" ${hideEmpty ? 'checked' : ''}>Ẩn trống</label></div>`
+  $('#filters').innerHTML = `<div class="fh"><h2>Categories</h2><label><input type="checkbox" id="hideEmpty" ${hideEmpty ? 'checked' : ''}>Ẩn trống</label></div>`
+    + `<input type="search" class="minisearch" id="fq" placeholder="Tìm thư mục…" aria-label="Chỉ tìm thư mục" value="${esc(fQ)}" autocomplete="off">`
     + (ADMIN ? '<div class="fact"><button type="button" data-fa="add" title="Tạo thư mục con trong thư mục đang chọn">+ Thêm</button><button type="button" data-fa="ren" title="Đổi tên thư mục đang chọn">Đổi tên</button><button type="button" data-fa="del" title="Xoá thư mục đang chọn">Xoá</button></div>' : '')
     + `<div id="tree"></div>`
     + '<h2>Hãng / nguồn</h2>' + [...brands].sort().map(([n, c]) =>
       `<label><input type="checkbox" data-k="brand" value="${esc(n)}" ${off.brand.has(n) ? '' : 'checked'}>${esc(n)}<span class="n">${c}</span></label>`).join('');
 }
 function selectFolder(p) { selPath = p; if (p) openSet.add(p); saveTree(); refresh(); }
+$('#filters').addEventListener('input', e => { if (e.target.id === 'fq') { fQ = e.target.value; refresh(); } });
 $('#filters').addEventListener('change', e => {
   const t = e.target;
   if (t.id === 'hideEmpty') { hideEmpty = t.checked; saveTree(); refresh(); return; }
@@ -874,9 +891,11 @@ function nameIndex(name) {   // chuỗi đã bỏ dấu + vị trí ký tự g�
   return ix;
 }
 const qWords = () => fold($('#q').value.trim()).split(/\s+/).filter(Boolean);
-const nameHit = (f, q) => q.every(w => f._n.full.includes(w) || f._n.comp.includes(w));
-function nameHtml(f, q) {
-  const ix = f._n; if (!q.length) return esc(f.name);
+const ixHit = (ix, q) => q.every(w => ix.full.includes(w) || ix.comp.includes(w));
+const nameHit = (f, q) => ixHit(f._n, q);
+const nameHtml = (f, q) => hlText(f.name, q, f._n);
+function hlText(text, q, ix) {   // bôi cam các ký tự khớp (q = các từ đã bỏ dấu)
+  ix = ix || nameIndex(text); if (!q.length) return esc(text);
   const on = new Array(ix.chars.length).fill(false);
   for (const w of q) {
     let found = false;
@@ -888,11 +907,12 @@ function nameHtml(f, q) {
   return out + (open ? '</mark>' : '');
 }
 function refresh() {
-  const q = qWords();
+  const q = qWords(), lq = fold($('#lq').value.trim()).split(/\s+/).filter(Boolean);
   const base = CAT.families.filter(f => !off.brand.has(f.brand) && nameHit(f, q));
   const root = treeFrom(base);
   if (selPath && !findNode(root, selPath)) selPath = '';
   shown = selPath ? base.filter(f => { const p = pathOf(f); return p === selPath || p.startsWith(selPath + '/'); }) : base;
+  if (lq.length) shown = shown.filter(f => nameHit(f, lq));   // ô tìm trong danh sách: chỉ tên family, trong thư mục đang chọn
   const hadFocus = document.activeElement?.closest?.('.node')?.dataset.p;
   $('#tree').innerHTML = renderTree(root);
   if (hadFocus !== undefined) $(`#tree .node[data-p="${CSS.escape(hadFocus)}"]`)?.focus();
@@ -903,7 +923,7 @@ function refresh() {
   }).join('') + ` <span>· ${shown.length} family</span>`;
   $('#count').textContent = q.length ? `${shown.length.toLocaleString('vi-VN')} kết quả` : '';   // chỉ hiện khi đang tìm
   $('#cards').innerHTML = shown.length ? '' : '<p class="empty">Không có family khớp bộ lọc.</p>';
-  curQ = q; page = 0; more();
+  curQ = [...q, ...lq]; page = 0; more();
 }
 let curQ = [];
 function cardHtml(f) {
@@ -920,6 +940,7 @@ function more() {
 }
 new IntersectionObserver(es => { if (es[0].isIntersecting && shown.length > page * PAGE) more(); }, {rootMargin:'300px'}).observe($('#sentinel'));
 let qt; $('#q').addEventListener('input', () => { clearTimeout(qt); qt = setTimeout(refresh, 150); });
+$('#lq').addEventListener('input', () => { clearTimeout(qt); qt = setTimeout(refresh, 120); });
 $('#cards').addEventListener('click', e => {
   const c = e.target.closest('.card'); if (!c) return;
   if (ADMIN && (e.ctrlKey || e.metaKey || e.shiftKey)) { e.preventDefault(); pickCard(c.dataset.id, e.shiftKey); return; }

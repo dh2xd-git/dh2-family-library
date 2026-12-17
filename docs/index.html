@@ -36,7 +36,8 @@ button,input,select{font:inherit;color:inherit}
   <div><h1>dh2 Family Library</h1><small>Thư viện family Revit · lưu trên GitHub</small></div>
   <label class="search"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="q" type="search" placeholder="Tìm theo tên, mã, hãng, loại…" aria-label="Tìm family" autocomplete="off"></label>
   <span class="count" id="count">Đang tải catalog…</span>
-  <a class="btn ghost" href="builder.html" style="color:#cfe3f5;border-color:#4a6178">Builder trực quan</a>
+  <a class="btn ghost admin-only" href="builder.html" style="color:#cfe3f5;border-color:#4a6178">Builder trực quan</a>
+  <button class="admtag admin-only" id="admExit" type="button" title="Đang ở chế độ quản trị – bấm để thoát">Quản trị ✕</button>
 </header>
 
 <style>
@@ -123,6 +124,26 @@ button,input,select{font:inherit;color:inherit}
 .pbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:6px}
 .pbar .msg{font-size:13px;color:var(--mute)}
 .json{margin-top:12px}
+body:not(.admin) .admin-only{display:none!important}
+.params[hidden]{display:none}
+.fld,.chk{position:relative}
+.eye{position:absolute;top:-4px;right:-4px;width:28px;height:28px;border-radius:50%;border:1px solid var(--line);background:var(--panel);color:var(--mute);cursor:pointer;display:grid;place-items:center;padding:0}
+.eye:hover{color:var(--acc);border-color:var(--acc)}
+.off{opacity:.45}
+.off .eye{opacity:1;color:var(--warn);border-color:var(--warn)}
+.adm{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;background:var(--acc2);border:1px dashed var(--acc);border-radius:10px;padding:8px 12px;margin:4px 0 6px;font-size:14px}
+.adm label{display:flex;gap:6px;align-items:center;cursor:pointer}
+.adm input{width:18px;height:18px;accent-color:var(--acc)}
+.adm .msg{font-size:13px;color:var(--mute)}
+.admtag{font-size:12px;font-weight:700;color:#0b1f4b;background:#f2c94c;border:0;border-radius:6px;padding:3px 8px;cursor:pointer}
+.dlg{position:fixed;inset:0;background:#0008;display:grid;place-items:center;z-index:60;padding:16px}
+.dlg[hidden]{display:none}
+.dlg .box{background:var(--panel);border-radius:14px;padding:18px 20px;width:min(480px,100%);display:grid;gap:10px}
+.dlg h2{font-size:20px}
+.dlg .f{display:flex;flex-direction:column;gap:3px;font-size:13px;color:var(--mute)}
+.dlg .f input{min-height:40px;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:0 10px;font-size:16px;color:var(--ink)}
+.dlg .row{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.dlg .ok{color:#15803d}.dlg .no{color:var(--warn)}
 .json textarea{width:100%;height:150px;font:13px/1.4 ui-monospace,Consolas,monospace;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);padding:8px}
 @media (max-width:1100px){
   .app{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);grid-template-rows:auto minmax(0,1fr)}
@@ -145,7 +166,7 @@ button,input,select{font:inherit;color:inherit}
         <select id="vType" aria-label="Type"></select>
         <a class="btn" id="vDl" href="#" target="_blank" rel="noopener">Tải .rfa</a>
         <button class="btn ghost" id="vShare" type="button" title="Copy link tới family này để gửi người khác">Copy link</button>
-        <a class="btn ghost" id="vBuild" href="builder.html">Tạo builder</a>
+        <a class="btn ghost admin-only" id="vBuild" href="builder.html">Tạo builder</a>
       </div>
     </div>
     <div class="stage">
@@ -155,7 +176,7 @@ button,input,select{font:inherit;color:inherit}
       <div class="hint">Kéo để xoay · cuộn để zoom</div>
       <div class="tools">
         <div class="seg" id="modes"><button type="button" data-m="shade" aria-pressed="true">Shaded</button><button type="button" data-m="hidden" aria-pressed="false">Hidden</button><button type="button" data-m="wire" aria-pressed="false">Wire</button></div>
-        <div class="seg" id="views"><button type="button" id="t2d" aria-pressed="true" title="Hiện / ẩn hình chiếu 2D">2D</button><button type="button" data-v="iso">3D</button><button type="button" data-v="top">Top</button><button type="button" data-v="front">Front</button><button type="button" data-v="right">Right</button></div>
+        <div class="seg" id="views"><button type="button" id="tPar" aria-pressed="true" title="Hiện / ẩn bảng thông số">Thông số</button><button type="button" id="t2d" aria-pressed="true" title="Hiện / ẩn hình chiếu 2D">2D</button><button type="button" data-v="iso">3D</button><button type="button" data-v="top">Top</button><button type="button" data-v="front">Front</button><button type="button" data-v="right">Right</button></div>
       </div>
     </div>
     <div class="v2d" id="v2d">
@@ -166,6 +187,18 @@ button,input,select{font:inherit;color:inherit}
     <form class="params" id="params" autocomplete="off"></form>
   </section>
 </main>
+
+<div class="dlg" id="dSave" hidden>
+  <div class="box" role="dialog" aria-labelledby="dSaveT">
+    <h2 id="dSaveT">Lưu cài đặt hiển thị</h2>
+    <p style="margin:0;font-size:14px;color:var(--mute)">Ghi vào <code>docs/builders.json</code> (mục <code>display</code>). Thư viện cập nhật sau 1–2 phút. Dùng token của add-in (quyền Contents: Read and write).</p>
+    <label class="f">Repo (owner/repo)<input id="sRepo" autocomplete="off"></label>
+    <label class="f">GitHub token<input id="sToken" type="password" autocomplete="off" placeholder="github_pat_… hoặc ghp_…"></label>
+    <label style="display:flex;gap:8px;align-items:center;font-size:14px"><input type="checkbox" id="sRemember"> Nhớ token trên trình duyệt này (chỉ máy cá nhân)</label>
+    <div id="sMsg" style="font-size:14px"></div>
+    <div class="row"><button class="btn ghost" type="button" id="sClose">Đóng</button><button class="btn" type="button" id="sGo">Lưu</button></div>
+  </div>
+</div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
@@ -663,6 +696,33 @@ $('#cards').addEventListener('click', e => { const c = e.target.closest('.card')
    ========================================================= */
 let cur = null, typeIdx = 0, vals = {};
 
+/* ---------- Chế độ quản trị (?admin=1) và cài đặt hiển thị ---------- */
+let ADMIN = false, DISPLAY = {}, BCFG = null, dispDirty = false, hidePar = false;
+try {
+  const q = new URLSearchParams(location.search).get('admin');
+  if (q === '1') localStorage.setItem('dh2.admin', '1'); else if (q === '0') localStorage.removeItem('dh2.admin');
+  ADMIN = localStorage.getItem('dh2.admin') === '1';
+  hidePar = localStorage.getItem('dh2.hideParams') === '1';
+} catch (e) { ADMIN = new URLSearchParams(location.search).get('admin') === '1'; }
+document.body.classList.toggle('admin', ADMIN);
+$('#admExit').addEventListener('click', () => { try { localStorage.removeItem('dh2.admin'); } catch (e) {} ADMIN = false; document.body.classList.remove('admin'); if (cur) renderForm(); applyPanel(); });
+const disp = () => (cur && DISPLAY[cur.id]) || {};
+function hiddenKeys(b) {
+  const set = new Set(disp().hide || []);
+  (b?.params || []).forEach(p => { if (p.hidden) set.add(p.key); });
+  return set;
+}
+function applyPanel() {
+  if (!cur) return;
+  const imgOnly = !!disp().imageOnly;
+  const hide = !ADMIN && (imgOnly || hidePar);
+  $('#params').hidden = hide;
+  $('#tPar').hidden = ADMIN || imgOnly;
+  $('#tPar').setAttribute('aria-pressed', !hidePar);
+  queue2D(); resize();
+}
+$('#tPar').addEventListener('click', () => { hidePar = !hidePar; try { localStorage.setItem('dh2.hideParams', hidePar ? '1' : '0'); } catch (e) {} applyPanel(); });
+
 function open(id) {
   const f = byId.get(id); if (!f) return;
   cur = f; typeIdx = 0;
@@ -684,7 +744,7 @@ function open(id) {
 }
 function loadType(refit) {
   vals = valuesFor(cur, typeIdx);
-  renderForm();
+  renderForm(); applyPanel();
   draw(refit);
 }
 function draw(refit) {
@@ -700,26 +760,36 @@ function draw(refit) {
     });
 }
 
-function field(p, b) {
-  const lab = esc(p.label || p.key), dis = b ? '' : 'disabled';
+function eyeBtn(p, off, locked) {
+  if (!ADMIN) return '';
+  if (locked) return `<span class="eye" title="Đã ẩn trong Builder trực quan">⊘</span>`;
+  return `<button type="button" class="eye" data-eye="${esc(p.key)}" title="${off ? 'Đang ẩn với người xem – bấm để hiện' : 'Bấm để ẩn tham số này với người xem (vẫn dùng cho hình)'}">${off ? '◌' : '👁'}</button>`;
+}
+function field(p, b, off, locked) {
+  const lab = esc(p.label || p.key), dis = b ? '' : 'disabled', cls = off ? ' off' : '', eye = eyeBtn(p, off, locked);
   if (p.type === 'bool') {
     const w = p.with && b.params.find(x => x.key === p.with);
-    return `<label class="chk"><input type="checkbox" name="${p.key}" ${vals[p.key] ? 'checked' : ''} ${dis}>${lab}
-      ${w ? `<input type="number" name="${w.key}" value="${esc(vals[w.key])}" min="${w.min}" max="${w.max}" step="${w.step}" aria-label="${lab} Ø" class="dn">` : ''}</label>`;
+    return `<label class="chk${cls}"><input type="checkbox" name="${p.key}" ${vals[p.key] ? 'checked' : ''} ${dis}>${lab}
+      ${w ? `<input type="number" name="${w.key}" value="${esc(vals[w.key])}" min="${w.min}" max="${w.max}" step="${w.step}" aria-label="${lab} Ø" class="dn">` : ''}${eye}</label>`;
   }
   const unit = p.type === 'num' && p.unit !== '' ? ` (${p.unit || 'mm'})` : '';
   const inp = p.type === 'num'
     ? `<input type="number" name="${p.key}" value="${esc(vals[p.key])}" min="${p.min}" max="${p.max}" step="${p.step}" inputmode="decimal" ${dis}>`
     : `<input type="text" name="${p.key}" value="${esc(vals[p.key])}" ${dis}>`;
-  return `<label class="fld">${lab}${unit}${inp}</label>`;
+  return `<label class="fld${cls}">${lab}${unit}${inp}${eye}</label>`;
 }
 function renderForm() {
   const b = B(cur);
   let params = b ? b.params : Object.keys(vals).map(k => ({key:k, type:typeof vals[k] === 'number' ? 'num' : typeof vals[k] === 'boolean' ? 'bool' : 'text', g:'Thông số type (chỉ đọc – hình học cố định từ Revit)'}));
   const paired = new Set(params.filter(p => p.with).map(p => p.with));
   const groups = new Map();
-  params.filter(p => !paired.has(p.key)).forEach(p => { const g = p.g || 'Khác'; if (!groups.has(g)) groups.set(g, []); groups.get(g).push(p); });
-  $('#params').innerHTML = [...groups].map(([g, ps]) => `<h3>${esc(g)}</h3><div class="grid">${ps.map(p => field(p, b)).join('')}</div>`).join('')
+  const hid = hiddenKeys(b), locked = new Set((b?.params || []).filter(p => p.hidden).map(p => p.key));
+  params.filter(p => !paired.has(p.key) && (ADMIN || !hid.has(p.key))).forEach(p => { const g = p.g || 'Khác'; if (!groups.has(g)) groups.set(g, []); groups.get(g).push(p); });
+  const adm = ADMIN ? `<div class="adm"><b>Quản trị hiển thị</b>
+      <label><input type="checkbox" id="imgOnly" ${disp().imageOnly ? 'checked' : ''}>Chỉ hiện hình (ẩn cả bảng thông số)</label>
+      <button type="button" class="btn" id="saveDisp" style="min-height:38px">Lưu hiển thị lên GitHub</button>
+      <span class="msg" id="admMsg">${dispDirty ? 'Có thay đổi chưa lưu.' : 'Bấm 👁 trên từng ô để ẩn/hiện tham số với người xem.'}</span></div>` : '';
+  $('#params').innerHTML = adm + [...groups].map(([g, ps]) => `<h3>${esc(g)}</h3><div class="grid">${ps.map(p => field(p, b, hid.has(p.key), locked.has(p.key))).join('')}</div>`).join('')
     + `<h3>Đưa vào Revit</h3><div class="pbar">
          ${b ? '<button type="button" class="btn ghost" id="reset">Về giá trị của type</button>' : ''}
          <button type="button" class="btn" id="copy">Copy thông số cho Revit</button>
@@ -750,6 +820,14 @@ $('#params').addEventListener('change', e => {
 });
 $('#params').addEventListener('submit', e => e.preventDefault());
 $('#params').addEventListener('click', async e => {
+  const eye = e.target.closest('[data-eye]');
+  if (eye) {
+    e.preventDefault();
+    const d = DISPLAY[cur.id] = DISPLAY[cur.id] || {}, set = new Set(d.hide || []), k = eye.dataset.eye;
+    set.has(k) ? set.delete(k) : set.add(k); d.hide = [...set]; dispDirty = true; renderForm(); return;
+  }
+  if (e.target.id === 'imgOnly') { (DISPLAY[cur.id] = DISPLAY[cur.id] || {}).imageOnly = e.target.checked; dispDirty = true; $('#admMsg').textContent = 'Có thay đổi chưa lưu.'; return; }
+  if (e.target.id === 'saveDisp') { openSave(); return; }
   if (e.target.id === 'reset') { loadType(false); return; }
   if (e.target.id !== 'copy') return;
   const b = B(cur), base = cur.types?.[typeIdx]?.name || 'Type';
@@ -801,9 +879,54 @@ function applyRules(cfg) {
     }
   }
 }
+/* ---------- Lưu cài đặt hiển thị lên GitHub (docs/builders.json → display) ---------- */
+const b64e = s => btoa(unescape(encodeURIComponent(s)));
+const b64d = s => decodeURIComponent(escape(atob(s.replace(/\s/g, ''))));
+function guessRepo() {
+  try { const r = localStorage.getItem('dh2.repo'); if (r) return r; } catch (e) {}
+  const h = location.hostname;
+  if (h.endsWith('.github.io')) { const o = h.split('.')[0], seg = location.pathname.split('/').filter(Boolean)[0]; return o + '/' + (seg && !seg.includes('.') ? seg : o + '.github.io'); }
+  return '';
+}
+function openSave() {
+  $('#sRepo').value = guessRepo();
+  try { const t = localStorage.getItem('dh2.token'); if (t) { $('#sToken').value = t; $('#sRemember').checked = true; } } catch (e) {}
+  $('#sMsg').textContent = ''; $('#dSave').hidden = false;
+}
+$('#sClose').addEventListener('click', () => $('#dSave').hidden = true);
+$('#dSave').addEventListener('click', e => { if (e.target.id === 'dSave') $('#dSave').hidden = true; });
+$('#sGo').addEventListener('click', async () => {
+  const repo = $('#sRepo').value.trim(), token = $('#sToken').value.trim(), btn = $('#sGo');
+  if (!/^[\w.-]+\/[\w.-]+$/.test(repo) || !token) { $('#sMsg').innerHTML = '<span class="no">Nhập repo dạng owner/repo và token.</span>'; return; }
+  try { localStorage.setItem('dh2.repo', repo); if ($('#sRemember').checked) localStorage.setItem('dh2.token', token); else localStorage.removeItem('dh2.token'); } catch (e) {}
+  btn.disabled = true; $('#sMsg').textContent = 'Đang lưu…';
+  const url = `https://api.github.com/repos/${repo}/contents/docs/builders.json`, H = {Authorization:'Bearer ' + token, Accept:'application/vnd.github+json'};
+  try {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const g = await fetch(url + '?ref=main', {headers:H, cache:'no-store'});
+      if (g.status === 401) throw new Error('401: GitHub không nhận token (sai hoặc hết hạn).');
+      let cfg = {rules:[], visual:[]}, sha;
+      if (g.ok) { const j = await g.json(); sha = j.sha; cfg = JSON.parse(b64d(j.content || '')); } else if (g.status !== 404) throw new Error('Đọc builders.json lỗi ' + g.status);
+      cfg.display = cfg.display || {};
+      for (const [id, d] of Object.entries(DISPLAY)) {
+        const clean = {}; if (d.hide && d.hide.length) clean.hide = d.hide; if (d.imageOnly) clean.imageOnly = true;
+        if (Object.keys(clean).length) cfg.display[id] = clean; else delete cfg.display[id];
+      }
+      const p = await fetch(url, {method:'PUT', headers:{...H, 'Content-Type':'application/json'}, body:JSON.stringify({message:'Cài đặt hiển thị: ' + (cur ? cur.name : ''), branch:'main', content:b64e(JSON.stringify(cfg, null, 2) + '\n'), ...(sha ? {sha} : {})})});
+      if (p.ok) { dispDirty = false; $('#sMsg').innerHTML = '<span class="ok">Đã lưu. Người xem thấy thay đổi sau 1–2 phút.</span>'; if (cur) renderForm(); btn.disabled = false; return; }
+      if (p.status === 409 && attempt === 0) continue;
+      if (p.status === 403 || p.status === 404) throw new Error(p.status + ': token không được ghi vào ' + repo + ' (cần Contents: Read and write).');
+      throw new Error('Ghi lỗi ' + p.status);
+    }
+  } catch (err) { $('#sMsg').innerHTML = `<span class="no">${esc(err.message)}</span>`; }
+  btn.disabled = false;
+});
+addEventListener('beforeunload', e => { if (ADMIN && dispDirty) { e.preventDefault(); e.returnValue = ''; } });
+
 const getJson = u => fetch(u, {cache:'no-cache'}).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
 Promise.all([getJson('catalog.json'), getJson('builders.json').catch(() => null), getJson('folders.json').catch(() => null)]).then(([data, rules, folders]) => {
   CAT = data; if (folders) FOLD = folders;
+  BCFG = rules; DISPLAY = JSON.parse(JSON.stringify((rules && rules.display) || {}));
   applyRules(rules);
   CAT.families.forEach(f => { f._s = [f.name, f.file, f.brand, f.cat, f.path || '', f.ver, ...(f.tags || []), ...(f.types || []).map(t => t.name)].join(' ').toLowerCase(); byId.set(f.id, f); });
   buildFilters(); refresh();

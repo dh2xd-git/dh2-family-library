@@ -284,7 +284,8 @@ function renderParams() {
              <label class="f">Max<input type="number" value="${esc(p.max ?? '')}" data-pf="max" step="any"></label>
              <label class="f">Bước<input type="number" value="${esc(p.step ?? 1)}" data-pf="step" step="any"></label>
              <label class="f">Đơn vị<select data-pf="unit">${[['mm', 'mm'], ['°', 'độ (°)'], ['', 'số lượng']].map(([u, l]) => `<option value="${u}" ${(p.unit ?? 'mm') === u ? 'selected' : ''}>${l}</option>`).join('')}</select></label>`}
-        <label class="f ${p.type === 'bool' ? 'w2' : ''}">Nhóm<input value="${esc(p.group || '')}" data-pf="group" placeholder="vd: Thân"></label>
+        <label class="f ${p.type === 'bool' ? '' : 'w2'}">Nhóm<input value="${esc(p.group || '')}" data-pf="group" placeholder="vd: Thân"></label>
+        <label class="f">Trên web<select data-pf="hidden"><option value="" ${p.hidden ? '' : 'selected'}>Hiện ô nhập</option><option value="1" ${p.hidden ? 'selected' : ''}>Ẩn (chỉ dùng cho hình)</option></select></label>
       </div>
     </div>`).join('') || '<p class="help">Chưa có tham số. Chọn family ở trên rồi bấm <b>Lấy tham số từ family</b>.</p>';
   renderChips(); renderTest();
@@ -295,12 +296,14 @@ $('#plist').addEventListener('input', e => {
   if (f === 'key') { p.key = v.trim(); e.target.closest('.f').classList.toggle('bad', !VB.validKey(p.key)); }
   else if (f === 'def') p.def = p.type === 'bool' ? v === 'true' : +v;
   else if (['min', 'max', 'step'].includes(f)) p[f] = v === '' ? undefined : +v;
+  else if (f === 'hidden') p.hidden = v === '1' ? true : undefined;
   else p[f] = v;
   if (f === 'def' || f === 'revit') { resetVals(); }
   draw(false);
 });
 $('#plist').addEventListener('change', e => {
   const f = e.target.dataset.pf;
+  if (f === 'hidden') renderTest();
   if (f === 'key' || f === 'revit') { resetVals(); renderParams(); renderShapes(); }
   snapshot();
 });

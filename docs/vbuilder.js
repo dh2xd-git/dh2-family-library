@@ -70,9 +70,9 @@
   /** Đổi định nghĩa JSON thành builder dùng được trong index.html. */
   function toBuilder(def) {
     const params = (def.params || []).map(p => p.type === 'bool'
-      ? { key: p.key, def: !!p.def, g: p.group || 'Tham số', type: 'bool', label: p.label || p.key }
+      ? { key: p.key, def: !!p.def, g: p.group || 'Tham số', type: 'bool', label: p.label || p.key, hidden: !!p.hidden }
       : { key: p.key, def: num(p.def), g: p.group || 'Tham số', type: 'num', label: p.label || p.key,
-          min: p.min ?? -1e6, max: p.max ?? 1e6, step: p.step ?? 1, unit: p.unit ?? 'mm' });
+          min: p.min ?? -1e6, max: p.max ?? 1e6, step: p.step ?? 1, unit: p.unit ?? 'mm', hidden: !!p.hidden });
     const dims = params.filter(p => p.type === 'num').slice(0, 3);
     return {
       title: def.title || def.id, params, visual: true,

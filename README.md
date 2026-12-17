@@ -188,6 +188,21 @@ Bấm **dh2 Git → Xoá khỏi web**. Gõ tìm theo tên, file hoặc hãng, ti
 
 > Repo đang ở chế độ public, nên ai có link cũng xem và tải được. Đừng đưa lên family có bản quyền hoặc thông tin nội bộ.
 
+## Chế độ quản trị: ẩn Builder, ẩn tham số, chỉ hiện hình
+
+Người xem bình thường **không thấy** nút *Builder trực quan* và *Tạo / Sửa builder*. Muốn bật chế độ quản trị (chỉ cần một lần trên mỗi trình duyệt), mở:
+
+`https://dh2xd-git.github.io/dh2-family-library/?admin=1`
+
+Góc trên hiện nhãn vàng **Quản trị ✕**, bấm vào để thoát (hoặc mở `?admin=0`). Ở chế độ quản trị, khi mở một family:
+
+- Mỗi ô thông số có nút **👁**. Bấm để **ẩn ô đó với người xem**. Tham số vẫn dùng để dựng hình, ô bị ẩn hiện mờ với dấu ◌.
+- Tick **Chỉ hiện hình**: người xem chỉ thấy hình 3D và hình chiếu 2D, không có bảng thông số.
+- Bấm **Lưu hiển thị lên GitHub** (dùng token của add-in). Cài đặt được ghi vào mục `display` của `docs/builders.json`, người xem thấy thay đổi sau 1–2 phút.
+- Với builder trực quan, có thể ẩn tham số ngay trong trang Builder (ô **Trên web → Ẩn (chỉ dùng cho hình)**). Cách này áp cho mọi family dùng builder đó.
+
+Người xem cũng có nút **Thông số** (cạnh nút 2D) để tự thu gọn bảng thông số cho hình to hơn.
+
 ## Cây thư mục bên trái thư viện
 
 Cột trái web là **cây thư mục giống thư viện Revit** (US Metric): Annotations, Cable Tray, Casework, Columns, Doors, Duct… tới Windows. *Structural Columns* và *Structural Framing* có sẵn thư mục con Concrete, Light Gauge Steel, Precast Concrete, Steel, Wood.

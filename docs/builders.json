@@ -255,6 +255,16 @@
       "hide": [
         "t1"
       ]
+    },
+    "dh2-vp-cuadi4canhtruotgap-7d1a743d": {
+      "hide": [
+        "GAP",
+        "N",
+        "THK",
+        "LEAF_H",
+        "LEAF_W",
+        "FRAME"
+      ]
     }
   }
 }

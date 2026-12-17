@@ -8,6 +8,7 @@ on:
     branches: [main]
     paths:
       - 'tools/client/**'
+      - 'tools/shared/**'
       - '.github/workflows/client-addin.yml'
   workflow_dispatch:
 

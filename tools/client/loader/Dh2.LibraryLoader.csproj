@@ -23,6 +23,10 @@
     <NoWarn>$(NoWarn);CS0108;CS1998;CA1416</NoWarn>
   </PropertyGroup>
 
+  <ItemGroup>
+    <Compile Include="..\..\shared\Loader.cs" Link="Loader.cs" />
+  </ItemGroup>
+
   <!-- .NET theo phiên bản Revit -->
   <PropertyGroup Condition="'$(RevitVersion)' &lt;= '2020'">
     <TargetFramework>net47</TargetFramework>

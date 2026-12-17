@@ -8,6 +8,7 @@ on:
     branches: [main]
     paths:
       - 'tools/revit/**'
+      - 'tools/shared/**'
       - '.github/workflows/git-addin.yml'
   workflow_dispatch:
 
@@ -34,14 +35,20 @@ jobs:
           foreach ($v in 2020..2027) {
             Write-Host "::group::Revit $v"
             if (Test-Path obj) { Remove-Item obj -Recurse -Force }
+            if (Test-Path loader/obj) { Remove-Item loader/obj -Recurse -Force }
             dotnet build Dh2.FamilyLibrary.csproj -c Release -p:RevitVersion=$v -p:UseNuGetRevit=true -nologo
             $code = $LASTEXITCODE
+            if ($code -eq 0) {
+              dotnet build loader/Dh2.GitLoader.csproj -c Release -p:RevitVersion=$v -p:UseNuGetRevit=true -nologo
+              $code = $LASTEXITCODE
+            }
             Write-Host "::endgroup::"
             if ($code -ne 0) { throw "Build cho Revit $v lỗi" }
-            New-Item -ItemType Directory -Force "installer/stage/$v" | Out-Null
-            # DLL của add-in + thư viện đi kèm (Newtonsoft, và System.Drawing.Common… với Revit 2025+)
-            Copy-Item "bin/Release/Revit$v/*.dll" "installer/stage/$v/"
-            Write-Host "Revit $v :" ((Get-ChildItem "installer/stage/$v").Name -join ', ')
+            New-Item -ItemType Directory -Force "installer/stage/$v/core" | Out-Null
+            # core: DLL của add-in + thư viện đi kèm (Newtonsoft…), loader đọc vào bộ nhớ
+            Copy-Item "bin/Release/Revit$v/*.dll" "installer/stage/$v/core/"
+            Copy-Item "loader/bin/Release/Revit$v/Dh2.GitLoader.dll" "installer/stage/$v/"
+            Write-Host "Revit $v :" ((Get-ChildItem "installer/stage/$v/core").Name -join ', ')
             $built += $v
           }
           $ver = ([xml](Get-Content Dh2.FamilyLibrary.csproj)).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
@@ -59,8 +66,9 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "Inno Setup lỗi" }
           $z = "installer/output/zip"
           foreach ($d in Get-ChildItem installer/stage -Directory) {
-            New-Item -ItemType Directory -Force "$z/$($d.Name)/dh2Git" | Out-Null
-            Copy-Item "$($d.FullName)/*.dll" "$z/$($d.Name)/dh2Git/"
+            New-Item -ItemType Directory -Force "$z/$($d.Name)/dh2Git/core" | Out-Null
+            Copy-Item "$($d.FullName)/Dh2.GitLoader.dll" "$z/$($d.Name)/dh2Git/"
+            Copy-Item "$($d.FullName)/core/*.dll" "$z/$($d.Name)/dh2Git/core/"
             Copy-Item Dh2FamilyLibrary.addin "$z/$($d.Name)/"
           }
           Copy-Item install.bat "$z/"
@@ -83,7 +91,7 @@ jobs:
             **Add-in QUẢN TRỊ dh2 Family Library** — tab *dh2 Git*: upload, ghi đè, xoá family trên web, xuất hàng loạt.
             Người chỉ lấy family về dùng: cài **dh2 Library** (Release *client*).
 
-            - Tải **dh2-Git-Setup.exe**, đóng Revit, chạy và chọn phiên bản Revit (máy có bản nào sẽ được chọn sẵn). Không cần quyền Administrator.
+            - Tải **dh2-Git-Setup.exe**, chạy và chọn phiên bản Revit (máy có bản nào sẽ được chọn sẵn). Không cần quyền Administrator, **không cần tắt Revit**: cài xong Revit hiện thông báo, bấm *Nạp lại ngay* là dùng luôn (riêng lần cài đầu tiên hoặc nâng từ bản 1.x, cần mở lại Revit một lần).
             - Cài tay: giải nén *dh2-Git-addin-files.zip*, chạy `install.bat`.
 
             Bản build tự động từ commit ${{ github.sha }}.

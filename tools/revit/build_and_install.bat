@@ -19,21 +19,18 @@ if "%YEARS%"=="" (
   pause & exit /b 1
 )
 where dotnet >nul 2>nul || ( echo [LOI] Chua cai .NET 8 SDK: https://dotnet.microsoft.com/download & pause & exit /b 1 )
-tasklist /FI "IMAGENAME eq Revit.exe" 2>nul | find /I "Revit.exe" >nul && (
-  echo [CHU Y] Revit dang mo: dong Revit truoc de file DLL khong bi khoa.
-  pause
-)
 
 for %%V in (%YEARS%) do (
   echo.
   echo === Revit %%V ===
   if exist "%~dp0obj" rmdir /s /q "%~dp0obj"
-  dotnet build "%~dp0Dh2.FamilyLibrary.csproj" -c Release -p:RevitVersion=%%V -nologo -v:q
+  if exist "%~dp0loader\obj" rmdir /s /q "%~dp0loader\obj"
+  dotnet build "%~dp0Dh2.FamilyLibrary.csproj" -c Release -p:RevitVersion=%%V -nologo -v:q && dotnet build "%~dp0loader\Dh2.GitLoader.csproj" -c Release -p:RevitVersion=%%V -nologo -v:q
   if errorlevel 1 ( echo [LOI] Build cho Revit %%V that bai. & pause & exit /b 1 )
   set ADDINS=%APPDATA%\Autodesk\Revit\Addins\%%V
-  if not exist "!ADDINS!\dh2Git" mkdir "!ADDINS!\dh2Git"
-  copy /Y "%~dp0bin\Release\Revit%%V\Dh2.FamilyLibrary.dll" "!ADDINS!\dh2Git\" >nul || ( echo [LOI] Khong ghi duoc DLL - Revit %%V dang mo? & pause & exit /b 1 )
-  copy /Y "%~dp0bin\Release\Revit%%V\Newtonsoft.Json.dll" "!ADDINS!\dh2Git\" >nul
+  if not exist "!ADDINS!\dh2Git\core" mkdir "!ADDINS!\dh2Git\core"
+  copy /Y "%~dp0bin\Release\Revit%%V\*.dll" "!ADDINS!\dh2Git\core\" >nul
+  copy /Y "%~dp0loader\bin\Release\Revit%%V\Dh2.GitLoader.dll" "!ADDINS!\dh2Git\" >nul 2>nul || echo   (loader dang duoc Revit dung - giu ban cu)
   copy /Y "%~dp0Dh2FamilyLibrary.addin" "!ADDINS!\" >nul
   echo   Da cai vao !ADDINS!
 )

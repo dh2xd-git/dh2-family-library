@@ -1,10 +1,12 @@
 // =====================================================================
-//  dh2 Library — Loader (Dh2.LibraryLoader.dll)
+//  dh2 — Loader dùng chung cho 2 add-in (CẬP NHẬT KHÔNG CẦN TẮT REVIT):
+//    Dh2.LibraryLoader.dll  (dh2 Library, người dùng)   -> core\Dh2.LibraryClient.dll
+//    Dh2.GitLoader.dll      (dh2 Git, quản trị; GIT_LOADER) -> core\Dh2.FamilyLibrary.dll (+ Newtonsoft.Json.dll)
 //  Mục đích: CẬP NHẬT ADD-IN KHÔNG CẦN TẮT REVIT.
 //
 //  Revit nạp file DLL nào thì khoá file đó tới khi tắt Revit. Vì vậy:
 //    - Revit chỉ nạp file loader nhỏ này (rất ít khi thay đổi).
-//    - Phần chính dh2Library\core\Dh2.LibraryClient.dll được loader ĐỌC VÀO BỘ NHỚ
+//    - Phần chính trong thư mục core\ (và thư viện đi kèm) được loader ĐỌC VÀO BỘ NHỚ
 //      (không khoá file) → bộ cài ghi đè được lúc Revit đang mở.
 //    - Loader theo dõi thư mục core: có bản mới thì Revit hiện hộp thoại
 //      "Nạp lại ngay", hoặc tự nạp khi bấm một nút của tab dh2 Library.
@@ -25,16 +27,24 @@ using Autodesk.Revit.UI.Events;
 using System.Runtime.Loader;
 #endif
 
+#if GIT_LOADER
+namespace Dh2.GitLoader
+#else
 namespace Dh2.LibraryLoader
+#endif
 {
     public class LoaderApp : IExternalApplication
     {
-        const string CoreType = "Dh2.LibraryClient.App";
+#if GIT_LOADER
+        const string Product = "dh2 Git", CoreFile = "Dh2.FamilyLibrary.dll", CoreType = "Dh2.FamilyLibrary.App", Setup = "dh2-Git-Setup.exe";
+#else
+        const string Product = "dh2 Library", CoreFile = "Dh2.LibraryClient.dll", CoreType = "Dh2.LibraryClient.App", Setup = "dh2-Library-Setup.exe";
+#endif
         internal const int MaxSlots = 16;
 
         static string Dir => Path.GetDirectoryName(typeof(LoaderApp).Assembly.Location);
         static string CoreDir => Path.Combine(Dir, "core");
-        static string CorePath => Path.Combine(CoreDir, "Dh2.LibraryClient.dll");
+        static string CorePath => Path.Combine(CoreDir, CoreFile);
 
         static Assembly _core;
         static Type _coreApp;
@@ -47,6 +57,9 @@ namespace Dh2.LibraryLoader
 
         public Result OnStartup(UIControlledApplication app)
         {
+#if NETFRAMEWORK
+            AppDomain.CurrentDomain.AssemblyResolve += ResolveDependency;   // thư viện đi kèm core (vd Newtonsoft.Json)
+#endif
             try
             {
                 LoadCore();
@@ -56,7 +69,7 @@ namespace Dh2.LibraryLoader
             }
             catch (Exception ex)
             {
-                TaskDialog.Show("dh2 Library", "Không khởi động được dh2 Library:\n" + Inner(ex).Message + "\n\nCài lại bằng dh2-Library-Setup.exe.");
+                TaskDialog.Show(Product, "Không khởi động được " + Product + ":\n" + Inner(ex).Message + "\n\nCài lại bằng " + Setup + ".");
                 return Result.Failed;
             }
             app.Idling += OnIdling;
@@ -96,7 +109,7 @@ namespace Dh2.LibraryLoader
 #if NETFRAMEWORK
             asm = Assembly.Load(bytes);
 #else
-            var alc = new AssemblyLoadContext("dh2-library-core-" + (++_gen));   // mỗi lần nạp một ngữ cảnh mới; RevitAPI dùng chung từ Revit
+            var alc = new CoreContext(Product + " core " + (++_gen), CoreDir);   // mỗi lần nạp một ngữ cảnh mới; RevitAPI dùng chung từ Revit
             asm = alc.LoadFromStream(new MemoryStream(bytes));
 #endif
             Type t = asm.GetType(CoreType, true);
@@ -115,8 +128,8 @@ namespace Dh2.LibraryLoader
                 if (Slots.Count >= MaxSlots) throw new InvalidOperationException("Quá " + MaxSlots + " lệnh");
                 Slots.Add(cmd.FullName); i = Slots.Count - 1;
             }
-            string me = typeof(LoaderApp).Assembly.Location;
-            return new[] { me, "Dh2.LibraryLoader.Cmd" + i, always ? "Dh2.LibraryLoader.AlwaysAvailable" : null };
+            string me = typeof(LoaderApp).Assembly.Location, ns = typeof(LoaderApp).Namespace;
+            return new[] { me, ns + ".Cmd" + i, always ? ns + ".AlwaysAvailable" : null };
         }
 
         static bool CoreChanged()
@@ -157,21 +170,21 @@ namespace Dh2.LibraryLoader
             try
             {
                 string ver = CoreVersion();
-                var td = new TaskDialog("dh2 Library")
+                var td = new TaskDialog(Product)
                 {
-                    MainInstruction = "Đã cài dh2 Library " + (ver ?? "bản mới"),
+                    MainInstruction = "Đã cài " + Product + " " + (ver ?? "bản mới"),
                     MainContent = "Nạp bản mới ngay để dùng luôn, không cần mở lại Revit.",
-                    FooterText = "Chọn \"Để sau\" thì bản mới tự nạp khi bạn bấm một nút trên tab dh2 Library."
+                    FooterText = "Chọn \"Để sau\" thì bản mới tự nạp khi bạn bấm một nút trên tab " + Product + "."
                 };
                 td.AddCommandLink(TaskDialogCommandLinkId.CommandLink1, "Nạp lại ngay (Reload)");
                 td.AddCommandLink(TaskDialogCommandLinkId.CommandLink2, "Để sau");
                 if (td.Show() == TaskDialogResult.CommandLink1)
                 {
                     Reload(uiapp);
-                    TaskDialog.Show("dh2 Library", "Đã nạp dh2 Library " + (ver ?? "") + ". Dùng được ngay trên tab dh2 Library.");
+                    TaskDialog.Show(Product, "Đã nạp " + Product + " " + (ver ?? "") + ". Dùng được ngay trên tab " + Product + ".");
                 }
             }
-            catch (Exception ex) { TaskDialog.Show("dh2 Library", "Chưa nạp được bản mới:\n" + Inner(ex).Message + "\n\nMở lại Revit để dùng bản mới."); }
+            catch (Exception ex) { TaskDialog.Show(Product, "Chưa nạp được bản mới:\n" + Inner(ex).Message + "\n\nMở lại Revit để dùng bản mới."); }
             finally { _asking = false; }
         }
 
@@ -188,12 +201,37 @@ namespace Dh2.LibraryLoader
             }
             catch (Exception ex)
             {
-                TaskDialog.Show("dh2 Library", Inner(ex).Message);
+                TaskDialog.Show(Product, Inner(ex).Message);
                 return Result.Failed;
             }
         }
 
-        internal static bool Always(UIApplication app, CategorySet selected) => true;
+#if NETFRAMEWORK
+        // Thư viện đi kèm core (Newtonsoft.Json…): đọc vào bộ nhớ từ thư mục core, không khoá file
+        static readonly Dictionary<string, Assembly> Deps = new Dictionary<string, Assembly>(StringComparer.OrdinalIgnoreCase);
+        static Assembly ResolveDependency(object sender, ResolveEventArgs e)
+        {
+            string name = new AssemblyName(e.Name).Name;
+            if (string.Equals(name + ".dll", CoreFile, StringComparison.OrdinalIgnoreCase)) return null;
+            if (Deps.TryGetValue(name, out var a)) return a;
+            string p = Path.Combine(CoreDir, name + ".dll");
+            if (!File.Exists(p)) return null;
+            try { a = Assembly.Load(File.ReadAllBytes(p)); Deps[name] = a; return a; } catch { return null; }
+        }
+#else
+        /// <summary>Ngữ cảnh nạp core: thư viện đi kèm lấy từ thư mục core (đọc vào bộ nhớ), còn lại dùng của Revit.</summary>
+        class CoreContext : AssemblyLoadContext
+        {
+            readonly string _dir;
+            public CoreContext(string name, string dir) : base(name) { _dir = dir; }
+            protected override Assembly Load(AssemblyName n)
+            {
+                string p = Path.Combine(_dir, n.Name + ".dll");
+                if (string.Equals(n.Name + ".dll", CoreFile, StringComparison.OrdinalIgnoreCase) || !File.Exists(p)) return null;
+                return LoadFromStream(new MemoryStream(File.ReadAllBytes(p)));
+            }
+        }
+#endif
 
         static Exception Inner(Exception e) { while ((e is TargetInvocationException || e is TypeInitializationException) && e.InnerException != null) e = e.InnerException; return e; }
     }

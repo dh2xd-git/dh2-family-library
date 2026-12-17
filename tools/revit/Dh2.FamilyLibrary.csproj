@@ -4,6 +4,12 @@
     Đổi RevitVersion thành 2021, 2022, 2023, 2024, 2025... cho phiên bản Revit khác.
     Không cần cài Revit để build: RevitAPI/RevitAPIUI lấy từ NuGet (chỉ để tham chiếu, không copy ra).
   -->
+  <!-- loader là project riêng (loader/Dh2.GitLoader.csproj) -->
+  <ItemGroup>
+    <Compile Remove="loader\**" />
+    <None Remove="loader\**" />
+  </ItemGroup>
+
   <PropertyGroup>
     <NoWarn>$(NoWarn);CS0618;CA1416;NU1701</NoWarn>
     <RevitVersion Condition="'$(RevitVersion)' == ''">2020</RevitVersion>
@@ -13,7 +19,7 @@
     <Nullable>disable</Nullable>
     <PlatformTarget>x64</PlatformTarget>
     <GenerateAssemblyInfo>true</GenerateAssemblyInfo>
-    <Version>1.2.1</Version>
+    <Version>1.3.0</Version>
     <OutputPath>bin\$(Configuration)\Revit$(RevitVersion)\</OutputPath>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
     <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>

@@ -5,8 +5,11 @@
 //    [Dùng family] Apply từ web · Preview family
 //    [Web]         Mở thư viện · Builder trực quan
 //  Icon vẽ bằng code (nét trắng trên nền màu), không cần file ảnh đi kèm.
+//  Thường được Dh2.GitLoader.dll nạp từ bộ nhớ (cập nhật không cần tắt Revit), xem tools/shared/Loader.cs.
 // =====================================================================
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Diagnostics;
 using System.Windows;
 using System.Windows.Media;
@@ -22,19 +25,25 @@ namespace Dh2.FamilyLibrary
     {
         public const string TabName = "dh2 Git";
 
-        public Result OnStartup(UIControlledApplication app)
-        {
-            try { app.CreateRibbonTab(TabName); } catch { /* tab đã tồn tại */ }
+        /// <summary>
+        /// Do loader (Dh2.GitLoader.dll) gán khi nạp bản core từ bộ nhớ: nút ribbon trỏ tới
+        /// [assembly, class lệnh, class luôn-bấm-được] của loader. Null = Revit nạp thẳng DLL này.
+        /// </summary>
+        public static Func<Type, bool, string[]> CommandTarget;
 
-            const string ALWAYS = "Dh2.FamilyLibrary.AlwaysAvailable";
+        /// <summary>Bố cục ribbon: (nhóm, các nút). 1 nút = nút lớn, 2–3 nút = xếp chồng.</summary>
+        static List<KeyValuePair<string, PushButtonData[]>> Layout()
+        {
+            const string ALWAYS = "always";
             Color blue = C(0x2f, 0x8f, 0xdc), red = C(0xc6, 0x28, 0x28), slate = C(0x22, 0x30, 0x3f),
                   green = C(0x15, 0x80, 0x3d), amber = C(0xd9, 0x77, 0x06), teal = C(0x0e, 0x74, 0x90), navy = C(0x0b, 0x1f, 0x4b);
+            var L = new List<KeyValuePair<string, PushButtonData[]>>();
+            void Add(string panel, params PushButtonData[] items) => L.Add(new KeyValuePair<string, PushButtonData[]>(panel, items));
 
-            RibbonPanel lib = app.CreateRibbonPanel(TabName, "Thư viện");
-            lib.AddItem(Btn("dh2Upload", "Upload\nfamily", typeof(UploadFamilyCommand), "upload", blue,
+            Add("Thư viện", Btn("dh2Upload", "Upload\nfamily", typeof(UploadFamilyCommand), "upload", blue,
                 "Đưa family đang mở (Family Editor) hoặc family đang chọn (project) lên dh2 Family Library.",
                 "Tự xuất thông số, ảnh, hình 3D và builder tự động. Ô \"Ghi đè lên\" tự chọn family cùng tên file để cập nhật bản cũ."));
-            lib.AddStackedItems(
+            Add("Thư viện",
                 Btn("dh2UploadObj", "Upload đối tượng", typeof(UploadElementsCommand), "objects", blue,
                     "Upload đối tượng hệ thống đang chọn trong project: lan can, vách kính, cầu thang, ống gió, ống nước, tường…",
                     "Đối tượng được chép sang một file .rvt nhỏ kèm hình 3D và ảnh. Người dùng đặt vào project khác bằng add-in dh2 Library (chọn điểm trên mặt bằng)."),
@@ -42,19 +51,49 @@ namespace Dh2.FamilyLibrary
                     "Chọn family trong danh sách để xoá khỏi web (xoá cả file .rfa trên GitHub Releases).", null, ALWAYS),
                 Btn("dh2Export", "Xuất hàng loạt", typeof(ExportLibraryCommand), "layers", slate,
                     "Xuất hàng loạt mọi family trong D:\\dh2-library\\rfa (chưa có thì tự tạo cấu trúc mẫu) rồi đưa lên web.", null, ALWAYS));
-
-            RibbonPanel use = app.CreateRibbonPanel(TabName, "Dùng family");
-            use.AddItem(Btn("dh2Apply", "Apply\ntừ web", typeof(ApplyFromClipboardCommand), "clipboard", green,
+            Add("Dùng family", Btn("dh2Apply", "Apply\ntừ web", typeof(ApplyFromClipboardCommand), "clipboard", green,
                 "Trên web bấm \"Copy thông số cho Revit\", rồi bấm nút này: tải family, tạo type mới theo thông số, xem Preview rồi Place.", null));
-            use.AddItem(Btn("dh2Preview", "Preview\nfamily", typeof(PreviewLocalFamilyCommand), "cube", amber,
+            Add("Dùng family", Btn("dh2Preview", "Preview\nfamily", typeof(PreviewLocalFamilyCommand), "cube", amber,
                 "Mở 1 file .rfa trên máy trong cửa sổ Preview: chỉnh thông số, xem hình thật, rồi Place.", null));
-
-            RibbonPanel web = app.CreateRibbonPanel(TabName, "Web");
-            web.AddItem(Btn("dh2Open", "Mở\nthư viện", typeof(OpenLibraryCommand), "globe", teal,
+            Add("Web", Btn("dh2Open", "Mở\nthư viện", typeof(OpenLibraryCommand), "globe", teal,
                 "Mở dh2 Family Library trên trình duyệt.", null, ALWAYS));
-            web.AddItem(Btn("dh2Builder", "Builder\ntrực quan", typeof(OpenBuilderCommand), "shapes", navy,
+            Add("Web", Btn("dh2Builder", "Builder\ntrực quan", typeof(OpenBuilderCommand), "shapes", navy,
                 "Mở trang Builder trực quan: tạo builder để chỉnh tham số family trên web.", null, ALWAYS));
+            return L;
+        }
+
+        public Result OnStartup(UIControlledApplication app)
+        {
+            try { app.CreateRibbonTab(TabName); } catch { /* tab đã tồn tại */ }
+            var panels = new Dictionary<string, RibbonPanel>();
+            foreach (var g in Layout())
+            {
+                if (!panels.TryGetValue(g.Key, out RibbonPanel p)) panels[g.Key] = p = app.CreateRibbonPanel(TabName, g.Key);
+                var it = g.Value;
+                if (it.Length == 1) p.AddItem(it[0]);
+                else if (it.Length == 2) p.AddStackedItems(it[0], it[1]);
+                else p.AddStackedItems(it[0], it[1], it[2]);
+            }
             return Result.Succeeded;
+        }
+
+        /// <summary>Loader gọi sau khi nạp bản mới lúc Revit đang mở: cập nhật chữ/icon/ghi chú; nút mới thêm vào cuối nhóm.</summary>
+        public static void Refresh(UIApplication uiapp)
+        {
+            var panels = uiapp.GetRibbonPanels(TabName);
+            foreach (var g in Layout())
+            {
+                RibbonPanel p = panels.FirstOrDefault(x => x.Name == g.Key);
+                if (p == null) { p = uiapp.CreateRibbonPanel(TabName, g.Key); panels.Add(p); }
+                foreach (PushButtonData d in g.Value)
+                {
+                    var b = p.GetItems().OfType<PushButton>().FirstOrDefault(x => x.Name == d.Name);
+                    if (b == null) { p.AddItem(d); continue; }
+                    b.ItemText = d.Text; b.ToolTip = d.ToolTip;
+                    if (!string.IsNullOrEmpty(d.LongDescription)) b.LongDescription = d.LongDescription;
+                    b.LargeImage = d.LargeImage; b.Image = d.Image;
+                }
+            }
         }
 
         public Result OnShutdown(UIControlledApplication app) => Result.Succeeded;
@@ -63,7 +102,10 @@ namespace Dh2.FamilyLibrary
 
         static PushButtonData Btn(string name, string text, Type cmd, string glyph, Color color, string tip, string longTip, string availability = null)
         {
-            var d = new PushButtonData(name, text, cmd.Assembly.Location, cmd.FullName)
+            string[] t = CommandTarget?.Invoke(cmd, availability != null)
+                         ?? new[] { cmd.Assembly.Location, cmd.FullName, availability != null ? typeof(AlwaysAvailable).FullName : null };
+            availability = t[2];
+            var d = new PushButtonData(name, text, t[0], t[1])
             {
                 ToolTip = tip,
                 LargeImage = Icon(glyph, color, 32),

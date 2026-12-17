@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- dh2 Git (add-in quản trị dh2 Family Library).
-     Bộ cài dh2-Git-Setup.exe chép file này vào %AppData%\Autodesk\Revit\Addins\<năm>\
-     và DLL vào thư mục con dh2Git\ (đường dẫn tương đối, mỗi năm Revit một bản riêng). -->
+     Revit nạp loader nhỏ dh2Git\Dh2.GitLoader.dll; loader đọc phần chính dh2Git\core\Dh2.FamilyLibrary.dll
+     (và Newtonsoft.Json.dll) vào bộ nhớ, nên cập nhật được khi Revit đang mở. -->
 <RevitAddIns>
   <AddIn Type="Application">
     <Name>dh2 Git</Name>
-    <Assembly>dh2Git\Dh2.FamilyLibrary.dll</Assembly>
+    <Assembly>dh2Git\Dh2.GitLoader.dll</Assembly>
     <AddInId>6b0f3c1e-2a51-4f7e-9a63-1d2c8e4b7a10</AddInId>
-    <FullClassName>Dh2.FamilyLibrary.App</FullClassName>
+    <FullClassName>Dh2.GitLoader.LoaderApp</FullClassName>
     <VendorId>DH2</VendorId>
     <VendorDescription>dh2 Family Library</VendorDescription>
   </AddIn>

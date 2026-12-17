@@ -865,8 +865,18 @@ $('#filters').addEventListener('keydown', e => {
 });
 $('#crumb').addEventListener('click', e => { const b = e.target.closest('[data-p]'); if (b) selectFolder(b.dataset.p); });
 
+// Tìm theo mọi giá trị của family: tên, file, hãng, thư mục, phiên bản, tên type và giá trị chữ của tham số
+// (vd. vật liệu, nhà sản xuất, mô tả). Không phân biệt hoa/thường, có dấu/không dấu (cửa = cua, đ = d).
+const fold = t => String(t ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[đĐ]/g, 'd').toLowerCase();
+function searchText(f) {
+  const vals = [];
+  for (const t of f.types || []) for (const v of Object.values(t.v || {})) if (typeof v === 'string' && v.trim() && v !== '<None>' && !/^[-\d.,\s]+$/.test(v)) vals.push(v);
+  const name = [f.name, f.file].join(' ');
+  return fold([name, name.replace(/[-_.\s]+/g, ''), f.brand, f.cat, f.path || '', pathOf(f), f.ver, f.category || '', ...(f.tags || []),
+    ...(f.types || []).map(t => t.name), ...new Set(vals)].join(' '));
+}
 function refresh() {
-  const q = $('#q').value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const q = fold($('#q').value.trim()).split(/\s+/).filter(Boolean);
   const base = CAT.families.filter(f => !off.brand.has(f.brand) && q.every(w => f._s.includes(w)));
   const root = treeFrom(base);
   if (selPath && !findNode(root, selPath)) selPath = '';
@@ -918,7 +928,7 @@ function moveTo(ids, dest) {
   for (const id of ids) {
     const f = byId.get(id); if (!f || pathOf(f) === dest) continue;
     if (!(id in ORIG)) ORIG[id] = {path: f.path, cat: f.cat};
-    f.path = dest; f.cat = dest.split('/')[0]; n++;
+    f.path = dest; f.cat = dest.split('/')[0]; n++; f._s = searchText(f);
     if (String(ORIG[id].path || '') === dest) { f.cat = ORIG[id].cat; delete ORIG[id]; delete MOVES[id]; } else MOVES[id] = dest;
   }
   mvSel.clear(); openSet.add(dest); saveTree(); refresh(); mvBar();
@@ -1562,7 +1572,7 @@ Promise.all([getJson('catalog.json'), getJson('builders.json').catch(() => null)
   FEATURED = Array.isArray(rules?.featured) ? rules.featured.slice(0, 3) : null; HERO = rules?.hero || null;
   HOMECATS = Array.isArray(rules?.cats) ? rules.cats.filter(c => c && c.f) : null; CATS_HIDE0 = !!rules?.catsHideEmpty;
   applyRules(rules);
-  CAT.families.forEach(f => { f._s = [f.name, f.file, f.brand, f.cat, f.path || '', f.ver, ...(f.tags || []), ...(f.types || []).map(t => t.name)].join(' ').toLowerCase(); byId.set(f.id, f); });
+  CAT.families.forEach(f => { f._s = searchText(f); byId.set(f.id, f); });
   $('#q').value = '';   // trình duyệt hay tự điền lại ô tìm khi tải lại trang → danh sách bị lọc
   buildFilters(); refresh(); renderHome();
   // Vào web: luôn hiện TRANG CHỦ ở đầu. Chỉ link chia sẻ (?f=mã family) mới nhảy thẳng tới family đó.

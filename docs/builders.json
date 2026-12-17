@@ -300,6 +300,17 @@
         "Loại đối tượng",
         "Số đối tượng"
       ]
+    },
+    "dh2-cuadi-1canh-thepkinh-fixtren-6c761aa1": {
+      "hide": [
+        "a1",
+        "h1",
+        "2.Rong1",
+        "b1",
+        "b2",
+        "d1",
+        "1.DayCanh"
+      ]
     }
   },
   "hero": "dh2-lancan-codien1-99e5b071",

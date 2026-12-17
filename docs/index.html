@@ -7,12 +7,12 @@
 <meta name="claude:search" content="dh2 Family Library: thư viện family Revit MEP trực tuyến, dạng trình duyệt family: tìm kiếm, lọc theo loại và hãng, xem mô hình 3D xoay được trong trình duyệt. Với family có tham số, nhập kích thước như chiều dài hộp, cổ, miệng gió và đầu nối ống, mô hình 3D tự cập nhật. Có nút tải file .rfa và copy thông số dạng JSON để add-in Revit tạo type mới. Giao diện nền kem, chữ serif nâu đậm kiểu cửa hàng nội thất: trang chủ có phân loại bằng icon, family nổi bật, theo thư mục và hãng.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700;800&family=Be+Vietnam+Pro:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Roboto:ital,wght@0,300;0,400;0,500;0,700;0,900;1,400&subset=vietnamese&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#f5ebe0,#1d1713);--panel:light-dark(#fbf6ef,#28201a);--side:light-dark(#efe3d4,#231c17);--ink:light-dark(#2b2220,#f3e8dc);--mute:light-dark(#7d6c61,#b9a796);--line:light-dark(#dccdbd,#3e332b);--acc:light-dark(#2b2220,#f3e8dc);--acc-ink:light-dark(#fff,#1d1713);--acc2:light-dark(#ecdfcf,#3a2f27);--view:light-dark(#efe4d6,#16110e);--warn:#b3261e;--tan:#a0764b;--serif:"Playfair Display",Georgia,serif}
+:root{color-scheme:light dark;--bg:light-dark(#f5ebe0,#1d1713);--panel:light-dark(#fbf6ef,#28201a);--side:light-dark(#efe3d4,#231c17);--ink:light-dark(#2b2220,#f3e8dc);--mute:light-dark(#7d6c61,#b9a796);--line:light-dark(#dccdbd,#3e332b);--acc:light-dark(#2b2220,#f3e8dc);--acc-ink:light-dark(#fff,#1d1713);--acc2:light-dark(#ecdfcf,#3a2f27);--view:light-dark(#efe4d6,#16110e);--warn:#b3261e;--tan:#a0764b;--serif:"Roboto",system-ui,sans-serif}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:15.5px/1.55 "Be Vietnam Pro",system-ui,sans-serif;overflow-x:clip}
+body{margin:0;background:var(--bg);color:var(--ink);font:15.5px/1.55 "Roboto",system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{font-family:var(--serif);font-weight:700;line-height:1.1;margin:0}
 button,input,select{font:inherit;color:inherit}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
@@ -134,7 +134,7 @@ button,input,select{font:inherit;color:inherit}
 <style>
 .app{display:grid;grid-template-columns:250px minmax(0,1fr) minmax(0,1.4fr);height:calc(100vh - 68px);min-height:600px;border-top:1px solid var(--line)}
 .filters{background:var(--side);color:var(--ink);padding:4px 8px 18px;overflow:auto;border-right:1px solid var(--line)}
-.filters h2{font:600 12.5px "Be Vietnam Pro",sans-serif;color:var(--mute);margin:14px 8px 6px;letter-spacing:.06em;text-transform:uppercase}
+.filters h2{font:600 12.5px "Roboto",sans-serif;color:var(--mute);margin:14px 8px 6px;letter-spacing:.06em;text-transform:uppercase}
 .filters label{display:flex;gap:10px;align-items:center;min-height:34px;font-size:14.5px;cursor:pointer;padding:0 8px}
 .filters input{width:18px;height:18px;accent-color:var(--acc);flex:none}
 .filters .n{margin-inline-start:auto;color:var(--mute);font-size:12.5px}
@@ -196,7 +196,7 @@ button,input,select{font:inherit;color:inherit}
 #three{position:absolute;inset:0}
 #still{position:absolute;inset:48px 12px 64px;width:calc(100% - 24px);height:calc(100% - 112px);object-fit:contain;background:var(--view)}
 #three canvas{display:block;width:100%!important;height:100%!important;touch-action:none}
-.dims{position:absolute;left:12px;top:12px;font:600 13px "Red Hat Text",sans-serif;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:4px 10px}
+.dims{position:absolute;left:12px;top:12px;font:600 13px "Roboto",sans-serif;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:4px 10px}
 .tools{position:absolute;left:12px;right:12px;bottom:12px;display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;pointer-events:none}
 .seg{display:flex;background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;pointer-events:auto}
 .seg button{border:0;background:none;min-height:40px;min-width:44px;padding:0 12px;font-size:14px;cursor:pointer}
@@ -591,7 +591,7 @@ function dimLine(ctx, x1, y1, x2, y2, text, vertical) {
   if (vertical) { ctx.moveTo(x1 - t, y1); ctx.lineTo(x1 + t, y1); ctx.moveTo(x2 - t, y2); ctx.lineTo(x2 + t, y2); }
   else { ctx.moveTo(x1, y1 - t); ctx.lineTo(x1, y1 + t); ctx.moveTo(x2, y2 - t); ctx.lineTo(x2, y2 + t); }
   ctx.stroke();
-  ctx.font = '600 12px "Red Hat Text", system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+  ctx.font = '600 12px "Roboto", system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
   if (vertical) { ctx.save(); ctx.translate(x1 - 4, (y1 + y2) / 2); ctx.rotate(-Math.PI / 2); ctx.fillText(text, 0, 0); ctx.restore(); }
   else ctx.fillText(text, (x1 + x2) / 2, y1 - 3);
 }

@@ -290,5 +290,8 @@
       ]
     }
   },
-  "hero": "dh2-lancan-codien1-99e5b071"
+  "hero": "dh2-lancan-codien1-99e5b071",
+  "featured": [
+    "dh2-vp-cuadi4canhtruotgap-7d1a743d"
+  ]
 }

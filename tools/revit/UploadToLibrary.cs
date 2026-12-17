@@ -171,7 +171,10 @@ namespace Dh2.FamilyLibrary
                 JObject rules = ReadJson("docs/builders.json") ?? new JObject();
                 var fams = (JArray)catalog["families"];
                 JObject old = fams.OfType<JObject>().FirstOrDefault(f => (string)f["id"] == id);
-                string tag = old != null ? ((string)old["asset"]).Split('/')[0] : PickTag(fams);
+                // family upload từ web: file nằm trong repo (repo_file), asset là link đầy đủ -> chuyển sang Release
+                string oldRepoFile = (string)old?["repo_file"];
+                string oldAsset = (string)old?["asset"] ?? "";
+                string tag = old != null && !oldAsset.StartsWith("http") && oldAsset.Contains("/") ? oldAsset.Split('/')[0] : PickTag(fams);
 
                 if (!uploaded) { UploadAsset(EnsureRelease(tag), id + ".rfa", rfaPath); uploaded = true; }
 
@@ -189,6 +192,8 @@ namespace Dh2.FamilyLibrary
                 if (ReadRaw("docs/.nojekyll") == null) files.Add(new KeyValuePair<string, byte[]>("docs/.nojekyll", new byte[0]));
 
                 var tree = new JArray();
+                if (!string.IsNullOrEmpty(oldRepoFile) && Exists(oldRepoFile))   // bản upload từ web: xoá file .rfa cũ trong repo
+                    tree.Add(new JObject { ["path"] = oldRepoFile, ["mode"] = "100644", ["type"] = "blob", ["sha"] = JValue.CreateNull() });
                 foreach (var f in files)
                 {
                     string blob = (string)Send(HttpMethod.Post, Api("/git/blobs"),
@@ -384,7 +389,7 @@ namespace Dh2.FamilyLibrary
 
                 if (!assetsDone)
                 {
-                    foreach (var g in victims.Where(v => v["asset"] != null).GroupBy(v => ((string)v["asset"]).Split('/')[0]))
+                    foreach (var g in victims.Where(v => v["asset"] != null && !((string)v["asset"]).StartsWith("http")).GroupBy(v => ((string)v["asset"]).Split('/')[0]))
                     {
                         long? rid = ReleaseId(g.Key);
                         if (rid == null) continue;
@@ -399,6 +404,7 @@ namespace Dh2.FamilyLibrary
                 {
                     if (v["thumb"] != null) paths.Add("docs/" + (string)v["thumb"]);
                     if (v["morph"] != null) paths.Add("docs/" + (string)v["morph"]);
+                    if (v["repo_file"] != null) paths.Add((string)v["repo_file"]);   // .rfa upload từ web
                     foreach (JObject t in (v["types"] as JArray ?? new JArray()).OfType<JObject>())
                         if (t["model"] != null) paths.Add("docs/" + (string)t["model"]);
                     v.Remove();

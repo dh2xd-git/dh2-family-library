@@ -45,6 +45,7 @@ button,input,select{font:inherit;color:inherit}
   <nav class="nav" aria-label="Mục"><button type="button" data-go="home">Trang chủ</button><button type="button" data-go="catsec">Phân loại</button><button type="button" data-go="featsec">Nổi bật</button><button type="button" data-go="addin">Add-in Revit</button><button type="button" data-go="lib">Thư viện</button></nav>
   <label class="search"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="q" type="search" autocomplete="off" placeholder="Tìm theo tên, mã, hãng, loại…" aria-label="Tìm family" autocomplete="off"></label>
   <span class="count" id="count">Đang tải catalog…</span>
+  <a class="btn ghost admin-only" href="upload.html">Upload family</a>
   <a class="btn ghost admin-only" href="builder.html">Builder trực quan</a>
   <button class="admtag admin-only" id="admExit" type="button" title="Đang ở chế độ quản trị – bấm để thoát">Quản trị ✕</button>
 </header>
@@ -56,6 +57,7 @@ button,input,select{font:inherit;color:inherit}
 .about{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);border:1px solid var(--ink);border-radius:20px;overflow:hidden;margin-top:34px;padding:0 22px 0 0;gap:0 22px}
 .about .txt{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;padding:24px 26px}
 .about h2{font-size:clamp(30px,3.6vw,46px);line-height:1.18}
+.webnote{border-left:4px solid var(--tan);background:var(--side);border-radius:8px;padding:9px 12px;font-size:13.5px;margin:4px 0 10px}
 .about .diy{font-size:15.5px;line-height:1.6;margin:0}
 .about .diy b{display:block;font-size:20px;font-weight:900;margin-bottom:6px}
 .about h2 em{display:block;font-style:normal;color:light-dark(#5d9092,#85ced1)}
@@ -903,6 +905,9 @@ function applyPanel() {
 }
 $('#tPar').addEventListener('click', () => { hidePar = !hidePar; try { localStorage.setItem('dh2.hideParams', hidePar ? '1' : '0'); } catch (e) {} applyPanel(); });
 
+/** Link tải .rfa: family upload từ web lưu link đầy đủ (raw.githubusercontent.com), còn lại là file trên Release. */
+const assetUrl = f => !f || !f.asset ? '' : /^https?:/.test(f.asset) ? f.asset : CAT.release_base ? CAT.release_base + f.asset : '';
+
 function open(id) {
   const f = byId.get(id); if (!f) return;
   cur = f; typeIdx = 0;
@@ -910,9 +915,9 @@ function open(id) {
   $('#viewer').classList.add('open');
   $('#vName').textContent = f.name; $('#vName').title = f.name;
   syncStar();
-  $('#vTags').innerHTML = [f.file, f.ver, f.brand, pathOf(f).replace(/\//g, ' › '), f.size_kb ? f.size_kb + ' KB' : ''].filter(Boolean).map(t => `<span>${esc(t)}</span>`).join('');
+  $('#vTags').innerHTML = [f.file, f.ver, f.brand, pathOf(f).replace(/\//g, ' › '), f.size_kb ? f.size_kb + ' KB' : '', f.web ? 'Upload từ web' : ''].filter(Boolean).map(t => `<span>${esc(t)}</span>`).join('');
   $('#vType').innerHTML = (f.types || []).map((t, i) => `<option value="${i}">${esc(t.name)}</option>`).join('');
-  const href = CAT.release_base && f.asset ? CAT.release_base + f.asset : '';
+  const href = assetUrl(f);
   const vb = f.builder && f.builder.startsWith('v:') ? f.builder.slice(2) : '';
   $('#vBuild').textContent = vb ? 'Sửa builder' : BUILDERS[f.builder] && !BUILDERS[f.builder].auto ? 'Builder (code)' : 'Tạo builder';
   $('#vBuild').href = 'builder.html?fam=' + encodeURIComponent(f.id) + (vb ? '&b=' + encodeURIComponent(vb) : '');
@@ -970,7 +975,8 @@ function renderForm() {
       <label><input type="checkbox" id="imgOnly" ${disp().imageOnly ? 'checked' : ''}>Chỉ hiện hình (ẩn cả bảng thông số)</label>
       <button type="button" class="btn" id="saveDisp" style="min-height:38px">Lưu hiển thị lên GitHub</button>
       <span class="msg" id="admMsg">${dispDirty ? 'Có thay đổi chưa lưu.' : 'Bấm 👁 trên từng ô để ẩn/hiện tham số với người xem.'}</span></div>` : '';
-  $('#params').innerHTML = adm + [...groups].map(([g, ps]) => `<h3>${esc(g)}</h3><div class="grid">${ps.map(p => field(p, b, hid.has(p.key), locked.has(p.key))).join('')}</div>`).join('')
+  const webNote = cur.web && !b ? `<p class="webnote">Family upload từ web: chưa có hình 3D, thông số chỉ để xem. Tải .rfa hoặc dùng add-in dh2 Library để đặt vào Revit.${ADMIN ? ' Muốn có 3D và chỉnh kích thước: upload lại từ Revit (dh2 Git → Upload family), cùng tên file và hãng sẽ tự ghi đè.' : ''}</p>` : '';
+  $('#params').innerHTML = adm + webNote + [...groups].map(([g, ps]) => `<h3>${esc(g)}</h3><div class="grid">${ps.map(p => field(p, b, hid.has(p.key), locked.has(p.key))).join('')}</div>`).join('')
     + `<h3>Đưa vào Revit</h3><div class="pbar">
          ${b ? '<button type="button" class="btn ghost" id="reset">Về giá trị của type</button>' : ''}
          <button type="button" class="btn" id="copy">Copy thông số cho Revit</button>
@@ -1013,7 +1019,7 @@ $('#params').addEventListener('click', async e => {
   if (e.target.id !== 'copy') return;
   const b = B(cur), base = cur.types?.[typeIdx]?.name || 'Type';
   const payload = {
-    family: cur.file, url: CAT.release_base && cur.asset ? CAT.release_base + cur.asset : null,
+    family: cur.file, url: assetUrl(cur) || null,
     baseType: base, newType: b ? `${base}_${b.label(vals)}` : base,
     params: b ? Object.fromEntries(b.params.map(p => [cur.map?.[p.key] || p.key, vals[p.key]])) : vals
   };

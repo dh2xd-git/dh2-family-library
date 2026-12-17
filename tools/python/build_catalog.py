@@ -78,7 +78,7 @@ def main():
         m = json.loads(mp.read_text(encoding="utf-8"))
         src_dir, fid = mp.parent, m["id"]
         prev = old.get(fid)
-        tag = prev["asset"].split("/")[0] if prev else next_tag()
+        tag = prev["asset"].split("/")[0] if prev and not str(prev.get("asset", "")).startswith("http") else next_tag()
         rule = match_rule(cfg["rules"], m["file"])
         e = {
             "id": fid, "name": m["name"], "file": m["file"],

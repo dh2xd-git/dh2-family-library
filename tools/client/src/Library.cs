@@ -80,7 +80,9 @@ namespace Dh2.LibraryClient
         public bool FromCache;          // true = đang dùng bản lưu vì không vào được web
         public DateTime SavedAt;
 
-        public string DownloadUrl(LibFamily f) => string.IsNullOrEmpty(f.Asset) ? null : ReleaseBase + f.Asset;
+        // family upload từ web: asset là link đầy đủ (raw.githubusercontent.com); còn lại là file trên Release
+        public string DownloadUrl(LibFamily f) => string.IsNullOrEmpty(f.Asset) ? null
+            : f.Asset.StartsWith("http", StringComparison.OrdinalIgnoreCase) ? f.Asset : ReleaseBase + f.Asset;
         public string ThumbUrl(LibFamily f) => string.IsNullOrEmpty(f.Thumb) ? null : (f.Thumb.StartsWith("http") ? f.Thumb : BaseUrl + f.Thumb);
         public string WebUrl(LibFamily f) => BaseUrl + "?f=" + Uri.EscapeDataString(f.Id);
     }

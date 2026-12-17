@@ -268,6 +268,30 @@ Cột trái web là **cây thư mục giống thư viện Revit** (US Metric): A
 - Family có thư mục không nằm trong danh sách vẫn hiện, vì web tự thêm nhánh đó vào cây.
 - Nạp hàng loạt: thư mục con trong `rfa\<Hãng>\<thư mục>\…` trở thành thư mục trên web.
 
+## Bước 4c: Upload thẳng trên web (không cần Revit)
+
+Trang **[upload.html](https://dh2xd-git.github.io/dh2-family-library/upload.html)**, mở từ nút **Upload family** trên thanh trên cùng ở chế độ quản trị (`?admin=1`).
+
+1. **Kết nối GitHub**: dán token (cùng token với add-in dh2 Git, quyền *Contents: Read and write*), bấm **Kiểm tra**. Tick *Nhớ trên máy này* nếu là máy của bạn.
+2. **Chọn file .rfa**: kéo thả hoặc bấm để chọn, được nhiều file một lúc, mỗi file tối đa 70 MB.
+3. Trang tự đọc từ file: **ảnh preview** (tự bỏ nền trắng), **phiên bản Revit**, **loại (category)** để gợi ý thư mục, và **các type kèm kích thước**. Sửa **Tên hiển thị**, **Hãng / nguồn**, **Thư mục trên web** (gõ `Doors/Cửa nhôm` để vào thư mục con). Muốn ảnh đẹp hơn thì bấm **Đổi ảnh…**.
+4. Bấm **Upload N family**: tất cả vào 1 commit, thư viện cập nhật sau 1–2 phút.
+
+Giới hạn so với upload từ Revit:
+
+| | Upload trên web | Upload từ Revit (dh2 Git) |
+|---|---|---|
+| Ảnh | Ảnh preview trong file (128 px) hoặc ảnh tự chọn | Ảnh preview từng type |
+| 3D, hình chiếu 2D | Không | Có |
+| Thông số | Chỉ xem (đọc từ file) | Chỉnh được, builder tự động |
+| Đặt vào Revit | Được (Tải .rfa, add-in dh2 Library) | Được, kèm Dán từ web |
+
+- File .rfa upload từ web nằm trong repo ở `rfa-web/<mã>/<tên file>.rfa` (không phải Release), tải qua `raw.githubusercontent.com`.
+- **Nâng cấp lên 3D**: upload lại family đó từ Revit (dh2 Git → Upload family) với **cùng tên file và hãng**: mã family trùng nên tự ghi đè, add-in chuyển file sang Release và xoá bản trong repo.
+- Upload trên web một family đã có từ Revit: trang cảnh báo, phải tick *Vẫn ghi đè* (sẽ mất 3D và builder).
+- Xoá family upload từ web: mục **Family đã upload từ web** cuối trang upload, hoặc add-in dh2 Git → Xoá khỏi web.
+- Repo GitHub nên dưới vài GB: family nặng hoặc rất nhiều family thì upload từ Revit (file lên Release, không làm nặng repo).
+
 ## Bước 5: Viết builder để chỉnh tham số trên web
 
 Trình duyệt không đọc được hình học bên trong `.rfa`. Muốn gõ thông số trên web mà hình 3D đổi theo, ta viết lại "công thức dựng hình" của family bằng JavaScript, gọi là **builder**. Mỗi builder dùng được cho **mọi family cùng dạng** (cùng logic hình học, khác kích thước).

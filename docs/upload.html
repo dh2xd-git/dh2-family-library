@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Upload family · dh2 Family Library</title>
+<meta name="claude:search" content="Upload family Revit (.rfa) lên dh2 Family Library ngay trên trình duyệt: lấy ảnh preview, phiên bản, loại và các type từ file, chọn thư mục và hãng rồi đưa lên GitHub.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%2240%2060%20490%20490%22%3E%3Crect%20x%3D%2240%22%20y%3D%2260%22%20width%3D%22490%22%20height%3D%22490%22%20rx%3D%2290%22%20fill%3D%22%2385ced1%22/%3E%3Cg%20fill%3D%22%2311293a%22%3E%3Cpath%20d%3D%22M186%20204A120%20120%200%200%200%20186%20444Z%22/%3E%3Crect%20x%3D%22197%22%20y%3D%22105%22%20width%3D%2298%22%20height%3D%22340%22/%3E%3Cpath%20d%3D%22M373%20105A67%2067%200%200%200%20373%20239Z%22/%3E%3Cpath%20d%3D%22M384%20105A120%20120%200%200%201%20384%20345Z%22/%3E%3Crect%20x%3D%22306%22%20y%3D%22347%22%20width%3D%22198%22%20height%3D%2297%22/%3E%3C/g%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:ital,wght@0,300;0,400;0,500;0,700;0,900;1,400&subset=vietnamese&display=swap" rel="stylesheet">
+<style>
+/* Tông "Aqua Splash" #85CED1 — giống trang thư viện */
+:root{color-scheme:light dark;--bg:light-dark(#f2f5f6,#0e1d26);--panel:light-dark(#ffffff,#142833);--side:#11293a;--ink:light-dark(#11293a,#e6f3f4);--mute:light-dark(#5b6f78,#9fb9bd);--line:light-dark(#d6dfe2,#2a4250);--acc:light-dark(#355254,#85ced1);--acc-ink:light-dark(#fff,#0e1d26);--acc2:light-dark(#cdeaec,#22404b);--view:light-dark(#eef6f6,#0b171e);--bad:#e0115f;--sel:#f59e0b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 "Roboto",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Roboto",system-ui,sans-serif;line-height:1.1;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:0 14px;border-radius:999px;border:1.5px solid var(--acc);background:var(--acc);color:var(--acc-ink);font-weight:600;font-size:14px;text-decoration:none;cursor:pointer;white-space:nowrap}
+.btn.ghost{background:transparent;color:var(--acc)}
+.btn.sm{min-height:34px;padding:0 11px;font-size:13px}
+.btn.danger{background:transparent;border-color:var(--bad);color:var(--bad)}
+.btn:disabled{opacity:.45;cursor:default}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{background:var(--side);color:#fff;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;padding:12px clamp(14px,2.5vw,24px)}
+.top h1{font-size:22px;color:#85ced1}
+.top a.back{color:#b6e2e3;font-size:14px;text-decoration:none}
+.top .sp{flex:1}
+.top .note{color:#b6e2e3;font-size:13px}
+main{max-width:1180px;margin:0 auto;padding:22px clamp(14px,3vw,28px) 60px;display:grid;gap:18px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px 20px}
+.card h2{font-size:18px;font-weight:900;margin-bottom:10px}
+.muted{color:var(--mute);font-size:13.5px}
+.row{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:flex-end}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute);flex:1 1 200px}
+label.f input,label.f select{min-height:40px;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:0 10px;font-size:15px;color:var(--ink)}
+label.chk{display:flex;align-items:center;gap:7px;font-size:14px}
+.drop{display:block;border:2px dashed var(--acc);border-radius:16px;padding:34px 20px;text-align:center;cursor:pointer;background:light-dark(#f7fbfb,#10242e);transition:background .15s}
+.drop.on{background:light-dark(#e0f3f4,#17303b)}
+.drop b{font-size:18px}
+.drop svg{width:44px;height:44px;stroke:var(--acc);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;margin-bottom:6px}
+.items{display:grid;gap:12px}
+.it{display:grid;grid-template-columns:132px minmax(0,1fr);gap:16px;border:1px solid var(--line);border-radius:14px;padding:14px;background:var(--panel)}
+.it.skip{opacity:.55}
+.thumb{width:132px;height:132px;border:1.5px solid var(--tan,#355254);border-radius:12px;display:grid;place-items:center;overflow:hidden;background:#fff;position:relative}
+.thumb img{max-width:100%;max-height:100%}
+.thumb .no{font-size:12px;color:var(--mute);text-align:center;padding:8px}
+.it .meta{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px}
+.it .meta span{font-size:12.5px;border:1.2px solid var(--acc);border-radius:8px;padding:0 7px}
+.it h3{font-size:16px;font-weight:700;overflow-wrap:anywhere}
+.it .st{font-size:13.5px;margin-top:8px}
+.st.ok{color:#178a5c}.st.err{color:var(--bad)}.st.warn{color:#b26a00}
+.it .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.bar{height:6px;background:var(--acc2);border-radius:3px;overflow:hidden;margin-top:8px}
+.bar i{display:block;height:100%;width:0;background:var(--acc);transition:width .2s}
+.foot{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.list{display:grid;gap:8px}
+.list .li{display:flex;align-items:center;gap:12px;border:1px solid var(--line);border-radius:12px;padding:8px 12px}
+.list .li img{width:56px;height:42px;object-fit:contain;border:1px solid var(--line);border-radius:8px;background:#fff}
+.list .li .t{flex:1}
+.list .li small{display:block;color:var(--mute)}
+.tip{border-left:4px solid var(--acc);background:light-dark(#eef7f7,#11262f);border-radius:8px;padding:10px 14px;font-size:14px}
+@media (max-width:640px){.it{grid-template-columns:1fr}.thumb{width:100%;height:180px}}
+</style>
+
+<header class="top">
+  <div><a class="back" href="index.html?admin=1">← Thư viện</a><h1>Upload family</h1></div>
+  <span class="sp"></span>
+  <span class="note">Upload thẳng từ trình duyệt · không cần Revit</span>
+</header>
+
+<main>
+  <section class="card" aria-labelledby="h1">
+    <h2 id="h1">1. Kết nối GitHub</h2>
+    <p class="muted">Dùng cùng token với add-in dh2 Git (quyền <b>Contents: Read and write</b> trên repo thư viện). Token chỉ gửi tới GitHub, không lưu ở đâu khác.</p>
+    <div class="row">
+      <label class="f">Repo<input id="repo" value="dh2xd-git/dh2-family-library" autocomplete="off" spellcheck="false"></label>
+      <label class="f" style="flex:0 1 140px">Nhánh<input id="branch" value="main" autocomplete="off" spellcheck="false"></label>
+      <label class="f" style="flex:2 1 320px">GitHub token<input id="token" type="password" placeholder="github_pat_… hoặc ghp_…" autocomplete="off" spellcheck="false"></label>
+      <label class="chk"><input type="checkbox" id="remember">Nhớ trên máy này</label>
+      <button class="btn ghost" id="test" type="button">Kiểm tra</button>
+    </div>
+    <p class="muted" id="testMsg" style="margin:8px 0 0"></p>
+  </section>
+
+  <section class="card" aria-labelledby="h2">
+    <h2 id="h2">2. Chọn file .rfa</h2>
+    <label class="drop" id="drop" for="files">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4 M7 9l5-5 5 5 M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg><br>
+      <b>Kéo thả file .rfa vào đây</b><br><span class="muted">hoặc bấm để chọn · chọn được nhiều file · mỗi file tối đa 70 MB</span>
+    </label>
+    <input type="file" id="files" accept=".rfa" multiple hidden>
+    <p class="tip" style="margin:12px 0 0">Trang tự lấy từ file: <b>ảnh preview</b>, <b>phiên bản Revit</b>, <b>loại (category)</b> và <b>các type kèm kích thước</b>. Web chưa có hình 3D và không chỉnh được thông số cho family upload từ web; muốn có, upload lại family đó từ Revit (dh2 Git → Upload family): cùng tên file và hãng sẽ tự ghi đè.</p>
+  </section>
+
+  <section class="card" aria-labelledby="h3" id="qsec" hidden>
+    <h2 id="h3">3. Kiểm tra và upload</h2>
+    <div class="items" id="items"></div>
+    <div class="foot" style="margin-top:16px">
+      <button class="btn" id="go" type="button">Upload</button>
+      <button class="btn ghost" id="clear" type="button">Xoá danh sách</button>
+      <span class="muted" id="goMsg"></span>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="h4">
+    <h2 id="h4">Family đã upload từ web</h2>
+    <p class="muted">Xoá ở đây sẽ xoá file .rfa, ảnh và mục trong thư viện (1 commit). Family upload từ Revit thì xoá bằng add-in dh2 Git → Xoá khỏi web.</p>
+    <div class="list" id="webList"><span class="muted">Đang tải…</span></div>
+  </section>
+</main>
+
+<datalist id="brandList"></datalist>
+<datalist id="folderList"></datalist>
+
+<script>
+'use strict';
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const MAX_MB = 70;
+let CAT = {families:[]}, FOLD = {tree:[], map:{}}, ITEMS = [], busy = false;
+
+/* ================= đọc file .rfa (định dạng OLE / Compound File) ================= */
+function readCFB(buf) {
+  const dv = new DataView(buf), u8 = new Uint8Array(buf);
+  if (dv.getUint32(0, true) !== 0xE011CFD0 || dv.getUint32(4, true) !== 0xE11AB1A1) throw new Error('Không phải file Revit (.rfa)');
+  const secSize = 1 << dv.getUint16(30, true), miniSize = 1 << dv.getUint16(32, true);
+  const nFat = dv.getUint32(44, true), dirStart = dv.getUint32(48, true), cutoff = dv.getUint32(56, true);
+  const miniFatStart = dv.getUint32(60, true), difatStart = dv.getUint32(68, true);
+  const off = s => (s + 1) * secSize, END = 0xFFFFFFFE;
+  // DIFAT -> danh sách sector của FAT
+  const fatSecs = [];
+  for (let i = 0; i < 109 && fatSecs.length < nFat; i++) fatSecs.push(dv.getUint32(76 + i * 4, true));
+  for (let s = difatStart, g = 0; s < 0xFFFFFFFA && fatSecs.length < nFat && g < 10000; g++) {
+    const per = secSize / 4 - 1;
+    for (let i = 0; i < per && fatSecs.length < nFat; i++) fatSecs.push(dv.getUint32(off(s) + i * 4, true));
+    s = dv.getUint32(off(s) + per * 4, true);
+  }
+  const fat = new Uint32Array(fatSecs.length * secSize / 4);
+  fatSecs.forEach((s, k) => { for (let i = 0; i < secSize / 4; i++) fat[k * secSize / 4 + i] = dv.getUint32(off(s) + i * 4, true); });
+  const chain = start => { const out = []; for (let s = start, g = 0; s < 0xFFFFFFFA && g < 1e6; g++) { out.push(s); s = fat[s]; } return out; };
+  const readChain = (start, size) => {
+    const secs = chain(start), out = new Uint8Array(size ?? secs.length * secSize);
+    let p = 0;
+    for (const s of secs) { const n = Math.min(secSize, out.length - p); if (n <= 0) break; out.set(u8.subarray(off(s), off(s) + n), p); p += n; }
+    return out;
+  };
+  // thư mục
+  const dir = readChain(dirStart), ddv = new DataView(dir.buffer), entries = [];
+  for (let o = 0; o + 128 <= dir.length; o += 128) {
+    const nl = ddv.getUint16(o + 64, true); if (!nl) { entries.push(null); continue; }
+    let name = ''; for (let i = 0; i < nl / 2 - 1; i++) name += String.fromCharCode(ddv.getUint16(o + i * 2, true));
+    entries.push({name, type: dir[o + 66], start: ddv.getUint32(o + 116, true), size: ddv.getUint32(o + 120, true)});
+  }
+  const root = entries[0];
+  let mini = null, miniFat = null;
+  const ensureMini = () => {
+    if (mini) return;
+    mini = readChain(root.start, root.size);
+    const mf = readChain(miniFatStart), mdv = new DataView(mf.buffer);
+    miniFat = new Uint32Array(mf.length / 4); for (let i = 0; i < miniFat.length; i++) miniFat[i] = mdv.getUint32(i * 4, true);
+  };
+  return {
+    names: entries.filter(Boolean).map(e => e.name),
+    get(name) {
+      const e = entries.find(x => x && x.type === 2 && x.name === name); if (!e) return null;
+      if (e.size >= cutoff) return readChain(e.start, e.size);
+      ensureMini();
+      const out = new Uint8Array(e.size); let p = 0;
+      for (let s = e.start, g = 0; s < 0xFFFFFFFA && p < e.size && g < 1e6; g++) { const n = Math.min(miniSize, e.size - p); out.set(mini.subarray(s * miniSize, s * miniSize + n), p); p += n; s = miniFat[s]; }
+      return out;
+    }
+  };
+}
+
+function findBytes(hay, needle, from = 0) {
+  outer: for (let i = from; i <= hay.length - needle.length; i++) { for (let j = 0; j < needle.length; j++) if (hay[i + j] !== needle[j]) continue outer; return i; }
+  return -1;
+}
+
+/** Lấy thông tin từ .rfa: ảnh preview (PNG), phiên bản, category, các type + kích thước (PartAtom). */
+async function parseRfa(file) {
+  const buf = await file.arrayBuffer();
+  const info = {buf, png:null, ver:'', category:'', title:'', types:[]};
+  const cfb = readCFB(buf);
+  const prev = cfb.get('RevitPreview4.0');
+  if (prev) {
+    const a = findBytes(prev, [0x89, 0x50, 0x4E, 0x47]), b = a >= 0 ? findBytes(prev, [0x49, 0x45, 0x4E, 0x44], a) : -1;
+    if (a >= 0 && b > a) info.png = prev.slice(a, b + 8);
+  }
+  const pa = cfb.get('PartAtom');
+  if (pa) {
+    const doc = new DOMParser().parseFromString(new TextDecoder('utf-8').decode(pa), 'application/xml');
+    const kids = (el, ln) => [...el.children].filter(c => c.localName === ln);
+    info.title = doc.documentElement ? (kids(doc.documentElement, 'title')[0]?.textContent || '') : '';
+    for (const c of doc.getElementsByTagName('*')) {
+      if (c.localName === 'category') {
+        const term = kids(c, 'term')[0]?.textContent, sch = kids(c, 'scheme')[0]?.textContent;
+        if (sch === 'adsk:revit:grouping' && term) info.category = term;
+      }
+      if (c.localName === 'product-version' && !info.ver) info.ver = c.textContent.trim();
+      if (c.localName === 'part') {
+        const name = kids(c, 'title')[0]?.textContent?.trim(); if (!name) continue;
+        const v = {};
+        for (const p of c.children) {
+          if (p.localName === 'title') continue;
+          const tp = p.getAttribute('typeOfParameter') || '', key = p.getAttribute('displayName') || p.localName.replace(/_/g, ' '), raw = p.textContent.trim();
+          if (tp === 'Length' || tp === 'Number' || tp === 'Integer' || tp === 'Angle') { const n = parseFloat(raw); if (Number.isFinite(n)) v[key] = n; }
+          else if (tp === 'Yes/No') v[key] = raw === 'Yes';
+          else if (tp === 'Text') v[key] = raw;
+        }
+        info.types.push({name, v});
+      }
+    }
+  }
+  if (!info.ver) {   // dự phòng: BasicFileInfo (UTF-16)
+    const bi = cfb.get('BasicFileInfo');
+    if (bi) { const t = new TextDecoder('utf-16le').decode(bi), m = t.match(/(?:Format: |Autodesk Revit )(20\d\d)/); if (m) info.ver = m[1]; }
+  }
+  return info;
+}
+
+/** Bỏ nền trắng của ảnh preview (loang từ mép ảnh, giữ phần trắng bên trong vật thể) — giống add-in. */
+function clearWhite(pngBytes) {
+  return new Promise((ok, bad) => {
+    const url = URL.createObjectURL(new Blob([pngBytes], {type:'image/png'})), img = new Image();
+    img.onload = () => {
+      const w = img.naturalWidth, h = img.naturalHeight, cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+      const cx = cv.getContext('2d'); cx.drawImage(img, 0, 0); URL.revokeObjectURL(url);
+      const d = cx.getImageData(0, 0, w, h), px = d.data, T = 238, bg = new Uint8Array(w * h), seen = new Uint8Array(w * h), q = [];
+      const mn = i => Math.min(px[i * 4], px[i * 4 + 1], px[i * 4 + 2]);
+      for (let x = 0; x < w; x++) q.push(x, (h - 1) * w + x);
+      for (let y = 0; y < h; y++) q.push(y * w, y * w + w - 1);
+      while (q.length) {
+        const k = q.pop(); if (seen[k]) continue; seen[k] = 1;
+        if (px[k * 4 + 3] > 0 && mn(k) < T) continue;
+        bg[k] = 1; const x = k % w, y = (k / w) | 0;
+        if (x > 0) q.push(k - 1); if (x < w - 1) q.push(k + 1); if (y > 0) q.push(k - w); if (y < h - 1) q.push(k + w);
+      }
+      for (let k = 0; k < w * h; k++) {
+        if (bg[k]) { px[k * 4 + 3] = 0; continue; }
+        const x = k % w, y = (k / w) | 0;
+        const edge = (x > 0 && bg[k - 1]) || (x < w - 1 && bg[k + 1]) || (y > 0 && bg[k - w]) || (y < h - 1 && bg[k + w]);
+        const m = mn(k); if (!edge || m < 150) continue;
+        const al = Math.max(0, Math.min(1, (255 - m) / 105));
+        if (al <= 0) { px[k * 4 + 3] = 0; continue; }
+        for (let c = 0; c < 3; c++) px[k * 4 + c] = Math.max(0, Math.min(255, Math.round((px[k * 4 + c] - 255 * (1 - al)) / al)));
+        px[k * 4 + 3] = Math.round(al * 255);
+      }
+      cx.putImageData(d, 0, 0);
+      cv.toBlob(b => b ? ok(b) : bad(new Error('Không tạo được ảnh')), 'image/png');
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); bad(new Error('Ảnh preview hỏng')); };
+    img.src = url;
+  });
+}
+
+/* ================= mã family: giống add-in (slug tên file + 8 ký tự sha1 của "hãng/tên file") ================= */
+const hex = buf => [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+async function makeId(brand, file) {
+  const key = (brand + '/' + file).toLowerCase();
+  let a = file.replace(/\.rfa$/i, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+  if (a.length > 40) a = a.slice(0, 40).replace(/-+$/, '');
+  const h = hex(await crypto.subtle.digest('SHA-1', new TextEncoder().encode(key))).slice(0, 8);
+  return (a ? a + '-' : 'f-') + h;
+}
+
+/* ================= GitHub ================= */
+const cfg = () => ({repo: $('#repo').value.trim(), branch: $('#branch').value.trim() || 'main', token: $('#token').value.trim()});
+async function api(method, path, body, accept) {
+  const {repo, token} = cfg();
+  const r = await fetch(`https://api.github.com/repos/${repo}${path}`, {
+    method, headers: {Authorization: 'Bearer ' + token, Accept: accept || 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28', ...(body ? {'Content-Type': 'application/json'} : {})},
+    body: body ? JSON.stringify(body) : undefined, cache: 'no-store'
+  });
+  if (r.status === 404 && accept) return null;
+  if (!r.ok) {
+    let m = ''; try { m = (await r.json()).message || ''; } catch (e) {}
+    const hint = r.status === 401 ? ' — token sai hoặc hết hạn' : r.status === 403 ? ' — token chưa có quyền Contents: Read and write cho repo này' : r.status === 404 ? ' — không thấy repo/nhánh, hoặc token không được cấp quyền repo này' : '';
+    const e = new Error(`GitHub ${r.status}: ${m}${hint}`); e.status = r.status; throw e;
+  }
+  return accept ? r.text() : (r.status === 204 ? null : r.json());
+}
+const b64 = blob => new Promise((ok, bad) => { const fr = new FileReader(); fr.onload = () => ok(String(fr.result).split(',')[1] || ''); fr.onerror = () => bad(fr.error); fr.readAsDataURL(blob); });
+
+/** Tạo blob trên GitHub, có báo tiến độ (XHR). */
+async function blobOf(data, onProgress) {
+  const content = await b64(data instanceof Blob ? data : new Blob([data]));
+  const {repo, token} = cfg();
+  return new Promise((ok, bad) => {
+    const x = new XMLHttpRequest();
+    x.open('POST', `https://api.github.com/repos/${repo}/git/blobs`);
+    x.setRequestHeader('Authorization', 'Bearer ' + token);
+    x.setRequestHeader('Accept', 'application/vnd.github+json');
+    x.setRequestHeader('Content-Type', 'application/json');
+    x.upload.onprogress = e => { if (e.lengthComputable && onProgress) onProgress(e.loaded / e.total); };
+    x.onload = () => { if (x.status >= 200 && x.status < 300) ok(JSON.parse(x.responseText).sha); else bad(new Error('GitHub ' + x.status + ': ' + (x.responseText || '').slice(0, 200))); };
+    x.onerror = () => bad(new Error('Mất kết nối khi gửi file'));
+    x.send(JSON.stringify({content, encoding: 'base64'}));
+  });
+}
+
+/** Một commit: cập nhật catalog (mutate) + thêm/xoá file. Thử lại nếu có commit khác chen vào. */
+async function commit(message, files, mutate) {
+  const {branch} = cfg();
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const head = (await api('GET', `/git/ref/heads/${encodeURIComponent(branch)}`)).object.sha;
+    const baseTree = (await api('GET', `/git/commits/${head}`)).tree.sha;
+    const text = await api('GET', `/contents/docs/catalog.json?ref=${encodeURIComponent(branch)}`, null, 'application/vnd.github.raw+json');
+    const cat = text ? JSON.parse(text) : {name: 'dh2 Family Library', families: []};
+    const extra = await mutate(cat) || [];
+    const catSha = await blobOf(new Blob([JSON.stringify(cat)], {type: 'application/json'}));
+    const tree = [...files, ...extra, {path: 'docs/catalog.json', mode: '100644', type: 'blob', sha: catSha}];
+    const nt = (await api('POST', '/git/trees', {base_tree: baseTree, tree})).sha;
+    const c = (await api('POST', '/git/commits', {message, tree: nt, parents: [head]})).sha;
+    try { await api('PATCH', `/git/refs/heads/${encodeURIComponent(branch)}`, {sha: c, force: false}); return cat; }
+    catch (e) { if (e.status !== 422) throw e; }   // có commit khác vừa vào -> làm lại với catalog mới
+  }
+  throw new Error('Repo đang được cập nhật liên tục, thử lại sau ít phút.');
+}
+async function pathExists(p) { const {branch} = cfg(); return (await api('GET', `/contents/${p.split('/').map(encodeURIComponent).join('/')}?ref=${encodeURIComponent(branch)}`, null, 'application/vnd.github.object+json')) !== null; }
+const del = p => ({path: p, mode: '100644', type: 'blob', sha: null});
+
+/* ================= giao diện ================= */
+function topFolders() {
+  const s = new Set((FOLD.tree || []).map(String));
+  CAT.families.forEach(f => { if (f.path) s.add(f.path); else if (f.cat) s.add((FOLD.map || {})[f.cat] || f.cat); });
+  return [...s].filter(Boolean).sort((a, b) => a.localeCompare(b, 'vi'));
+}
+function fillLists() {
+  const brands = [...new Set(['dh2', ...CAT.families.map(f => f.brand).filter(Boolean)])];
+  $('#brandList').innerHTML = brands.map(b => `<option value="${esc(b)}">`).join('');
+  $('#folderList').innerHTML = topFolders().map(p => `<option value="${esc(p)}">`).join('');
+}
+function folderFor(category) {
+  if (!category) return 'Generic Models';
+  const m = (FOLD.map || {})[category];
+  if (m) return m;
+  const tops = new Set((FOLD.tree || []).map(x => String(x).split('/')[0]));
+  return tops.has(category) ? category : category;
+}
+
+async function addFiles(list) {
+  $('#qsec').hidden = false;
+  for (const file of list) {
+    if (!/\.rfa$/i.test(file.name)) continue;
+    if (ITEMS.some(x => x.file.name === file.name && x.file.size === file.size)) continue;
+    const it = {file, name: file.name.replace(/\.rfa$/i, ''), brand: localStorage.getItem('dh2.upBrand') || 'dh2', folder: '', info: null, thumb: null, st: 'Đang đọc file…', cls: '', skip: false, force: false};
+    ITEMS.push(it); render();
+    try {
+      if (file.size > MAX_MB * 1048576) throw new Error(`File ${(file.size / 1048576).toFixed(1)} MB, quá ${MAX_MB} MB: upload family này từ Revit (dh2 Git).`);
+      it.info = await parseRfa(file);
+      if (it.info.title) it.name = it.name || it.info.title;
+      it.folder = folderFor(it.info.category);
+      if (it.info.png) { try { it.thumb = await clearWhite(it.info.png); } catch (e) { it.thumb = new Blob([it.info.png], {type: 'image/png'}); } }
+      it.sha1 = hex(await crypto.subtle.digest('SHA-1', it.info.buf));
+      it.st = ''; it.cls = '';
+    } catch (e) { it.st = e.message; it.cls = 'err'; it.skip = true; }
+    await checkExisting(it); render();
+  }
+}
+
+async function checkExisting(it) {
+  if (!it.info) return;
+  it.id = await makeId(it.brand.trim() || 'dh2', it.file.name);
+  it.old = CAT.families.find(f => f.id === it.id) || null;
+  if (it.old && !it.old.repo_file && !it.force) { it.cls = 'warn'; it.st = 'Đã có family này từ Revit (có 3D/thông số). Ghi đè từ web sẽ mất 3D và builder. Tick "Vẫn ghi đè" nếu chắc chắn.'; it.skip = true; }
+  else if (it.cls !== 'err') { it.skip = false; it.cls = it.old ? 'warn' : ''; it.st = !it.old ? '' : it.old.repo_file ? 'Đã có bản upload từ web: sẽ ghi đè.' : 'Sẽ ghi đè bản upload từ Revit (mất 3D và builder).'; }
+}
+
+function render() {
+  $('#items').innerHTML = ITEMS.map((it, i) => {
+    const inf = it.info || {}, url = it.thumb ? (it.turl ||= URL.createObjectURL(it.thumb)) : '';
+    const metas = [it.file.name, (it.file.size / 1024).toFixed(0) + ' KB', inf.ver && 'Revit ' + inf.ver, inf.category, inf.types && inf.types.length + ' type'].filter(Boolean);
+    return `<div class="it${it.skip ? ' skip' : ''}" data-i="${i}">
+      <div class="thumb">${url ? `<img src="${url}" alt="Ảnh preview ${esc(it.name)}">` : `<div class="no">${it.info ? 'File không có ảnh preview' : '…'}</div>`}</div>
+      <div>
+        <h3>${esc(it.name)}</h3>
+        <div class="meta">${metas.map(m => `<span>${esc(m)}</span>`).join('')}</div>
+        <div class="row">
+          <label class="f">Tên hiển thị<input data-k="name" value="${esc(it.name)}"></label>
+          <label class="f" style="flex:0 1 170px">Hãng / nguồn<input data-k="brand" list="brandList" value="${esc(it.brand)}"></label>
+          <label class="f">Thư mục trên web<input data-k="folder" list="folderList" value="${esc(it.folder)}" placeholder="vd Doors/Cửa nhôm"></label>
+        </div>
+        <div class="acts">
+          <label class="btn ghost sm" style="cursor:pointer">Đổi ảnh…<input type="file" accept="image/*" data-k="img" hidden></label>
+          <button class="btn ghost sm" type="button" data-k="remove">Bỏ khỏi danh sách</button>
+          ${it.old && !it.old.repo_file ? `<label class="chk"><input type="checkbox" data-k="force" ${it.force ? 'checked' : ''}>Vẫn ghi đè</label>` : ''}
+        </div>
+        ${it.prog != null ? `<div class="bar"><i style="width:${Math.round(it.prog * 100)}%"></i></div>` : ''}
+        <div class="st ${it.cls}">${esc(it.st)}${it.link ? ` <a href="${esc(it.link)}" target="_blank" rel="noopener">Xem trên web</a>` : ''}</div>
+      </div></div>`;
+  }).join('');
+  const n = ITEMS.filter(x => !x.skip && x.info && !x.done).length;
+  $('#go').textContent = n ? `Upload ${n} family` : 'Upload';
+  $('#go').disabled = busy || !n;
+  $('#qsec').hidden = !ITEMS.length;
+}
+
+$('#items').addEventListener('change', async e => {
+  const el = e.target.closest('[data-k]'), card = e.target.closest('.it'); if (!el || !card) return;
+  const it = ITEMS[+card.dataset.i], k = el.dataset.k;
+  if (k === 'name' || k === 'folder') it[k] = el.value.trim();
+  if (k === 'brand') { it.brand = el.value.trim() || 'dh2'; try { localStorage.setItem('dh2.upBrand', it.brand); } catch (x) {} await checkExisting(it); render(); }
+  if (k === 'force') { it.force = el.checked; await checkExisting(it); render(); }
+  if (k === 'img' && el.files[0]) { it.thumb = el.files[0]; it.turl = null; render(); }
+});
+$('#items').addEventListener('click', e => {
+  const el = e.target.closest('[data-k="remove"]'), card = e.target.closest('.it'); if (!el || !card) return;
+  ITEMS.splice(+card.dataset.i, 1); render();
+});
+$('#clear').addEventListener('click', () => { if (!busy) { ITEMS = []; render(); } });
+
+const drop = $('#drop');
+['dragenter', 'dragover'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add('on'); }));
+['dragleave', 'drop'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.remove('on'); }));
+drop.addEventListener('drop', e => addFiles([...e.dataTransfer.files]));
+$('#files').addEventListener('change', e => { addFiles([...e.target.files]); e.target.value = ''; });
+
+/* ---------- token ---------- */
+try {
+  const t = localStorage.getItem('dh2.token'); if (t) { $('#token').value = t; $('#remember').checked = true; }
+  const r = localStorage.getItem('dh2.repo'); if (r) $('#repo').value = r;
+} catch (e) {}
+function saveToken() {
+  try {
+    localStorage.setItem('dh2.repo', cfg().repo);
+    if ($('#remember').checked) localStorage.setItem('dh2.token', cfg().token); else localStorage.removeItem('dh2.token');
+  } catch (e) {}
+}
+$('#test').addEventListener('click', async () => {
+  const m = $('#testMsg'); m.textContent = 'Đang kiểm tra…'; m.className = 'muted';
+  try {
+    if (!cfg().token) throw new Error('Chưa dán token.');
+    const r = await api('GET', '');
+    if (!r.permissions || !r.permissions.push) throw new Error('Token đọc được repo nhưng chưa có quyền ghi (Contents: Read and write).');
+    await api('GET', `/git/ref/heads/${encodeURIComponent(cfg().branch)}`);
+    saveToken(); m.textContent = '✓ Kết nối được ' + r.full_name + ' (nhánh ' + cfg().branch + ').'; m.className = 'st ok';
+  } catch (e) { m.textContent = e.message; m.className = 'st err'; }
+});
+
+/* ---------- upload ---------- */
+$('#go').addEventListener('click', async () => {
+  const todo = ITEMS.filter(x => !x.skip && x.info && !x.done);
+  if (!todo.length || busy) return;
+  if (!cfg().token) { $('#goMsg').textContent = 'Dán GitHub token ở mục 1 trước.'; $('#token').focus(); return; }
+  for (const it of todo) if (!it.folder) { it.st = 'Chọn thư mục trên web.'; it.cls = 'err'; render(); return; }
+  busy = true; saveToken(); render();
+  const {repo, branch} = cfg();
+  try {
+    // 1. gửi file .rfa và ảnh
+    const files = [];
+    for (const it of todo) {
+      it.id = await makeId(it.brand, it.file.name);
+      it.repoFile = `rfa-web/${it.id}/${it.file.name}`;
+      it.st = 'Đang gửi file…'; it.cls = ''; it.prog = 0; render();
+      const sha = await blobOf(it.file, p => { it.prog = p; const bar = document.querySelector(`.it[data-i="${ITEMS.indexOf(it)}"] .bar i`); if (bar) bar.style.width = Math.round(p * 100) + '%'; });
+      files.push({path: it.repoFile, mode: '100644', type: 'blob', sha});
+      if (it.thumb) files.push({path: `docs/thumbs/${it.id}.png`, mode: '100644', type: 'blob', sha: await blobOf(it.thumb)});
+      it.prog = 1; it.st = 'Đã gửi file, đang cập nhật thư viện…'; render();
+    }
+    // 2. một commit cho tất cả
+    const names = todo.map(x => x.name);
+    await commit(`Upload từ web: ${names.slice(0, 5).join(', ')}${names.length > 5 ? ` … (+${names.length - 5})` : ''}`, files, async cat => {
+      const extra = [];
+      cat.families = cat.families || [];
+      for (const it of todo) {
+        const folder = it.folder.split('/').map(s => s.trim()).filter(Boolean).join('/');
+        const entry = {
+          id: it.id, name: it.name || it.file.name.replace(/\.rfa$/i, ''), file: it.file.name,
+          cat: folder.split('/')[0], path: folder, brand: it.brand, ver: it.info.ver || '',
+          size_kb: Math.round(it.file.size / 1024),
+          asset: `https://raw.githubusercontent.com/${repo}/${branch}/${encodeURI(it.repoFile)}`,
+          repo_file: it.repoFile, sha1: it.sha1, web: true, uploaded: new Date().toISOString().slice(0, 10),
+          types: it.info.types.length ? it.info.types : [{name: it.info.title || it.file.name.replace(/\.rfa$/i, ''), v: {}}]
+        };
+        if (it.thumb) entry.thumb = `thumbs/${it.id}.png`;
+        const i = cat.families.findIndex(f => f.id === it.id);
+        if (i >= 0) {
+          const old = cat.families[i];
+          if (old.repo_file && old.repo_file !== it.repoFile) extra.push(del(old.repo_file));
+          if (!old.repo_file) {   // ghi đè bản upload từ Revit: dọn OBJ/morph cũ và file trên Release
+            for (const t of old.types || []) if (t.model && await pathExists('docs/' + t.model)) extra.push(del('docs/' + t.model));
+            if (old.morph && await pathExists('docs/' + old.morph)) extra.push(del('docs/' + old.morph));
+            if (old.thumb && !it.thumb && await pathExists('docs/' + old.thumb)) extra.push(del('docs/' + old.thumb));
+            if (old.asset && !/^https?:/.test(old.asset)) it.oldAsset = old.asset;
+          }
+          cat.families[i] = entry;
+        } else cat.families.push(entry);
+      }
+      return extra;
+    });
+    // 3. dọn file .rfa cũ trên Release (nếu ghi đè bản từ Revit)
+    for (const it of todo.filter(x => x.oldAsset)) {
+      try {
+        const [tag, name] = it.oldAsset.split('/');
+        const rel = await api('GET', `/releases/tags/${encodeURIComponent(tag)}`);
+        const a = (rel.assets || []).find(x => x.name === name);
+        if (a) await api('DELETE', `/releases/assets/${a.id}`);
+      } catch (e) { /* để lại file cũ trên Release, không ảnh hưởng */ }
+    }
+    for (const it of todo) { it.done = true; it.cls = 'ok'; it.st = '✓ Đã upload. Thư viện cập nhật sau 1–2 phút.'; it.link = `index.html?f=${encodeURIComponent(it.id)}`; it.prog = null; }
+    $('#goMsg').textContent = `Đã upload ${todo.length} family.`;
+    await loadCatalog(true);
+  } catch (e) {
+    for (const it of todo) if (!it.done) { it.cls = 'err'; it.st = 'Lỗi: ' + e.message; it.prog = null; }
+    $('#goMsg').textContent = 'Chưa upload được. Kiểm tra token ở mục 1 rồi thử lại.';
+  } finally { busy = false; render(); }
+});
+
+/* ---------- danh sách family upload từ web ---------- */
+function renderWebList() {
+  const list = CAT.families.filter(f => f.repo_file);
+  $('#webList').innerHTML = list.length ? list.map(f => `<div class="li" data-id="${esc(f.id)}">
+      ${f.thumb ? `<img src="${esc(f.thumb)}" alt="">` : '<img alt="">'}
+      <div class="t"><b>${esc(f.name)}</b><small>${esc([f.file, f.brand, (f.path || f.cat || '').replace(/\//g, ' › '), f.uploaded].filter(Boolean).join(' · '))}</small></div>
+      <a class="btn ghost sm" href="index.html?f=${encodeURIComponent(f.id)}" target="_blank" rel="noopener">Xem</a>
+      <button class="btn danger sm" type="button" data-del="${esc(f.id)}">Xoá</button></div>`).join('')
+    : '<span class="muted">Chưa có family nào upload từ web.</span>';
+}
+$('#webList').addEventListener('click', async e => {
+  const b = e.target.closest('[data-del]'); if (!b || busy) return;
+  const f = CAT.families.find(x => x.id === b.dataset.del); if (!f) return;
+  if (!cfg().token) { alert('Dán GitHub token ở mục 1 trước.'); $('#token').focus(); return; }
+  if (!confirm(`Xoá "${f.name}" khỏi thư viện?`)) return;
+  busy = true; b.disabled = true; b.textContent = 'Đang xoá…';
+  try {
+    await commit('Xoá family (upload từ web): ' + f.name, [], async cat => {
+      const v = (cat.families || []).find(x => x.id === f.id); if (!v) return [];
+      cat.families = cat.families.filter(x => x.id !== f.id);
+      const extra = [];
+      if (v.repo_file && await pathExists(v.repo_file)) extra.push(del(v.repo_file));
+      if (v.thumb && await pathExists('docs/' + v.thumb)) extra.push(del('docs/' + v.thumb));
+      return extra;
+    });
+    saveToken(); await loadCatalog(true);
+  } catch (err) { alert('Chưa xoá được: ' + err.message); b.disabled = false; b.textContent = 'Xoá'; }
+  finally { busy = false; }
+});
+
+async function loadCatalog(fromApi) {
+  try {
+    let text = null;
+    if (fromApi && cfg().token) text = await api('GET', `/contents/docs/catalog.json?ref=${encodeURIComponent(cfg().branch)}`, null, 'application/vnd.github.raw+json');
+    CAT = text ? JSON.parse(text) : await (await fetch('catalog.json?t=' + Date.now(), {cache: 'no-store'})).json();
+  } catch (e) { CAT = CAT || {families: []}; }
+  CAT.families = CAT.families || [];
+  fillLists(); renderWebList();
+  for (const it of ITEMS) if (!it.done) await checkExisting(it);
+  render();
+}
+(async () => {
+  try { FOLD = await (await fetch('folders.json?t=' + Date.now(), {cache: 'no-store'})).json(); } catch (e) {}
+  await loadCatalog(false);
+})();
+</script>
+</body>
+</html>

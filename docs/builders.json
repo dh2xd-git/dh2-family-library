@@ -241,5 +241,20 @@
         }
       ]
     }
-  ]
+  ],
+  "display": {
+    "dh2-cuadi-3canhtruot-3ray-xinfa-8ead529f": {
+      "hide": [
+        "Cach tuong",
+        "VT canh",
+        "tim 1",
+        "tim 2"
+      ]
+    },
+    "dh2-lancan-codien1-99e5b071": {
+      "hide": [
+        "t1"
+      ]
+    }
+  }
 }

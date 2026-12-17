@@ -4,19 +4,19 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>dh2 Family Library</title>
-<meta name="claude:search" content="dh2 Family Library: thư viện family Revit MEP trực tuyến, dạng trình duyệt family: tìm kiếm, lọc theo loại và hãng, xem mô hình 3D xoay được trong trình duyệt. Với family có tham số, nhập kích thước như chiều dài hộp, cổ, miệng gió và đầu nối ống, mô hình 3D tự cập nhật. Có nút tải file .rfa và copy thông số dạng JSON để add-in Revit tạo type mới. Giao diện thanh bên màu xám đậm, nút xanh dương.">
+<meta name="claude:search" content="dh2 Family Library: thư viện family Revit MEP trực tuyến, dạng trình duyệt family: tìm kiếm, lọc theo loại và hãng, xem mô hình 3D xoay được trong trình duyệt. Với family có tham số, nhập kích thước như chiều dài hộp, cổ, miệng gió và đầu nối ống, mô hình 3D tự cập nhật. Có nút tải file .rfa và copy thông số dạng JSON để add-in Revit tạo type mới. Giao diện nền kem, chữ serif nâu đậm kiểu cửa hàng nội thất: trang chủ có phân loại bằng icon, family nổi bật, theo thư mục và hãng.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@600;700&family=Red+Hat+Text:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700;800&family=Be+Vietnam+Pro:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#eef1f5,#0f1620);--panel:light-dark(#fff,#17212d);--side:#22303f;--ink:light-dark(#16202b,#e6edf5);--mute:light-dark(#5b6878,#97a6b8);--line:light-dark(#dde3ea,#2a3746);--acc:#2f8fdc;--acc2:light-dark(#e6f1fb,#183450);--view:light-dark(#f5f7fa,#0b1118);--warn:#e0115f}
+:root{color-scheme:light dark;--bg:light-dark(#f5ebe0,#1d1713);--panel:light-dark(#fbf6ef,#28201a);--side:light-dark(#efe3d4,#231c17);--ink:light-dark(#2b2220,#f3e8dc);--mute:light-dark(#7d6c61,#b9a796);--line:light-dark(#dccdbd,#3e332b);--acc:light-dark(#2b2220,#f3e8dc);--acc-ink:light-dark(#fff,#1d1713);--acc2:light-dark(#ecdfcf,#3a2f27);--view:light-dark(#efe4d6,#16110e);--warn:#b3261e;--tan:#a0764b;--serif:"Playfair Display",Georgia,serif}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3{font-family:"Red Hat Display",system-ui,sans-serif;line-height:1.1;margin:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15.5px/1.55 "Be Vietnam Pro",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:var(--serif);font-weight:700;line-height:1.1;margin:0}
 button,input,select{font:inherit;color:inherit}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 18px;border-radius:999px;border:1.5px solid var(--acc);background:var(--acc);color:#fff;font-weight:600;font-size:15px;text-decoration:none;cursor:pointer;white-space:nowrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 18px;border-radius:3px;border:1.5px solid var(--acc);background:var(--acc);color:var(--acc-ink);font-weight:600;font-size:14.5px;text-decoration:none;cursor:pointer;white-space:nowrap}
 .btn.ghost{background:transparent;color:var(--acc)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
@@ -24,57 +24,148 @@ button,input,select{font:inherit;color:inherit}
 <body>
 
 <style>
-.top{background:var(--side);color:#fff;display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;padding:14px clamp(16px,3vw,28px)}
-.top h1{font-size:24px;color:#4aa8f0}
-.top small{display:block;color:#9fb3c8;font-size:13px;margin-top:2px}
-.search{flex:1 1 300px;display:flex;align-items:center;gap:10px;background:#fff;color:#16202b;border-radius:999px;padding:0 18px;height:46px}
-.search input{border:0;outline:0;background:none;flex:1;font-size:16px;height:100%;color:#16202b}
-.search svg{flex:none;color:#7b8794}
-.count{font-weight:600;color:#cfe3f5;font-size:15px}
+.top{position:sticky;top:0;z-index:25;background:color-mix(in srgb,var(--bg) 94%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;padding:10px clamp(16px,3vw,32px)}
+.top h1{font-size:25px;letter-spacing:-.01em}
+.top h1 span{color:var(--tan)}
+.top small{display:block;color:var(--mute);font-size:12.5px;margin-top:1px}
+.nav{display:flex;flex-wrap:wrap;gap:2px 18px}
+.nav button{border:0;background:none;min-height:40px;font-weight:500;font-size:14.5px;cursor:pointer;color:var(--ink);padding:0;border-bottom:1.5px solid transparent}
+.nav button:hover{border-bottom-color:var(--ink)}
+.search{flex:1 1 260px;display:flex;align-items:center;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:3px;padding:0 14px;height:44px}
+.search input{border:0;outline:0;background:none;flex:1;font-size:16px;height:100%;color:var(--ink)}
+.search svg{flex:none;color:var(--mute)}
+.count{font-weight:600;color:var(--mute);font-size:14px}
 </style>
 <header class="top">
-  <div><h1>dh2 Family Library</h1><small>Thư viện family Revit · lưu trên GitHub</small></div>
+  <div><h1><span>dh2</span> Family Library</h1><small>Thư viện family Revit · lưu trên GitHub</small></div>
+  <nav class="nav" aria-label="Mục"><button type="button" data-go="home">Trang chủ</button><button type="button" data-go="catsec">Phân loại</button><button type="button" data-go="featsec">Nổi bật</button><button type="button" data-go="lib">Thư viện</button></nav>
   <label class="search"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="q" type="search" placeholder="Tìm theo tên, mã, hãng, loại…" aria-label="Tìm family" autocomplete="off"></label>
   <span class="count" id="count">Đang tải catalog…</span>
-  <a class="btn ghost admin-only" href="builder.html" style="color:#cfe3f5;border-color:#4a6178">Builder trực quan</a>
+  <a class="btn ghost admin-only" href="builder.html">Builder trực quan</a>
   <button class="admtag admin-only" id="admExit" type="button" title="Đang ở chế độ quản trị – bấm để thoát">Quản trị ✕</button>
 </header>
 
 <style>
-.app{display:grid;grid-template-columns:250px minmax(0,1fr) minmax(0,1.4fr);height:calc(100vh - 74px);min-height:600px}
-.filters{background:var(--side);color:#dbe6f0;padding:4px 8px 18px;overflow:auto}
-.filters h2{font:600 13px "Red Hat Text",sans-serif;color:#8ea3b8;margin:14px 8px 6px}
+.wrap{max-width:1300px;margin:0 auto;padding:0 clamp(16px,3vw,32px)}
+.kick{text-align:center;font-size:11.5px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--mute);margin:64px 0 6px}
+.sh{text-align:center;font-size:clamp(28px,3.4vw,42px);margin:0 0 34px;letter-spacing:-.01em}
+.about{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);border:1px solid var(--ink);margin-top:34px;padding:0 22px 0 0;gap:0 22px}
+.about .txt{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;padding:24px 26px}
+.about h2{font-size:clamp(30px,3.6vw,46px);line-height:1.18}
+.about h2 em{display:block;font-style:normal;color:color-mix(in srgb,var(--ink) 45%,var(--bg))}
+.about p{font-size:14px;margin:6px 0 0;max-width:46ch}
+.stats{display:flex;flex-wrap:wrap;gap:6px 22px;margin-top:16px;font-size:13.5px;color:var(--mute)}
+.stats b{font-family:var(--serif);font-size:30px;color:var(--ink);display:block;line-height:1}
+.strip{grid-column:1;display:flex;align-items:center;justify-content:space-between;border-top:1px solid var(--ink);border-bottom:1px solid var(--ink);padding:0 14px;min-height:44px;font-family:var(--serif);font-weight:700;font-size:15px}
+.strip i{width:6px;height:6px;background:var(--ink);display:inline-block;box-shadow:0 12px 0 var(--ink)}
+.big{grid-column:1;font-family:var(--serif);font-weight:800;font-size:clamp(64px,10.5vw,158px);line-height:.95;white-space:nowrap;overflow:hidden;padding:18px 0 6px;letter-spacing:-.02em;color:var(--ink)}
+.heroimg{grid-column:2;grid-row:1/span 3;align-self:stretch;margin:22px 0;background:light-dark(#e7d9c7,#2f261f);display:grid;place-items:center;overflow:hidden;min-height:320px}
+.heroimg img{width:100%;height:100%;object-fit:contain}
+.cats{display:flex;gap:6px;justify-content:space-between;overflow-x:auto;padding:4px 2px 10px;scroll-snap-type:x mandatory}
+.cat{flex:1 0 96px;scroll-snap-align:start;display:flex;flex-direction:column;align-items:center;gap:8px;padding:10px 4px;border:0;background:none;cursor:pointer;color:var(--ink);border-radius:6px}
+.cat:hover{background:var(--acc2)}
+.cat svg{width:54px;height:54px}
+.cat b{font-family:var(--serif);font-size:15.5px;text-align:center;line-height:1.2}
+.cat small{font-size:12px;color:var(--mute);margin-top:-4px}
+.feat{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.fc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;min-height:250px;overflow:hidden;border:0;padding:0 0 0 24px;text-align:left;cursor:pointer;color:#2b2220}
+.fc:nth-child(1){background:#bebcbb}.fc:nth-child(2){background:#f1e2cf}.fc:nth-child(3){background:#d0c7c2}
+.fc h3{font-size:clamp(22px,2.2vw,30px);line-height:1.2;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.fc .shop{display:inline-block;margin-top:14px;background:#2b2220;color:#fff;font-family:var(--serif);font-weight:700;font-size:14px;padding:6px 9px;text-transform:uppercase}
+.fc .im{height:250px;display:grid;place-items:center}
+.fc img{max-width:100%;max-height:100%;object-fit:contain}
+.rooms{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:16px}
+.room{border:0;background:none;padding:0;cursor:pointer;color:var(--ink)}
+.room .ph{aspect-ratio:2/3;background:light-dark(#e3d6c6,#2c241e);display:grid;place-items:center;overflow:hidden;transition:transform .25s}
+.room:hover .ph{transform:translateY(-3px)}
+.room img{width:100%;height:100%;object-fit:contain}
+.room span{display:block;font-family:var(--serif);font-weight:700;font-size:15.5px;margin-top:10px}
+.room small{color:var(--mute);font-size:12.5px}
+.brands{display:flex;flex-wrap:wrap;justify-content:space-evenly;align-items:center;gap:18px 44px;padding:0 0 30px}
+.brand{border:0;background:none;cursor:pointer;font-family:var(--serif);font-weight:800;font-size:clamp(22px,2.4vw,32px);letter-spacing:.08em;text-transform:uppercase;color:color-mix(in srgb,var(--ink) 38%,var(--bg))}
+.brand:hover{color:var(--ink)}
+.ph-load{width:42%;aspect-ratio:1;border-radius:50%;background:color-mix(in srgb,var(--ink) 8%,transparent)}
+#lib{border-top:1px solid var(--line);scroll-margin-top:70px}
+.app{scroll-margin-top:66px}
+@media (max-width:700px){.top{position:static}.nav{display:none}.app{scroll-margin-top:0}}
+@media (max-width:900px){
+  .about{grid-template-columns:1fr;padding:0}.about .txt{grid-template-columns:1fr}.heroimg{grid-column:1;grid-row:auto;margin:0 16px 16px;min-height:240px}
+  .feat{grid-template-columns:1fr}.rooms{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+</style>
+<div id="home" class="wrap">
+  <section class="about" aria-label="Giới thiệu">
+    <div class="txt">
+      <div><h2>Thư viện<em>Family Revit,</em><em>Xem 3D,</em></h2></div>
+      <div><p>dh2 Family Library lưu family Revit trên GitHub. Tìm theo thư mục giống thư viện Revit, xem 3D và hình chiếu, chỉnh thông số rồi đặt thẳng vào Revit bằng add-in <b>dh2 Git</b>.</p>
+        <div class="stats" id="stats"></div></div>
+    </div>
+    <div class="strip"><i></i><span>Thư viện family dh2</span><i></i></div>
+    <div class="big" aria-hidden="true">Family Library</div>
+    <div class="heroimg" id="heroImg"><div class="ph-load"></div></div>
+  </section>
+
+  <section id="catsec" aria-labelledby="catT">
+    <h2 class="sh" id="catT" style="margin-top:64px">Phân loại theo thư mục</h2>
+    <div class="cats" id="cats"></div>
+  </section>
+
+  <section id="featsec" aria-labelledby="featT">
+    <p class="kick">Family mới cập nhật</p>
+    <h2 class="sh" id="featT">Family nổi bật</h2>
+    <div class="feat" id="feat"></div>
+  </section>
+
+  <section aria-labelledby="roomT">
+    <h2 class="sh" id="roomT" style="margin-top:64px">Theo thư mục</h2>
+    <div class="rooms" id="rooms"></div>
+  </section>
+
+  <section aria-labelledby="brandT">
+    <h2 class="sh" id="brandT" style="margin-top:64px">Hãng / nguồn</h2>
+    <div class="brands" id="brands"></div>
+  </section>
+</div>
+
+<section id="lib" aria-labelledby="libT">
+  <p class="kick" style="margin-top:44px">Tìm · xem 3D · đặt vào Revit</p>
+  <h2 class="sh" id="libT" style="margin-bottom:22px">Thư viện family</h2>
+
+<style>
+.app{display:grid;grid-template-columns:250px minmax(0,1fr) minmax(0,1.4fr);height:calc(100vh - 68px);min-height:600px;border-top:1px solid var(--line)}
+.filters{background:var(--side);color:var(--ink);padding:4px 8px 18px;overflow:auto;border-right:1px solid var(--line)}
+.filters h2{font:600 12.5px "Be Vietnam Pro",sans-serif;color:var(--mute);margin:14px 8px 6px;letter-spacing:.06em;text-transform:uppercase}
 .filters label{display:flex;gap:10px;align-items:center;min-height:34px;font-size:14.5px;cursor:pointer;padding:0 8px}
 .filters input{width:18px;height:18px;accent-color:var(--acc);flex:none}
-.filters .n{margin-inline-start:auto;color:#8ea3b8;font-size:12.5px}
+.filters .n{margin-inline-start:auto;color:var(--mute);font-size:12.5px}
 .fh{display:flex;align-items:center;justify-content:space-between}
-.fh label{font-size:12.5px;color:#8ea3b8;min-height:28px;gap:6px}
+.fh label{font-size:12.5px;color:var(--mute);min-height:28px;gap:6px}
 .fh label input{width:15px;height:15px}
 .tree,.tree ul{list-style:none;margin:0;padding:0}
 .tree ul{padding-left:14px}
-.node{display:flex;align-items:center;gap:5px;min-height:31px;border-radius:7px;padding:0 6px 0 0;cursor:pointer;font-size:14px;color:#dbe6f0;user-select:none}
-.node:hover{background:#2e3f52}
-.node[aria-selected=true]{background:var(--acc);color:#fff}
-.node.dim{color:#7b8ea2}
+.node{display:flex;align-items:center;gap:5px;min-height:31px;border-radius:4px;padding:0 6px 0 0;cursor:pointer;font-size:14px;color:var(--ink);user-select:none}
+.node:hover{background:color-mix(in srgb,var(--ink) 8%,transparent)}
+.node[aria-selected=true]{background:var(--acc);color:var(--acc-ink)}
+.node.dim{color:var(--mute)}
 .node.dim svg{opacity:.5}
 .node .tw{width:20px;height:24px;display:grid;place-items:center;border:0;background:none;color:inherit;cursor:pointer;flex:none;font-size:10px;padding:0}
 .node svg{flex:none}
 .node .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.node[aria-selected=true] .n{color:#e6f1fb}
+.node[aria-selected=true] .n{color:var(--acc-ink)}
 .crumb{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;font-size:14px;color:var(--mute);padding:2px 2px 4px}
 .crumb button{border:0;background:none;color:var(--acc);font-weight:600;cursor:pointer;padding:2px 0}
 .crumb b{color:var(--ink)}
 .list{overflow:auto;padding:14px;display:flex;flex-direction:column;gap:10px;border-right:1px solid var(--line)}
-.card{display:grid;grid-template-columns:96px minmax(0,1fr);gap:14px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px;cursor:pointer;text-align:start;width:100%}
+.card{display:grid;grid-template-columns:96px minmax(0,1fr);gap:14px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:10px 12px;cursor:pointer;text-align:start;width:100%}
 .card:hover{border-color:var(--acc)}
 .card[aria-current=true]{border-color:var(--acc);box-shadow:inset 0 0 0 1.5px var(--acc)}
-.thumb{width:96px;height:72px;border-radius:8px;background:var(--view);display:grid;place-items:center;overflow:hidden}
+.thumb{width:96px;height:72px;border-radius:3px;background:var(--view);display:grid;place-items:center;overflow:hidden}
 .thumb img{width:100%;height:100%;object-fit:contain}
-.card b{display:block;font-size:16px;overflow-wrap:anywhere}
+.card b{display:block;font-family:var(--serif);font-size:17px;overflow-wrap:anywhere}
 .card .f{display:block;font-size:13px;color:var(--mute);overflow-wrap:anywhere}
 .tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .tags span{font-size:13px;background:var(--acc2);border-radius:6px;padding:1px 8px}
-.tags .p{background:var(--acc);color:#fff}
+.tags .p{background:var(--acc);color:var(--acc-ink)}
 .note{font-size:13px;color:var(--mute);margin:0 2px}
 .empty{padding:30px 10px;color:var(--mute);text-align:center}
 #sentinel{height:1px}
@@ -99,7 +190,7 @@ button,input,select{font:inherit;color:inherit}
 .v2d{flex:0 0 auto;display:grid;grid-template-columns:repeat(3,minmax(140px,1fr));gap:8px;padding:8px 12px;border-top:1px solid var(--line);overflow-x:auto;background:var(--panel)}
 .v2d[hidden]{display:none}
 .v2d figure{margin:0}
-.v2d canvas{display:block;width:100%;height:clamp(120px,18vh,180px);background:#fff;border:1px solid var(--line);border-radius:8px}
+.v2d canvas{display:block;width:100%;height:clamp(120px,18vh,180px);background:#fffaf3;border:1px solid var(--line);border-radius:4px}
 .v2d figcaption{font-size:13px;font-weight:600;margin-top:3px}
 .v2d small{font-weight:400;color:var(--mute)}
 #three{position:absolute;inset:0}
@@ -109,7 +200,7 @@ button,input,select{font:inherit;color:inherit}
 .tools{position:absolute;left:12px;right:12px;bottom:12px;display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;pointer-events:none}
 .seg{display:flex;background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;pointer-events:auto}
 .seg button{border:0;background:none;min-height:40px;min-width:44px;padding:0 12px;font-size:14px;cursor:pointer}
-.seg button[aria-pressed=true]{background:var(--acc);color:#fff}
+.seg button[aria-pressed=true]{background:var(--acc);color:var(--acc-ink)}
 .hint{position:absolute;right:12px;top:12px;font-size:13px;color:var(--mute)}
 .params{flex:1 1 40%;overflow:auto;padding:12px 18px 20px;border-top:1px solid var(--line)}
 .params h3{font-size:14px;color:var(--acc);margin:14px 0 8px}
@@ -187,6 +278,7 @@ body:not(.admin) .admin-only{display:none!important}
     <form class="params" id="params" autocomplete="off"></form>
   </section>
 </main>
+</section>
 
 <div class="dlg" id="dSave" hidden>
   <div class="box" role="dialog" aria-labelledby="dSaveT">
@@ -350,7 +442,7 @@ const MAT = {
   grille: new THREE.MeshStandardMaterial({color:0xf0f2f5, metalness:.1, roughness:.7}),
   conn:   new THREE.MeshStandardMaterial({color:0x2f8fdc, metalness:.2, roughness:.5}),
   white:  new THREE.MeshBasicMaterial({color:0xffffff, polygonOffset:true, polygonOffsetFactor:1, polygonOffsetUnits:1}),
-  edge:   new THREE.LineBasicMaterial({color:0x2b3540})
+  edge:   new THREE.LineBasicMaterial({color:0x3b2f28})
 };
 for (const k of ['body','dark','grille','conn']) MAT[k].side = THREE.DoubleSide;  // OBJ xuất từ Revit có thể lẫn chiều mặt
 const wireMats = new Map();
@@ -473,7 +565,7 @@ function fit(view = 'iso') {
   controls.target.copy(s.center); controls.update();
   if (grid) { scene.remove(grid); grid.geometry.dispose(); }
   const size = Math.ceil(s.radius * 4 / 100) * 100;
-  grid = new THREE.GridHelper(size, 20, 0x9aa8b6, 0xd3dae2); grid.position.y = box.min.y - 1; grid.material.transparent = true; grid.material.opacity = .45;
+  grid = new THREE.GridHelper(size, 20, 0xb6a089, 0xdccbb6); grid.position.y = box.min.y - 1; grid.material.transparent = true; grid.material.opacity = .45;
   scene.add(grid);
 }
 function showDims() {
@@ -493,7 +585,7 @@ r2.setPixelRatio(1);
 let q2 = false;
 function queue2D() { if (!q2) { q2 = true; requestAnimationFrame(() => { q2 = false; render2D(); }); } }
 function dimLine(ctx, x1, y1, x2, y2, text, vertical) {
-  ctx.strokeStyle = '#2f8fdc'; ctx.fillStyle = '#16202b'; ctx.lineWidth = 1;
+  ctx.strokeStyle = '#a0764b'; ctx.fillStyle = '#2b2220'; ctx.lineWidth = 1;
   ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2);
   const t = 5;   // vạch chặn hai đầu
   if (vertical) { ctx.moveTo(x1 - t, y1); ctx.lineTo(x1 + t, y1); ctx.moveTo(x2 - t, y2); ctx.lineTo(x2 + t, y2); }
@@ -525,7 +617,7 @@ function render2D() {
     const hw = W / 2 / s, hh = H / 2 / s;
     const cam = new THREE.OrthographicCamera(-hw, hw, hh, -hh, -1e7, 1e7);
     cam.up.set(...vw.up); cam.position.copy(C).add(new THREE.Vector3(...vw.dir).multiplyScalar(1e5)); cam.lookAt(C); cam.updateProjectionMatrix();
-    r2.setClearColor(0xffffff); r2.render(scene, cam);
+    r2.setClearColor(0xfffaf3); r2.render(scene, cam);
     const ctx = cv.getContext('2d');
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(r2.domElement, 0, 0); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const x1 = W / 2 - vw.w * s / 2, x2 = W / 2 + vw.w * s / 2, y1 = H / 2 - vw.h * s / 2, y2 = H / 2 + vw.h * s / 2;
@@ -611,7 +703,7 @@ let FOLD = {tree:[], map:{}}, selPath = '', hideEmpty = false, openSet = new Set
 try { selPath = localStorage.getItem('dh2.folder') || ''; hideEmpty = localStorage.getItem('dh2.hideEmpty') === '1'; openSet = new Set(JSON.parse(localStorage.getItem('dh2.open') || '[]')); } catch (e) {}
 const saveTree = () => { try { localStorage.setItem('dh2.folder', selPath); localStorage.setItem('dh2.hideEmpty', hideEmpty ? '1' : '0'); localStorage.setItem('dh2.open', JSON.stringify([...openSet])); } catch (e) {} };
 const pathOf = f => String(f.path || (FOLD.map || {})[f.cat] || f.cat || 'Khác').split('/').map(x => x.trim()).filter(Boolean).join('/');
-const FOLDER = '<svg width="18" height="15" viewBox="0 0 18 15" aria-hidden="true"><path d="M1 2.2C1 1.5 1.5 1 2.2 1h4.3l1.6 2h7.7c.7 0 1.2.5 1.2 1.2v8.6c0 .7-.5 1.2-1.2 1.2H2.2C1.5 14 1 13.5 1 12.8z" fill="#d9a21b"/><path d="M1 5.2h16v7.6c0 .7-.5 1.2-1.2 1.2H2.2C1.5 14 1 13.5 1 12.8z" fill="#f2c94c"/></svg>';
+const FOLDER = '<svg width="18" height="15" viewBox="0 0 18 15" aria-hidden="true"><path d="M1 2.2C1 1.5 1.5 1 2.2 1h4.3l1.6 2h7.7c.7 0 1.2.5 1.2 1.2v8.6c0 .7-.5 1.2-1.2 1.2H2.2C1.5 14 1 13.5 1 12.8z" fill="#a8825a"/><path d="M1 5.2h16v7.6c0 .7-.5 1.2-1.2 1.2H2.2C1.5 14 1 13.5 1 12.8z" fill="#d4b48b"/></svg>';
 function treeFrom(list) {
   const root = {name:'Tất cả', path:'', kids:new Map(), n:0};
   const ensure = p => { let node = root, acc = ''; for (const part of p.split('/').filter(Boolean)) { acc = acc ? acc + '/' + part : part; if (!node.kids.has(part)) node.kids.set(part, {name:part, path:acc, kids:new Map(), n:0}); node = node.kids.get(part); } return node; };
@@ -860,6 +952,117 @@ function route() { const id = decodeURIComponent(location.hash.slice(1)); if (id
 addEventListener('hashchange', route);
 
 /* =========================================================
+   4b. TRANG CHỦ: phân loại (icon), family nổi bật, theo thư mục, hãng
+   ========================================================= */
+const VN = {'Doors':'Cửa đi','Windows':'Cửa sổ','Curtain Wall Panels':'Vách kính','Furniture':'Nội thất','Furniture System':'Hệ nội thất','Lighting':'Đèn chiếu sáng',
+  'Plumbing':'Thiết bị vệ sinh','Casework':'Tủ kệ','Railings':'Lan can','Structural Columns':'Cột kết cấu','Structural Framing':'Dầm kết cấu','Columns':'Cột',
+  'Mechanical':'Cơ điện HVAC','Electrical':'Thiết bị điện','Generic Models':'Mô hình chung','Specialty Equipment':'Thiết bị chuyên dụng','Site':'Ngoại thất',
+  'Planting':'Cây xanh','Duct':'Ống gió','Pipe':'Ống nước','Cable Tray':'Máng cáp','Conduit':'Ống luồn dây','Fire Protection':'PCCC','Entourage':'Người, xe',
+  'Structural Foundations':'Móng','Structural Connections':'Liên kết thép','Profiles':'Profile','Detail Items':'Chi tiết 2D','Annotations':'Ghi chú','Mass':'Khối'};
+const ICON = {
+  door:'M14 6h20v36H14z M18 10h12v32 M26 25h1.5 M10 42h28',
+  window:'M9 9h30v28H9z M24 9v28 M9 23h30 M6 40h36',
+  casework:'M8 13h32v25H8z M24 13v25 M20.5 25.5h1 M26.5 25.5h1 M10 38v3 M38 38v3 M6 13h36',
+  sofa:'M10 22v-6a3 3 0 0 1 3-3h22a3 3 0 0 1 3 3v6 M5 25a3 3 0 0 1 6 0v4h26v-4a3 3 0 0 1 6 0v9H5z M9 34v3 M39 34v3 M19 13v16 M29 13v16',
+  lamp:'M16 7h16l5 15H11z M24 22v15 M16 40h16 M24 37v3',
+  sink:'M7 24h34l-3 9a4 4 0 0 1-4 3H14a4 4 0 0 1-4-3z M24 24V13a4 4 0 0 1 8 0v2 M17 36v5 M31 36v5',
+  fan:'M24 24m-16 0a16 16 0 1 0 32 0a16 16 0 1 0-32 0 M24 24c-1-6 2-10 6-10s3 8-6 10z M24 24c5 3 6 8 3 10s-7-3-3-10z M24 24c-5 3-10 2-11-1s7-5 11 1z',
+  bolt:'M27 5L12 27h11l-3 16 16-23H25z',
+  rail:'M5 14h38 M5 38h38 M9 14v24 M17 14v24 M25 14v24 M33 14v24 M41 14v24',
+  column:'M13 7h22 M15 7v5h18V7 M18 12v24 M30 12v24 M15 36h18v5H15z M11 41h26',
+  beam:'M6 13h36v5H6z M6 30h36v5H6z M21 18h6v12h-6z',
+  cube:'M24 6l16 9v18l-16 9-16-9V15z M8 15l16 9 16-9 M24 24v18',
+  gear:'M24 24m-6 0a6 6 0 1 0 12 0a6 6 0 1 0-12 0 M24 7v6 M24 35v6 M7 24h6 M35 24h6 M12 12l4 4 M32 32l4 4 M36 12l-4 4 M16 32l-4 4',
+  tree:'M24 42V27 M24 27c-8 0-12-5-12-10a12 12 0 0 1 24 0c0 5-4 10-12 10z M17 42h14',
+  duct:'M5 18h24v12H5z M29 18l9-6v24l-9-6 M11 18v12 M23 18v12',
+  pipe:'M6 17h18a8 8 0 0 1 8 8v17 M6 26h15a2 2 0 0 1 2 2v14 M28 42h8',
+  curtain:'M8 6h32v36H8z M19 6v36 M29 6v36 M8 24h32',
+  folder:'M6 14a2 2 0 0 1 2-2h10l3 4h19a2 2 0 0 1 2 2v20a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2z'
+};
+function iconKey(name) {
+  const n = name.toLowerCase();
+  const pick = [[/door|cửa đi/, 'door'], [/curtain|vách/, 'curtain'], [/window|cửa sổ/, 'window'], [/casework|tủ|kệ/, 'casework'], [/furniture|nội thất|sofa|ghế/, 'sofa'],
+    [/light|đèn/, 'lamp'], [/plumb|lavabo|vệ sinh|sink/, 'sink'], [/duct|ống gió/, 'duct'], [/pipe|ống nước/, 'pipe'], [/mechanical|hvac|quạt/, 'fan'],
+    [/electric|điện|bếp/, 'bolt'], [/railing|lan can|hàng rào/, 'rail'], [/framing|dầm/, 'beam'], [/column|cột/, 'column'], [/generic|mô hình/, 'cube'],
+    [/specialty|phụ kiện|thiết bị/, 'gear'], [/site|planting|cây|ngoại thất/, 'tree']];
+  return (pick.find(([re]) => re.test(n)) || [0, 'folder'])[1];
+}
+const iconSvg = k => `<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ICON[k] || ICON.folder}"/></svg>`;
+const smooth = () => matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+const goLib = (instant) => $('.app').scrollIntoView({behavior: instant ? 'auto' : smooth()});   // cuộn tới khung thư viện (cây thư mục · danh sách · 3D)
+document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => b.dataset.go === 'lib' ? goLib() : document.getElementById(b.dataset.go)?.scrollIntoView({behavior:smooth()})));
+
+/* Ảnh cho các thẻ trang chủ: dựng từ chính mô hình 3D của family (nền trong suốt) */
+const hr = new THREE.WebGLRenderer({antialias:true, alpha:true, preserveDrawingBuffer:true});
+hr.setPixelRatio(1);
+const shotQ = [], shotCache = new Map(); let shotBusy = false;
+function ensureBuilder(entry) {
+  return entry.morph && !BUILDERS[entry.builder]
+    ? loadMorph(entry).then(m => { BUILDERS['m:' + entry.id] = morphBuilder(m); entry.builder = 'm:' + entry.id; }).catch(() => {})
+    : Promise.resolve();
+}
+function shot(entry, w, h) {
+  const key = entry.id + '|' + w + 'x' + h;
+  if (!shotCache.has(key)) shotCache.set(key, new Promise(res => { shotQ.push({entry, w, h, res}); pumpShots(); }));
+  return shotCache.get(key);
+}
+function pumpShots() {
+  if (shotBusy || !shotQ.length) return;
+  shotBusy = true;
+  const {entry, w, h, res} = shotQ.shift();
+  ensureBuilder(entry).then(() => makeModel(entry, valuesFor(entry, 0), 0)).then(g => {
+    tRoot.add(g);
+    const sp = new THREE.Box3().setFromObject(tRoot).getBoundingSphere(new THREE.Sphere());
+    const cam = new THREE.PerspectiveCamera(26, w / h, 1, 1e7), fv = cam.fov * R, fh = 2 * Math.atan(Math.tan(fv / 2) * cam.aspect);
+    const d = sp.radius / Math.sin(Math.min(fv, fh) / 2) * 1.04;
+    cam.position.copy(sp.center).addScaledVector(new THREE.Vector3(1, .7, 1.25).normalize(), d);
+    cam.near = d / 50; cam.far = d * 50; cam.updateProjectionMatrix(); cam.lookAt(sp.center);
+    hr.setSize(w, h, false); hr.setClearColor(0x000000, 0); hr.render(tScene, cam);
+    const url = hr.domElement.toDataURL('image/png');
+    tRoot.remove(g); disposeGroup(g); res(url);
+  }).catch(() => res(entry.thumb || null)).finally(() => { shotBusy = false; setTimeout(pumpShots, 0); });
+}
+function fillImg(box, entry, w, h) {
+  shot(entry, w, h).then(url => { if (url) box.innerHTML = `<img alt="${esc(entry.name)}" src="${url}">`; else box.innerHTML = ''; });
+}
+
+function renderHome() {
+  const fams = CAT.families, tops = new Map();
+  for (const f of fams) { const t = pathOf(f).split('/')[0]; if (!tops.has(t)) tops.set(t, []); tops.get(t).push(f); }
+  const brands = [...fams.reduce((m, f) => m.set(f.brand, (m.get(f.brand) || 0) + 1), new Map())].sort((a, b) => b[1] - a[1]);
+  $('#stats').innerHTML = `<span><b>${fams.length}</b>family</span><span><b>${tops.size}</b>thư mục</span><span><b>${brands.length}</b>hãng / nguồn</span>`;
+
+  const order = [...tops.keys()].sort((a, b) => tops.get(b).length - tops.get(a).length);
+  for (const x of ['Doors', 'Windows', 'Furniture', 'Lighting', 'Plumbing', 'Casework', 'Railings', 'Structural Columns', 'Mechanical', 'Electrical', 'Generic Models'])
+    if (order.length < 11 && !order.includes(x)) order.push(x);
+  $('#cats').innerHTML = order.slice(0, 11).map(c => `<button type="button" class="cat" data-folder="${esc(c)}" title="${esc(c)}">${iconSvg(iconKey(c))}<b>${esc(VN[c] || c)}</b><small>${(tops.get(c) || []).length} family</small></button>`).join('');
+
+  const feat = [...fams].reverse().slice(0, 3);
+  $('#feat').innerHTML = feat.map(f => `<button type="button" class="fc" data-open="${esc(f.id)}"><div><h3>${esc(f.name)}</h3><span class="shop">Xem 3D</span></div><div class="im" data-img="${esc(f.id)}"><div class="ph-load"></div></div></button>`).join('');
+  feat.forEach(f => fillImg($(`#feat [data-img="${CSS.escape(f.id)}"]`), f, 360, 500));
+
+  const rooms = [...tops.entries()].sort((a, b) => b[1].length - a[1].length).slice(0, 5);
+  $('#rooms').innerHTML = rooms.map(([t, list]) => `<button type="button" class="room" data-folder="${esc(t)}"><div class="ph" data-img="${esc(t)}"><div class="ph-load"></div></div><span>${esc(VN[t] || t)}</span><small>${list.length} family</small></button>`).join('');
+  rooms.forEach(([t, list]) => fillImg($(`#rooms [data-img="${CSS.escape(t)}"]`), list[list.length - 1], 360, 540));
+
+  $('#brands').innerHTML = brands.map(([b]) => `<button type="button" class="brand" data-brand="${esc(b)}" title="Xem family của ${esc(b)}">${esc(b)}</button>`).join('');
+  // ảnh lớn: family có nhiều thông số nhất (thường là family có hình phong phú), ưu tiên family có builder
+  const score = f => Object.keys(f.types?.[0]?.v || {}).length + (f.morph || f.builder ? 50 : 0);
+  const hero = [...fams].filter(f => f.morph || f.types?.some(t => t.model) || f.builder).sort((a, b) => score(b) - score(a))[0] || feat[0];
+  if (hero) { fillImg($('#heroImg'), hero, 620, 620); $('#heroImg').onclick = () => { location.hash = hero.id; goLib(); }; $('#heroImg').style.cursor = 'pointer'; $('#heroImg').title = hero.name; }
+}
+$('#cats').addEventListener('click', e => { const b = e.target.closest('[data-folder]'); if (b) { selectFolder(b.dataset.folder); goLib(); } });
+$('#rooms').addEventListener('click', e => { const b = e.target.closest('[data-folder]'); if (b) { selectFolder(b.dataset.folder); goLib(); } });
+$('#feat').addEventListener('click', e => { const b = e.target.closest('[data-open]'); if (b) { location.hash = b.dataset.open; goLib(); } });
+$('#brands').addEventListener('click', e => {
+  const b = e.target.closest('[data-brand]'); if (!b) return;
+  off.brand = new Set(CAT.families.map(f => f.brand).filter(x => x !== b.dataset.brand));
+  buildFilters(); refresh(); goLib();
+});
+let libJumped = false;
+$('#q').addEventListener('input', () => { if (!libJumped && $('#q').value.trim() && $('#lib').getBoundingClientRect().top > innerHeight * .5) { libJumped = true; goLib(); } });
+
+/* =========================================================
    5. KHỞI ĐỘNG
    ========================================================= */
 /* Áp builder theo docs/builders.json ngay khi tải trang: family đã upload không cần upload lại.
@@ -929,8 +1132,8 @@ Promise.all([getJson('catalog.json'), getJson('builders.json').catch(() => null)
   BCFG = rules; DISPLAY = JSON.parse(JSON.stringify((rules && rules.display) || {}));
   applyRules(rules);
   CAT.families.forEach(f => { f._s = [f.name, f.file, f.brand, f.cat, f.path || '', f.ver, ...(f.tags || []), ...(f.types || []).map(t => t.name)].join(' ').toLowerCase(); byId.set(f.id, f); });
-  buildFilters(); refresh();
-  if (location.hash.length > 1 && byId.has(decodeURIComponent(location.hash.slice(1)))) route();
+  buildFilters(); refresh(); renderHome();
+  if (location.hash.length > 1 && byId.has(decodeURIComponent(location.hash.slice(1)))) { route(); requestAnimationFrame(() => goLib(true)); }
   else if (matchMedia('(min-width:761px)').matches && shown[0]) open(shown[0].id);
 }).catch(err => {
   $('#count').textContent = 'Lỗi tải catalog';

@@ -1,0 +1,94 @@
+# Build add-in người dùng "dh2 Library" cho Revit 2020+ và đóng gói bộ cài.
+# Chạy khi tools/client thay đổi (hoặc bấm Run workflow ở tab Actions).
+# Kết quả: Release "client" → dh2-Library-Setup.exe (link cố định, xem README).
+name: dh2 Library add-in
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'tools/client/**'
+      - '.github/workflows/client-addin.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Build từng phiên bản Revit
+        shell: pwsh
+        working-directory: tools/client
+        run: |
+          $built = @()
+          foreach ($v in 2020..2027) {
+            Write-Host "::group::Revit $v"
+            if (Test-Path obj) { Remove-Item obj -Recurse -Force }
+            dotnet build Dh2.LibraryClient.csproj -c Release -p:RevitVersion=$v -p:UseNuGetRevit=true -nologo
+            $code = $LASTEXITCODE
+            Write-Host "::endgroup::"
+            if ($code -eq 0) {
+              New-Item -ItemType Directory -Force "installer/stage/$v" | Out-Null
+              Copy-Item "bin/Release/Revit$v/Dh2.LibraryClient.dll" "installer/stage/$v/"
+              $built += $v
+            } elseif ($v -le 2026) {
+              throw "Build cho Revit $v lỗi"
+            } else {
+              Write-Warning "Chưa build được cho Revit $v (chưa có gói RevitAPI trên NuGet?) - bỏ qua"
+            }
+          }
+          $ver = ([xml](Get-Content Dh2.LibraryClient.csproj)).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
+          "APPVER=$ver" >> $env:GITHUB_ENV
+          "REVITS=$($built[0])–$($built[-1])" >> $env:GITHUB_ENV
+          "REVITLIST=$($built -join ', ')" >> $env:GITHUB_ENV
+
+      - name: Đóng gói bộ cài (Inno Setup)
+        shell: pwsh
+        working-directory: tools/client
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress | Out-Null }
+          & $iscc /Qp "/DAppVer=$env:APPVER" installer/dh2-library.iss
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup lỗi" }
+          # Gói zip cho người muốn cài tay (chép vào %AppData%\Autodesk\Revit\Addins\<năm>)
+          $z = "installer/output/zip"
+          foreach ($d in Get-ChildItem installer/stage -Directory) {
+            New-Item -ItemType Directory -Force "$z/$($d.Name)/dh2Library" | Out-Null
+            Copy-Item "$($d.FullName)/Dh2.LibraryClient.dll" "$z/$($d.Name)/dh2Library/"
+            Copy-Item Dh2LibraryClient.addin "$z/$($d.Name)/"
+          }
+          Compress-Archive -Path "$z/*" -DestinationPath installer/output/dh2-Library-addin-files.zip -Force
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dh2-Library-Setup
+          path: |
+            tools/client/installer/output/dh2-Library-Setup.exe
+            tools/client/installer/output/dh2-Library-addin-files.zip
+
+      - name: Đưa lên Release "client"
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: client
+          name: dh2 Library add-in ${{ env.APPVER }} (Revit ${{ env.REVITS }})
+          make_latest: false
+          body: |
+            **Add-in Revit cho người dùng dh2 Family Library** — tab *dh2 Library* trên ribbon: tìm family, xem ảnh, chọn type rồi đặt thẳng vào dự án.
+
+            - Tải **dh2-Library-Setup.exe**, chạy và chọn phiên bản Revit (máy có Revit nào sẽ được chọn sẵn). Không cần quyền Administrator. Đóng Revit trước khi cài.
+            - Phiên bản Revit trong bộ cài này: ${{ env.REVITLIST }}.
+            - Cài tay: giải nén *dh2-Library-addin-files.zip*, chép thư mục năm tương ứng vào `%AppData%\Autodesk\Revit\Addins\`.
+            - Gỡ: Settings › Apps › *dh2 Library (Revit add-in)*.
+
+            Bản build tự động từ commit ${{ github.sha }}.
+          files: |
+            tools/client/installer/output/dh2-Library-Setup.exe
+            tools/client/installer/output/dh2-Library-addin-files.zip

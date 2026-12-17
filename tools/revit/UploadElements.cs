@@ -79,6 +79,7 @@ namespace Dh2.FamilyLibrary
                 Document tmpDoc = ExportLibraryCommand.NewTempProject(uiapp.Application);
                 List<ElementId> copied;
                 string summary;
+                Dictionary<string, object> type;
                 try
                 {
                     copied = CopyInto(doc, ids, tmpDoc);
@@ -95,13 +96,17 @@ namespace Dh2.FamilyLibrary
 
                     var cats = ModelElements(tmpDoc).Select(e => e.Category?.Name).Where(n => n != null).Distinct().ToList();
                     summary = string.Join(", ", cats);
-                    var type = new Dictionary<string, object>
+                    type = new Dictionary<string, object>
                     {
                         ["name"] = dlg.DisplayName,
                         ["v"] = new Dictionary<string, object> { ["Số đối tượng"] = copied.Count, ["Loại đối tượng"] = summary }
                     };
                     if (hasObj) type["obj"] = "0.obj";
                     if (hasPng) type["png"] = "0.png";
+                }
+                finally { tmpDoc.Close(false); }   // đóng trước: Revit khoá file .rvt khi project còn mở
+
+                {
                     var fi = new FileInfo(rvt);
                     var meta = new Dictionary<string, object>
                     {
@@ -113,7 +118,6 @@ namespace Dh2.FamilyLibrary
                     };
                     File.WriteAllText(Path.Combine(exp, "meta.json"), Json.Write(meta), new UTF8Encoding(false));
                 }
-                finally { tmpDoc.Close(false); }
 
                 // ---- 4. đưa lên GitHub ----
                 var gh = new GitHubLibrary(cfg.Repo, cfg.Branch, cfg.Token);
@@ -245,7 +249,7 @@ namespace Dh2.FamilyLibrary
 
         static string Sha1(string path)
         {
-            using (var sh = System.Security.Cryptography.SHA1.Create()) using (var fs = File.OpenRead(path))
+            using (var sh = System.Security.Cryptography.SHA1.Create()) using (var fs = File.Open(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
                 return BitConverter.ToString(sh.ComputeHash(fs)).Replace("-", "").ToLowerInvariant();
         }
 

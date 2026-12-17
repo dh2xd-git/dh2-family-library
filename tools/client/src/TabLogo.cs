@@ -23,7 +23,9 @@ namespace Dh2.LibraryClient
 {
     static class TabLogo
     {
-        const string Mark = "dh2-tab-logo";
+        const string Mark = "dh2-tab-logo";            // khoá dùng chung giữa các bản core (AppDomain)
+        const string Cur = "dh2-tab-logo:2";           // nhãn gắn trên phần tử; đổi kiểu logo thì tăng số
+        static bool Tagged(object tag) => tag is string t && (t == Mark || t.StartsWith(Mark + ":"));   // cả nhãn của bản 1.1.3
         static readonly Stopwatch Clock = Stopwatch.StartNew();
         static long _next;
         static int _tries;
@@ -65,16 +67,22 @@ namespace Dh2.LibraryClient
             {
                 switch (d)
                 {
-                    case FrameworkElement m when m.Tag as string == Mark && !(m is System.Windows.Controls.Image):
+                    case StackPanel row when Tagged(row.Tag):
                         found++;                                                  // đã gắn từ lần trước
+                        if (row.Tag as string != Cur && row.Children.Count > 0)  // kiểu logo cũ -> thay
+                        {
+                            double fs = (row.Children.OfType<TextBlock>().FirstOrDefault()?.FontSize) ?? 12;
+                            row.Children.RemoveAt(0); row.Children.Insert(0, Logo(fs)); row.Tag = Cur;
+                        }
+                        break;
+                    case TextBlock old when Tagged(old.Tag):
+                        found++;
+                        if (old.Tag as string != Cur) Inline(old);
                         break;
                     case TextBlock tb when tb.Text == App.TabName:
                         found++;
                         if (tb.TemplatedParent is AccessText) break;             // xử lý ở AccessText
-                        tb.Inlines.Clear();
-                        tb.Inlines.Add(new InlineUIContainer(Logo(tb.FontSize)) { BaselineAlignment = BaselineAlignment.Center });
-                        tb.Inlines.Add(new Run(App.TabName));
-                        tb.Tag = Mark;
+                        Inline(tb);
                         break;
                     case AccessText at when at.Text == App.TabName:
                         found++;
@@ -87,6 +95,14 @@ namespace Dh2.LibraryClient
                 }
             }
             if (found == 0 && ++_tries >= 3) Dump(ribbon, "Không thấy chữ \"" + App.TabName + "\" trong ribbon");
+        }
+
+        static void Inline(TextBlock tb)
+        {
+            tb.Inlines.Clear();
+            tb.Inlines.Add(new InlineUIContainer(Logo(tb.FontSize)) { BaselineAlignment = BaselineAlignment.Center });
+            tb.Inlines.Add(new Run(App.TabName));
+            tb.Tag = Cur;
         }
 
         /// <summary>Thay nội dung chữ bằng [logo + chữ] ở ContentPresenter/ContentControl gần nhất.</summary>
@@ -104,22 +120,26 @@ namespace Dh2.LibraryClient
 
         static StackPanel Row(double fs)
         {
-            var row = new StackPanel { Orientation = Orientation.Horizontal, Tag = Mark };
+            var row = new StackPanel { Orientation = Orientation.Horizontal, Tag = Cur };
             row.Children.Add(Logo(fs));
             row.Children.Add(new TextBlock { Text = App.TabName, VerticalAlignment = VerticalAlignment.Center });
             return row;
         }
 
+        /// <summary>Màu logo trên tab: xanh ngọc đậm, đọc rõ trên ribbon tối lẫn sáng.</summary>
+        static readonly Color TabColor = Color.FromRgb(0x2e, 0xa3, 0xa8);
+
         static FrameworkElement Logo(double fontSize)
         {
-            double s = Math.Max(12, Math.Min(18, (double.IsNaN(fontSize) ? 12 : fontSize) + 2));
-            var img = new System.Windows.Controls.Image
+            double h = Math.Max(11, Math.Min(16, (double.IsNaN(fontSize) ? 12 : fontSize) + 1));
+            var brush = new SolidColorBrush(TabColor); brush.Freeze();
+            // chỉ hình logo, không nền
+            return new System.Windows.Shapes.Path
             {
-                Source = LibraryWindow.LogoIcon, Width = s, Height = s, Margin = new Thickness(0, 0, 5, 0),
-                VerticalAlignment = VerticalAlignment.Center, SnapsToDevicePixels = true, Tag = Mark
+                Data = LibraryWindow.LogoGeometry, Fill = brush, Stretch = Stretch.Uniform,
+                Height = h, Width = h * 1.29, Margin = new Thickness(0, 0, 5, 0),
+                VerticalAlignment = VerticalAlignment.Center, SnapsToDevicePixels = true
             };
-            RenderOptions.SetBitmapScalingMode(img, BitmapScalingMode.HighQuality);
-            return img;
         }
 
         static IEnumerable<DependencyObject> Walk(DependencyObject root)
@@ -131,7 +151,7 @@ namespace Dh2.LibraryClient
             {
                 var d = stack.Pop();
                 yield return d;
-                if (d is StackPanel sp && sp.Tag as string == Mark) continue;   // đã gắn logo
+                if (d is StackPanel sp && Tagged(sp.Tag)) continue;   // đã gắn logo
                 int n = 0;
                 try { n = VisualTreeHelper.GetChildrenCount(d); } catch { }
                 for (int i = n - 1; i >= 0; i--) stack.Push(VisualTreeHelper.GetChild(d, i));

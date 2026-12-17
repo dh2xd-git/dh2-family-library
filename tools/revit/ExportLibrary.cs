@@ -116,7 +116,7 @@ namespace Dh2.FamilyLibrary
                 try
                 {
                     using (Bitmap bmp = sym.GetPreviewImage(new Size(256, 192)))
-                        if (bmp != null) { bmp.Save(Path.Combine(dir, i + ".png"), ImageFormat.Png); t["png"] = i + ".png"; }
+                        if (bmp != null) { using (var clear = ThumbAlpha.ClearWhite(bmp)) clear.Save(Path.Combine(dir, i + ".png"), ImageFormat.Png); t["png"] = i + ".png"; }   // bỏ nền trắng
                 }
                 catch { /* một số family không có preview */ }
                 if (ExportGeometry(proj, level, sym, Path.Combine(dir, i + ".obj"))) t["obj"] = i + ".obj";
@@ -241,6 +241,55 @@ namespace Dh2.FamilyLibrary
     }
 
     /// <summary>Gom lưới tam giác từ GeometryElement và ghi file OBJ (mm, Z hướng lên).</summary>
+    /// <summary>Bỏ nền trắng của ảnh preview Revit: loang từ mép ảnh, điểm gần trắng nối với mép -> trong suốt.
+    /// Phần trắng nằm bên trong vật thể (mặt lavabo, chân lan can…) được giữ nguyên. Viền được làm mờ cho khỏi răng cưa.</summary>
+    static class ThumbAlpha
+    {
+        public static Bitmap ClearWhite(Bitmap src)
+        {
+            int w = src.Width, h = src.Height;
+            var bmp = new Bitmap(w, h, PixelFormat.Format32bppArgb);
+            using (var g = System.Drawing.Graphics.FromImage(bmp)) g.DrawImage(src, 0, 0, w, h);
+            var rect = new System.Drawing.Rectangle(0, 0, w, h);
+            var data = bmp.LockBits(rect, ImageLockMode.ReadWrite, PixelFormat.Format32bppArgb);
+            var px = new byte[data.Stride * h];
+            System.Runtime.InteropServices.Marshal.Copy(data.Scan0, px, 0, px.Length);
+            int stride = data.Stride;
+            Func<int, int, int> at = (x, y) => y * stride + x * 4;                  // BGRA
+            Func<int, int> mn = o => Math.Min(px[o], Math.Min(px[o + 1], px[o + 2]));
+            const int T = 238;
+            var bg = new bool[w * h]; var seen = new bool[w * h];
+            var q = new Queue<int>();
+            for (int x = 0; x < w; x++) { q.Enqueue(x); q.Enqueue((h - 1) * w + x); }
+            for (int y = 0; y < h; y++) { q.Enqueue(y * w); q.Enqueue(y * w + w - 1); }
+            while (q.Count > 0)
+            {
+                int k = q.Dequeue(); if (seen[k]) continue; seen[k] = true;
+                int x = k % w, y = k / w;
+                if (mn(at(x, y)) < T) continue;
+                bg[k] = true;
+                if (x > 0) q.Enqueue(k - 1); if (x < w - 1) q.Enqueue(k + 1);
+                if (y > 0) q.Enqueue(k - w); if (y < h - 1) q.Enqueue(k + w);
+            }
+            for (int y = 0; y < h; y++)
+                for (int x = 0; x < w; x++)
+                {
+                    int k = y * w + x, o = at(x, y);
+                    if (bg[k]) { px[o] = px[o + 1] = px[o + 2] = 255; px[o + 3] = 0; continue; }
+                    bool edge = (x > 0 && bg[k - 1]) || (x < w - 1 && bg[k + 1]) || (y > 0 && bg[k - w]) || (y < h - 1 && bg[k + w]);
+                    int m = mn(o);
+                    if (!edge || m < 150) continue;
+                    double al = Math.Max(0, Math.Min(1, (255 - m) / 105.0));
+                    if (al <= 0) { px[o + 3] = 0; continue; }
+                    for (int c = 0; c < 3; c++) px[o + c] = (byte)Math.Max(0, Math.Min(255, Math.Round((px[o + c] - 255 * (1 - al)) / al)));
+                    px[o + 3] = (byte)Math.Round(al * 255);
+                }
+            System.Runtime.InteropServices.Marshal.Copy(px, 0, data.Scan0, px.Length);
+            bmp.UnlockBits(data);
+            return bmp;
+        }
+    }
+
     class ObjWriter
     {
         readonly List<XYZ> _v = new List<XYZ>();

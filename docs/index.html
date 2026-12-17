@@ -9,7 +9,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Roboto:ital,wght@0,300;0,400;0,500;0,700;0,900;1,400&subset=vietnamese&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#f5ebe0,#1d1713);--panel:light-dark(#fbf6ef,#28201a);--side:light-dark(#efe3d4,#231c17);--ink:light-dark(#2b2220,#f3e8dc);--mute:light-dark(#7d6c61,#b9a796);--line:light-dark(#dccdbd,#3e332b);--acc:light-dark(#2b2220,#f3e8dc);--acc-ink:light-dark(#fff,#1d1713);--acc2:light-dark(#ecdfcf,#3a2f27);--view:light-dark(#efe4d6,#16110e);--warn:#b3261e;--tan:#a0764b;--serif:"Roboto",system-ui,sans-serif}
+/* Tông "Aqua Splash" (Pantone 14-4812, #85CED1): xanh ngọc + kem + chữ xanh than. Thang: #355254 #5D9092 #85CED1 #B6E2E3 #E0F3F4 */
+:root{color-scheme:light dark;--bg:light-dark(#f4f1ea,#0e1d26);--panel:light-dark(#fbfaf6,#142833);--side:light-dark(#e0f3f4,#11232d);--ink:light-dark(#11293a,#e6f3f4);--mute:light-dark(#5b6f78,#9fb9bd);--line:light-dark(#d5e1e0,#2a4250);--acc:light-dark(#11293a,#85ced1);--acc-ink:light-dark(#fff,#0e1d26);--acc2:light-dark(#b6e2e3,#22404b);--view:light-dark(#e0f3f4,#0b171e);--warn:#b3261e;--tan:light-dark(#355254,#85ced1);--aqua:#85ced1;--serif:"Roboto",system-ui,sans-serif}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:15.5px/1.55 "Roboto",system-ui,sans-serif;overflow-x:clip}
@@ -52,14 +53,14 @@ button,input,select{font:inherit;color:inherit}
 .about{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);border:1px solid var(--ink);margin-top:34px;padding:0 22px 0 0;gap:0 22px}
 .about .txt{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;padding:24px 26px}
 .about h2{font-size:clamp(30px,3.6vw,46px);line-height:1.18}
-.about h2 em{display:block;font-style:normal;color:color-mix(in srgb,var(--ink) 45%,var(--bg))}
+.about h2 em{display:block;font-style:normal;color:light-dark(#5d9092,#85ced1)}
 .about p{font-size:14px;margin:6px 0 0;max-width:46ch}
 .stats{display:flex;flex-wrap:wrap;gap:6px 22px;margin-top:16px;font-size:13.5px;color:var(--mute)}
 .stats b{font-family:var(--serif);font-size:30px;color:var(--ink);display:block;line-height:1}
 .strip{grid-column:1;display:flex;align-items:center;justify-content:space-between;border-top:1px solid var(--ink);border-bottom:1px solid var(--ink);padding:0 14px;min-height:44px;font-family:var(--serif);font-weight:700;font-size:15px}
 .strip i{width:6px;height:6px;background:var(--ink);display:inline-block;box-shadow:0 12px 0 var(--ink)}
 .big{grid-column:1;font-family:var(--serif);font-weight:800;font-size:clamp(32px,5.25vw,79px);line-height:.95;white-space:nowrap;overflow:hidden;padding:18px 0 6px;letter-spacing:-.02em;color:var(--ink)}
-.heroimg{grid-column:2;grid-row:1/span 3;align-self:stretch;margin:22px 0;background:light-dark(#e7d9c7,#2f261f);display:grid;place-items:center;overflow:hidden;min-height:320px}
+.heroimg{grid-column:2;grid-row:1/span 3;align-self:stretch;margin:22px 0;background:light-dark(#85ced1,#22404b);display:grid;place-items:center;overflow:hidden;min-height:320px}
 .heroimg img{width:100%;height:100%;object-fit:contain}
 .cats{display:flex;gap:6px;justify-content:space-between;overflow-x:auto;padding:4px 2px 10px;scroll-snap-type:x mandatory}
 .cat{flex:1 0 96px;scroll-snap-align:start;display:flex;flex-direction:column;align-items:center;gap:8px;padding:10px 4px;border:0;background:none;cursor:pointer;color:var(--ink);border-radius:6px}
@@ -68,15 +69,15 @@ button,input,select{font:inherit;color:inherit}
 .cat b{font-family:var(--serif);font-size:15.5px;text-align:center;line-height:1.2}
 .cat small{font-size:12px;color:var(--mute);margin-top:-4px}
 .feat{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
-.fc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;min-height:250px;overflow:hidden;border:0;padding:0 0 0 24px;text-align:left;cursor:pointer;color:#2b2220}
-.fc:nth-child(1){background:#bebcbb}.fc:nth-child(2){background:#f1e2cf}.fc:nth-child(3){background:#d0c7c2}
+.fc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;min-height:250px;overflow:hidden;border:0;padding:0 0 0 24px;text-align:left;cursor:pointer;color:#11293a}
+.fc:nth-child(1){background:#85ced1}.fc:nth-child(2){background:#b6e2e3}.fc:nth-child(3){background:#e0f3f4}
 .fc h3{font-size:clamp(22px,2.2vw,30px);line-height:1.2;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
-.fc .shop{display:inline-block;margin-top:14px;background:#2b2220;color:#fff;font-family:var(--serif);font-weight:700;font-size:14px;padding:6px 9px;text-transform:uppercase}
+.fc .shop{display:inline-block;margin-top:14px;background:#11293a;color:#fff;font-family:var(--serif);font-weight:700;font-size:14px;padding:6px 9px;text-transform:uppercase}
 .fc .im{height:250px;display:grid;place-items:center}
 .fc img{max-width:100%;max-height:100%;object-fit:contain}
 .rooms{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:16px}
 .room{border:0;background:none;padding:0;cursor:pointer;color:var(--ink)}
-.room .ph{aspect-ratio:2/3;background:light-dark(#e3d6c6,#2c241e);display:grid;place-items:center;overflow:hidden;transition:transform .25s}
+.room .ph{aspect-ratio:2/3;background:light-dark(#e0f3f4,#17303b);display:grid;place-items:center;overflow:hidden;transition:transform .25s}
 .room:hover .ph{transform:translateY(-3px)}
 .room img{width:100%;height:100%;object-fit:contain}
 .room span{display:block;font-family:var(--serif);font-weight:700;font-size:15.5px;margin-top:10px}
@@ -190,7 +191,7 @@ button,input,select{font:inherit;color:inherit}
 .v2d{flex:0 0 auto;display:grid;grid-template-columns:repeat(3,minmax(140px,1fr));gap:8px;padding:8px 12px;border-top:1px solid var(--line);overflow-x:auto;background:var(--panel)}
 .v2d[hidden]{display:none}
 .v2d figure{margin:0}
-.v2d canvas{display:block;width:100%;height:clamp(120px,18vh,180px);background:#fffaf3;border:1px solid var(--line);border-radius:4px}
+.v2d canvas{display:block;width:100%;height:clamp(120px,18vh,180px);background:#fbfaf6;border:1px solid var(--line);border-radius:4px}
 .v2d figcaption{font-size:13px;font-weight:600;margin-top:3px}
 .v2d small{font-weight:400;color:var(--mute)}
 #three{position:absolute;inset:0}
@@ -238,7 +239,7 @@ body:not(.admin) .admin-only{display:none!important}
 .json textarea{width:100%;height:150px;font:13px/1.4 ui-monospace,Consolas,monospace;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);padding:8px}
 @media (max-width:1100px){
   .app{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);grid-template-rows:auto minmax(0,1fr)}
-  .filters{grid-column:1/-1;max-height:260px;overflow:auto;border-bottom:1px solid #31445a}
+  .filters{grid-column:1/-1;max-height:260px;overflow:auto;border-bottom:1px solid var(--line)}
 }
 @media (max-width:760px){
   .app{display:block;height:auto}
@@ -442,7 +443,7 @@ const MAT = {
   grille: new THREE.MeshStandardMaterial({color:0xf0f2f5, metalness:.1, roughness:.7}),
   conn:   new THREE.MeshStandardMaterial({color:0x2f8fdc, metalness:.2, roughness:.5}),
   white:  new THREE.MeshBasicMaterial({color:0xffffff, polygonOffset:true, polygonOffsetFactor:1, polygonOffsetUnits:1}),
-  edge:   new THREE.LineBasicMaterial({color:0x3b2f28})
+  edge:   new THREE.LineBasicMaterial({color:0x1d3a4a})
 };
 for (const k of ['body','dark','grille','conn']) MAT[k].side = THREE.DoubleSide;  // OBJ xuất từ Revit có thể lẫn chiều mặt
 const wireMats = new Map();
@@ -565,7 +566,7 @@ function fit(view = 'iso') {
   controls.target.copy(s.center); controls.update();
   if (grid) { scene.remove(grid); grid.geometry.dispose(); }
   const size = Math.ceil(s.radius * 4 / 100) * 100;
-  grid = new THREE.GridHelper(size, 20, 0xb6a089, 0xdccbb6); grid.position.y = box.min.y - 1; grid.material.transparent = true; grid.material.opacity = .45;
+  grid = new THREE.GridHelper(size, 20, 0x5d9092, 0xb6e2e3); grid.position.y = box.min.y - 1; grid.material.transparent = true; grid.material.opacity = .45;
   scene.add(grid);
 }
 function showDims() {
@@ -585,7 +586,7 @@ r2.setPixelRatio(1);
 let q2 = false;
 function queue2D() { if (!q2) { q2 = true; requestAnimationFrame(() => { q2 = false; render2D(); }); } }
 function dimLine(ctx, x1, y1, x2, y2, text, vertical) {
-  ctx.strokeStyle = '#a0764b'; ctx.fillStyle = '#2b2220'; ctx.lineWidth = 1;
+  ctx.strokeStyle = '#5d9092'; ctx.fillStyle = '#11293a'; ctx.lineWidth = 1;
   ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2);
   const t = 5;   // vạch chặn hai đầu
   if (vertical) { ctx.moveTo(x1 - t, y1); ctx.lineTo(x1 + t, y1); ctx.moveTo(x2 - t, y2); ctx.lineTo(x2 + t, y2); }
@@ -617,7 +618,7 @@ function render2D() {
     const hw = W / 2 / s, hh = H / 2 / s;
     const cam = new THREE.OrthographicCamera(-hw, hw, hh, -hh, -1e7, 1e7);
     cam.up.set(...vw.up); cam.position.copy(C).add(new THREE.Vector3(...vw.dir).multiplyScalar(1e5)); cam.lookAt(C); cam.updateProjectionMatrix();
-    r2.setClearColor(0xfffaf3); r2.render(scene, cam);
+    r2.setClearColor(0xfbfaf6); r2.render(scene, cam);
     const ctx = cv.getContext('2d');
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(r2.domElement, 0, 0); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const x1 = W / 2 - vw.w * s / 2, x2 = W / 2 + vw.w * s / 2, y1 = H / 2 - vw.h * s / 2, y2 = H / 2 + vw.h * s / 2;
@@ -703,7 +704,7 @@ let FOLD = {tree:[], map:{}}, selPath = '', hideEmpty = false, openSet = new Set
 try { selPath = localStorage.getItem('dh2.folder') || ''; hideEmpty = localStorage.getItem('dh2.hideEmpty') === '1'; openSet = new Set(JSON.parse(localStorage.getItem('dh2.open') || '[]')); } catch (e) {}
 const saveTree = () => { try { localStorage.setItem('dh2.folder', selPath); localStorage.setItem('dh2.hideEmpty', hideEmpty ? '1' : '0'); localStorage.setItem('dh2.open', JSON.stringify([...openSet])); } catch (e) {} };
 const pathOf = f => String(f.path || (FOLD.map || {})[f.cat] || f.cat || 'Khác').split('/').map(x => x.trim()).filter(Boolean).join('/');
-const FOLDER = '<svg width="18" height="15" viewBox="0 0 18 15" aria-hidden="true"><path d="M1 2.2C1 1.5 1.5 1 2.2 1h4.3l1.6 2h7.7c.7 0 1.2.5 1.2 1.2v8.6c0 .7-.5 1.2-1.2 1.2H2.2C1.5 14 1 13.5 1 12.8z" fill="#a8825a"/><path d="M1 5.2h16v7.6c0 .7-.5 1.2-1.2 1.2H2.2C1.5 14 1 13.5 1 12.8z" fill="#d4b48b"/></svg>';
+const FOLDER = '<svg width="18" height="15" viewBox="0 0 18 15" aria-hidden="true"><path d="M1 2.2C1 1.5 1.5 1 2.2 1h4.3l1.6 2h7.7c.7 0 1.2.5 1.2 1.2v8.6c0 .7-.5 1.2-1.2 1.2H2.2C1.5 14 1 13.5 1 12.8z" fill="#5d9092"/><path d="M1 5.2h16v7.6c0 .7-.5 1.2-1.2 1.2H2.2C1.5 14 1 13.5 1 12.8z" fill="#85ced1"/></svg>';
 function treeFrom(list) {
   const root = {name:'Tất cả', path:'', kids:new Map(), n:0};
   const ensure = p => { let node = root, acc = ''; for (const part of p.split('/').filter(Boolean)) { acc = acc ? acc + '/' + part : part; if (!node.kids.has(part)) node.kids.set(part, {name:part, path:acc, kids:new Map(), n:0}); node = node.kids.get(part); } return node; };

@@ -9,14 +9,15 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Roboto:ital,wght@0,300;0,400;0,500;0,700;0,900;1,400&subset=vietnamese&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#eef1f5,#0f1620);--panel:light-dark(#fff,#17212d);--side:#22303f;--ink:light-dark(#16202b,#e6edf5);--mute:light-dark(#5b6878,#97a6b8);--line:light-dark(#dde3ea,#2a3746);--acc:#2f8fdc;--acc2:light-dark(#e6f1fb,#183450);--view:light-dark(#f5f7fa,#0b1118);--bad:#e0115f;--sel:#f59e0b}
+/* Tông "Aqua Splash" #85CED1 — giống trang thư viện */
+:root{color-scheme:light dark;--bg:light-dark(#f4f1ea,#0e1d26);--panel:light-dark(#fbfaf6,#142833);--side:#11293a;--ink:light-dark(#11293a,#e6f3f4);--mute:light-dark(#5b6f78,#9fb9bd);--line:light-dark(#d5e1e0,#2a4250);--acc:light-dark(#355254,#85ced1);--acc-ink:light-dark(#fff,#0e1d26);--acc2:light-dark(#e0f3f4,#22404b);--view:light-dark(#eef6f6,#0b171e);--bad:#e0115f;--sel:#f59e0b}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 "Roboto",system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{font-family:"Roboto",system-ui,sans-serif;line-height:1.1;margin:0}
 button,input,select,textarea{font:inherit;color:inherit}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:0 14px;border-radius:999px;border:1.5px solid var(--acc);background:var(--acc);color:#fff;font-weight:600;font-size:14px;text-decoration:none;cursor:pointer;white-space:nowrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:0 14px;border-radius:999px;border:1.5px solid var(--acc);background:var(--acc);color:var(--acc-ink);font-weight:600;font-size:14px;text-decoration:none;cursor:pointer;white-space:nowrap}
 .btn.ghost{background:transparent;color:var(--acc)}
 .btn.sm{min-height:34px;padding:0 11px;font-size:13px}
 .btn.danger{background:transparent;border-color:var(--bad);color:var(--bad)}
@@ -28,12 +29,13 @@ button,input,select,textarea{font:inherit;color:inherit}
 
 <style>
 .top{background:var(--side);color:#fff;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;padding:12px clamp(14px,2.5vw,24px)}
-.top h1{font-size:22px;color:#4aa8f0}
-.top a.back{color:#9fb3c8;font-size:14px;text-decoration:none}
-.top label{display:flex;flex-direction:column;gap:2px;font-size:12px;color:#9fb3c8}
-.top select{min-height:38px;border-radius:9px;border:1px solid #4a6178;background:#2b3b4d;color:#fff;padding:0 8px;font-size:15px;max-width:260px}
+.top h1{font-size:22px;color:#85ced1}
+.top .btn:not(.ghost){background:#85ced1;color:#11293a}
+.top a.back{color:#b6e2e3;font-size:14px;text-decoration:none}
+.top label{display:flex;flex-direction:column;gap:2px;font-size:12px;color:#b6e2e3}
+.top select{min-height:38px;border-radius:9px;border:1px solid #355254;background:#1b3a4b;color:#fff;padding:0 8px;font-size:15px;max-width:260px}
 .top .sp{flex:1}
-.top .btn.ghost{color:#cfe3f5;border-color:#4a6178}
+.top .btn.ghost{color:#e0f3f4;border-color:#5d9092}
 </style>
 <header class="top">
   <div><a class="back" href="index.html">← Thư viện</a><h1>Builder trực quan</h1></div>
@@ -134,7 +136,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .vt{position:absolute;left:12px;right:12px;bottom:12px;display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;pointer-events:none}
 .seg{display:flex;background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;pointer-events:auto;align-items:center}
 .seg button{border:0;background:none;min-height:38px;min-width:42px;padding:0 11px;font-size:13.5px;cursor:pointer}
-.seg button[aria-pressed=true]{background:var(--acc);color:#fff}
+.seg button[aria-pressed=true]{background:var(--acc);color:var(--acc-ink)}
 .seg label{font-size:13px;padding:0 4px 0 10px;color:var(--mute)}
 .seg select{border:0;background:none;min-height:38px;font-size:14px}
 .test{flex:0 0 auto;max-height:34%;overflow:auto;border-top:1px solid var(--line);background:var(--panel);padding:8px 14px 12px}

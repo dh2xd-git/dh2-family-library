@@ -117,9 +117,9 @@ button,input,select{font:inherit;color:inherit}
 .brand{border:0;background:none;cursor:pointer;font-family:var(--serif);font-weight:800;font-size:clamp(22px,2.4vw,32px);letter-spacing:.08em;text-transform:uppercase;color:color-mix(in srgb,var(--ink) 38%,var(--bg))}
 .brand:hover{color:var(--ink)}
 .ph-load{width:42%;aspect-ratio:1;border-radius:50%;background:color-mix(in srgb,var(--ink) 8%,transparent)}
-#lib{border-top:1px solid var(--line);scroll-margin-top:70px}
-.app{scroll-margin-top:66px}
-@media (max-width:700px){.top{position:static}.nav{display:none}.app{scroll-margin-top:0}}
+#lib{border-top:1px solid var(--line)}
+html{scroll-padding-top:calc(var(--toph,72px) + 12px)}
+@media (max-width:700px){.top{position:static}.nav{display:none}html{scroll-padding-top:0}}
 @media (max-width:900px){
   .about{grid-template-columns:1fr;padding:0}.about .txt{grid-template-columns:1fr}.heroimg{grid-column:1;grid-row:auto;margin:0 16px 16px;min-height:240px}
   .feat{grid-template-columns:1fr}.rooms{--n:2}.rnav{display:none}
@@ -1126,8 +1126,13 @@ function iconKey(name) {
 }
 const iconSvg = k => `<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ICON[k] || ICON.folder}"/></svg>`;
 const smooth = () => matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
-const goLib = (instant) => $('.app').scrollIntoView({behavior: instant ? 'auto' : smooth()});   // cuộn tới khung thư viện (cây thư mục · danh sách · 3D)
-document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => b.dataset.go === 'lib' ? goLib() : document.getElementById(b.dataset.go)?.scrollIntoView({behavior:smooth()})));
+const goLib = (instant) => $('#lib .kick').scrollIntoView({behavior: instant ? 'auto' : smooth()});   // cuộn tới khung thư viện: tiêu đề "Thư viện family" nằm ngay dưới thanh trên cùng
+// chiều cao thanh trên cùng (dính khi cuộn) -> mục cuộn tới nằm ngay dưới thanh, không bị che chữ
+const topH = () => document.documentElement.style.setProperty('--toph', $('.top').offsetHeight + 'px');
+topH(); addEventListener('resize', topH); new ResizeObserver(topH).observe($('.top'));
+document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => b.dataset.go === 'lib' ? goLib()
+  : b.dataset.go === 'home' ? scrollTo({top: 0, behavior: smooth()})
+  : document.getElementById(b.dataset.go)?.scrollIntoView({behavior:smooth()})));
 
 /* Ảnh cho các thẻ trang chủ: dựng từ chính mô hình 3D của family (nền trong suốt) */
 const hr = new THREE.WebGLRenderer({antialias:true, alpha:true, preserveDrawingBuffer:true});
@@ -1289,7 +1294,7 @@ $('#q').addEventListener('input', () => {
   if (!$('#q').value.trim()) return;
   if (selPath) { selPath = ''; saveTree(); refresh(); }
   const top = $('.app').getBoundingClientRect().top;
-  if (top > 120 || top < -40) goLib();
+  if (top > 320 || top < -40) goLib();
 });
 
 /* =========================================================

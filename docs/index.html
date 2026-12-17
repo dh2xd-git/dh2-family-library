@@ -942,6 +942,10 @@ function more() {
 new IntersectionObserver(es => { if (es[0].isIntersecting && shown.length > page * PAGE) more(); }, {rootMargin:'300px'}).observe($('#sentinel'));
 let qt; $('#q').addEventListener('input', () => { clearTimeout(qt); qt = setTimeout(refresh, 150); });
 $('#lq').addEventListener('input', () => { clearTimeout(qt); qt = setTimeout(refresh, 120); });
+// bấm vào ô tìm thư mục / tìm family trong thư mục -> xoá ô tìm kiếm trên đầu trang (2 kiểu tìm không chồng lên nhau)
+const clearTop = () => { if ($('#q').value) { $('#q').value = ''; refresh(); } };
+$('#lq').addEventListener('focus', clearTop);
+$('#filters').addEventListener('focusin', e => { if (e.target.id === 'fq') clearTop(); });
 $('#cards').addEventListener('click', e => {
   const c = e.target.closest('.card'); if (!c) return;
   if (ADMIN && (e.ctrlKey || e.metaKey || e.shiftKey)) { e.preventDefault(); pickCard(c.dataset.id, e.shiftKey); return; }

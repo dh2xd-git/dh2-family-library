@@ -17,12 +17,14 @@ for %%V in (2020 2021 2022 2023 2024 2025 2026 2027) do (
   echo.
   echo === Revit %%V ===
   if exist obj rmdir /s /q obj
-  dotnet build Dh2.LibraryClient.csproj -c Release -p:RevitVersion=%%V -p:UseNuGetRevit=true -nologo -v:q
+  if exist loader\obj rmdir /s /q loader\obj
+  dotnet build Dh2.LibraryClient.csproj -c Release -p:RevitVersion=%%V -p:UseNuGetRevit=true -nologo -v:q && dotnet build loader\Dh2.LibraryLoader.csproj -c Release -p:RevitVersion=%%V -p:UseNuGetRevit=true -nologo -v:q
   if errorlevel 1 (
     echo [bo qua] Khong build duoc cho Revit %%V
   ) else (
     mkdir installer\stage\%%V >nul 2>nul
     copy /Y bin\Release\Revit%%V\Dh2.LibraryClient.dll installer\stage\%%V\ >nul
+    copy /Y loader\bin\Release\Revit%%V\Dh2.LibraryLoader.dll installer\stage\%%V\ >nul
     set BUILT=!BUILT! %%V
   )
 )

@@ -10,7 +10,7 @@
     <RevitVersion Condition="'$(RevitVersion)' == ''">2024</RevitVersion>
     <AssemblyName>Dh2.LibraryClient</AssemblyName>
     <RootNamespace>Dh2.LibraryClient</RootNamespace>
-    <Version>1.0.2</Version>
+    <Version>1.1.0</Version>
     <Company>dh2</Company>
     <Product>dh2 Library</Product>
     <Description>dh2 Family Library - add-in Revit cho người dùng thư viện</Description>
@@ -45,6 +45,12 @@
   <PropertyGroup Condition="'$(RevitVersion)' &lt;= '2021'">
     <DefineConstants>$(DefineConstants);PRE2022</DefineConstants>
   </PropertyGroup>
+
+  <!-- loader là project riêng (loader/Dh2.LibraryLoader.csproj) -->
+  <ItemGroup>
+    <Compile Remove="loader\**" />
+    <None Remove="loader\**" />
+  </ItemGroup>
 
   <!-- Có Revit trên máy -> dùng RevitAPI.dll của máy; không có (máy build/GitHub) -> bản tham chiếu từ NuGet -->
   <PropertyGroup>

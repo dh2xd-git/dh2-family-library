@@ -192,9 +192,9 @@ Add-in riêng cho **người dùng thư viện**: chỉ xem và lấy family v�
 
 **Cài đặt (người dùng)**
 1. Tải **[dh2-Library-Setup.exe](https://github.com/dh2xd-git/dh2-family-library/releases/download/client/dh2-Library-Setup.exe)** (link cố định, luôn là bản mới nhất).
-2. Đóng Revit, chạy file. Windows có thể báo *Windows protected your PC* vì bộ cài chưa ký số: bấm **More info → Run anyway**.
+2. Chạy file (**không cần tắt Revit**). Windows có thể báo *Windows protected your PC* vì bộ cài chưa ký số: bấm **More info → Run anyway**.
 3. Chọn phiên bản Revit (2020 → 2027; máy có bản nào sẽ được chọn sẵn) → **Cài đặt**. Cài cho người dùng hiện tại, không cần quyền Administrator.
-4. Mở Revit. Nếu Revit hỏi về add-in chưa ký số, chọn **Always Load**.
+4. Nếu Revit đang mở: Revit hiện thông báo *Đã cài dh2 Library* → bấm **Nạp lại ngay (Reload)** là dùng luôn. Lỡ bấm *Để sau* thì bản mới tự nạp khi bấm một nút trên tab dh2 Library. Riêng **lần cài đầu tiên** (hoặc nâng từ bản 1.0.x) cần mở lại Revit một lần, vì Revit chỉ nhận add-in mới lúc khởi động. Nếu Revit hỏi về add-in chưa ký số, chọn **Always Load**.
 5. Gỡ: **Settings → Apps → dh2 Library (Revit add-in)**. Cài tay (không dùng .exe): tải `dh2-Library-addin-files.zip` cùng trang, chép thư mục năm tương ứng vào `%AppData%\Autodesk\Revit\Addins\`.
 
 **Tab dh2 Library**
@@ -206,6 +206,7 @@ Add-in riêng cho **người dùng thư viện**: chỉ xem và lấy family v�
 | **Mở web** | Mở thư viện trên trình duyệt. |
 | **Cài đặt** | Địa chỉ thư viện (mặc định thư viện dh2), dung lượng và nút xoá file đã tải, phiên bản, nút **Tải bản mới nhất**. |
 
+- **Vì sao cập nhật không cần tắt Revit**: Revit chỉ nạp file nhỏ `dh2Library\Dh2.LibraryLoader.dll` (loader). Loader đọc phần chính `dh2Library\core\Dh2.LibraryClient.dll` vào bộ nhớ nên file không bị khoá, bộ cài ghi đè được; loader thấy file mới thì hỏi nạp lại. Mã ở `tools/client/loader/`.
 - File `.rfa` tải về một lần, lưu ở `%LocalAppData%\dh2\Library`, lần sau dùng lại ngay; chỉ tải lại khi thư viện có bản mới (so mã sha1). Mất mạng vẫn duyệt được bằng danh sách đã lưu.
 - Family lưu bằng Revit 2020 nên mở được trên mọi bản Revit mới hơn.
 

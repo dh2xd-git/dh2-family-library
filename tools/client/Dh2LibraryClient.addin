@@ -1,12 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- dh2 Library: add-in người dùng thư viện family. Bộ cài đặt file này vào
-     %AppData%\Autodesk\Revit\Addins\<năm>\ và DLL vào thư mục con dh2Library\ -->
+<!-- dh2 Library: add-in người dùng thư viện family.
+     Revit nạp loader nhỏ dh2Library\Dh2.LibraryLoader.dll; loader đọc phần chính
+     dh2Library\core\Dh2.LibraryClient.dll vào bộ nhớ, nên cập nhật được khi Revit đang mở. -->
 <RevitAddIns>
   <AddIn Type="Application">
     <Name>dh2 Library</Name>
-    <Assembly>dh2Library\Dh2.LibraryClient.dll</Assembly>
+    <Assembly>dh2Library\Dh2.LibraryLoader.dll</Assembly>
     <AddInId>3cdcdba7-1c82-444f-8537-ebfe13bad682</AddInId>
-    <FullClassName>Dh2.LibraryClient.App</FullClassName>
+    <FullClassName>Dh2.LibraryLoader.LoaderApp</FullClassName>
     <VendorId>DH2</VendorId>
     <VendorDescription>dh2 Family Library</VendorDescription>
   </AddIn>

@@ -34,12 +34,18 @@ jobs:
           foreach ($v in 2020..2027) {
             Write-Host "::group::Revit $v"
             if (Test-Path obj) { Remove-Item obj -Recurse -Force }
+            if (Test-Path loader/obj) { Remove-Item loader/obj -Recurse -Force }
             dotnet build Dh2.LibraryClient.csproj -c Release -p:RevitVersion=$v -p:UseNuGetRevit=true -nologo
             $code = $LASTEXITCODE
+            if ($code -eq 0) {
+              dotnet build loader/Dh2.LibraryLoader.csproj -c Release -p:RevitVersion=$v -p:UseNuGetRevit=true -nologo
+              $code = $LASTEXITCODE
+            }
             Write-Host "::endgroup::"
             if ($code -eq 0) {
               New-Item -ItemType Directory -Force "installer/stage/$v" | Out-Null
               Copy-Item "bin/Release/Revit$v/Dh2.LibraryClient.dll" "installer/stage/$v/"
+              Copy-Item "loader/bin/Release/Revit$v/Dh2.LibraryLoader.dll" "installer/stage/$v/"
               $built += $v
             } elseif ($v -le 2027) {
               throw "Build cho Revit $v lỗi"
@@ -64,8 +70,9 @@ jobs:
           # Gói zip cho người muốn cài tay (chép vào %AppData%\Autodesk\Revit\Addins\<năm>)
           $z = "installer/output/zip"
           foreach ($d in Get-ChildItem installer/stage -Directory) {
-            New-Item -ItemType Directory -Force "$z/$($d.Name)/dh2Library" | Out-Null
-            Copy-Item "$($d.FullName)/Dh2.LibraryClient.dll" "$z/$($d.Name)/dh2Library/"
+            New-Item -ItemType Directory -Force "$z/$($d.Name)/dh2Library/core" | Out-Null
+            Copy-Item "$($d.FullName)/Dh2.LibraryLoader.dll" "$z/$($d.Name)/dh2Library/"
+            Copy-Item "$($d.FullName)/Dh2.LibraryClient.dll" "$z/$($d.Name)/dh2Library/core/"
             Copy-Item Dh2LibraryClient.addin "$z/$($d.Name)/"
           }
           Compress-Archive -Path "$z/*" -DestinationPath installer/output/dh2-Library-addin-files.zip -Force
@@ -86,7 +93,7 @@ jobs:
           body: |
             **Add-in Revit cho người dùng dh2 Family Library** — tab *dh2 Library* trên ribbon: tìm family, xem ảnh, chọn type rồi đặt thẳng vào dự án.
 
-            - Tải **dh2-Library-Setup.exe**, chạy và chọn phiên bản Revit (máy có Revit nào sẽ được chọn sẵn). Không cần quyền Administrator. Đóng Revit trước khi cài.
+            - Tải **dh2-Library-Setup.exe**, chạy và chọn phiên bản Revit (máy có Revit nào sẽ được chọn sẵn). Không cần quyền Administrator, **không cần tắt Revit**: cài xong Revit hiện thông báo, bấm *Nạp lại ngay* là dùng luôn (riêng lần cài đầu tiên, hoặc nâng từ bản 1.0.x, cần mở lại Revit một lần).
             - Phiên bản Revit trong bộ cài này: ${{ env.REVITLIST }}.
             - Cài tay: giải nén *dh2-Library-addin-files.zip*, chép thư mục năm tương ứng vào `%AppData%\Autodesk\Revit\Addins\`.
             - Gỡ: Settings › Apps › *dh2 Library (Revit add-in)*.

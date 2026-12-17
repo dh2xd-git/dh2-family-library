@@ -1,0 +1,66 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    dh2 Library — LOADER: file nhỏ Revit nạp lúc khởi động; nạp phần chính (core) từ bộ nhớ
+    để bộ cài ghi đè được core khi Revit đang mở. Rất ít khi cần đổi file này.
+    Build: dotnet build -c Release -p:RevitVersion=2024
+  -->
+  <PropertyGroup>
+    <RevitVersion Condition="'$(RevitVersion)' == ''">2024</RevitVersion>
+    <AssemblyName>Dh2.LibraryLoader</AssemblyName>
+    <RootNamespace>Dh2.LibraryLoader</RootNamespace>
+    <Version>1.0.0</Version>
+    <Company>dh2</Company>
+    <Product>dh2 Library</Product>
+    <Description>dh2 Library loader - nạp add-in từ bộ nhớ để cập nhật không cần tắt Revit</Description>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <PlatformTarget>x64</PlatformTarget>
+    <OutputPath>bin\$(Configuration)\Revit$(RevitVersion)\</OutputPath>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);CS0108;CS1998;CA1416</NoWarn>
+  </PropertyGroup>
+
+  <!-- .NET theo phiên bản Revit -->
+  <PropertyGroup Condition="'$(RevitVersion)' &lt;= '2020'">
+    <TargetFramework>net47</TargetFramework>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(RevitVersion)' &gt;= '2021' And '$(RevitVersion)' &lt;= '2024'">
+    <TargetFramework>net48</TargetFramework>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(RevitVersion)' &gt;= '2025' And '$(RevitVersion)' &lt;= '2026'">
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+  </PropertyGroup>
+  <!-- Revit 2027 chạy trên .NET 10 -->
+  <PropertyGroup Condition="'$(RevitVersion)' &gt;= '2027'">
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+  </PropertyGroup>
+  <!-- Revit 2020–2021 dùng API đơn vị cũ (ParameterType/DisplayUnitType) -->
+  <PropertyGroup Condition="'$(RevitVersion)' &lt;= '2021'">
+    <DefineConstants>$(DefineConstants);PRE2022</DefineConstants>
+  </PropertyGroup>
+
+  <!-- Có Revit trên máy -> dùng RevitAPI.dll của máy; không có (máy build/GitHub) -> bản tham chiếu từ NuGet -->
+  <PropertyGroup>
+    <RevitDir>$(ProgramW6432)\Autodesk\Revit $(RevitVersion)\</RevitDir>
+  </PropertyGroup>
+  <ItemGroup Condition="Exists('$(RevitDir)RevitAPI.dll') And '$(UseNuGetRevit)' != 'true'">
+    <Reference Include="RevitAPI"><HintPath>$(RevitDir)RevitAPI.dll</HintPath><Private>False</Private></Reference>
+    <Reference Include="RevitAPIUI"><HintPath>$(RevitDir)RevitAPIUI.dll</HintPath><Private>False</Private></Reference>
+  </ItemGroup>
+  <ItemGroup Condition="!Exists('$(RevitDir)RevitAPI.dll') Or '$(UseNuGetRevit)' == 'true'">
+    <!-- Tham chiếu bản .0 (bản gốc chưa cập nhật) để chạy được trên mọi bản update của cùng năm Revit -->
+    <PackageReference Include="Nice3point.Revit.Api.RevitAPI" Version="$(RevitVersion).0.*" PrivateAssets="all" ExcludeAssets="runtime" />
+    <PackageReference Include="Nice3point.Revit.Api.RevitAPIUI" Version="$(RevitVersion).0.*" PrivateAssets="all" ExcludeAssets="runtime" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(TargetFramework)' == 'net47' Or '$(TargetFramework)' == 'net48'">
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+    <Reference Include="PresentationCore" />
+    <Reference Include="WindowsBase" />
+  </ItemGroup>
+</Project>

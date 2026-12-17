@@ -4,10 +4,12 @@
 //    [Thư viện family]  Thư viện · Dán từ web
 //    [Web]              Mở web · Cài đặt
 //  Không có chức năng upload/quản trị: dành cho người dùng thư viện.
+//  Thường được Dh2.LibraryLoader.dll nạp từ bộ nhớ (cập nhật không cần tắt Revit), xem loader/Loader.cs.
 //  Icon vẽ bằng code, không cần file ảnh.
 // =====================================================================
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
@@ -20,41 +22,85 @@ namespace Dh2.LibraryClient
     {
         public const string TabName = "dh2 Library";
 
+        /// <summary>
+        /// Do loader (Dh2.LibraryLoader.dll) gán khi nạp bản core từ bộ nhớ: cho biết nút ribbon
+        /// phải trỏ tới [assembly, class lệnh, class luôn-bấm-được]. Null = core được Revit nạp trực tiếp.
+        /// </summary>
+        public static Func<Type, bool, string[]> CommandTarget;
+
+        class Spec { public string Panel, Name, Text, Glyph, Tip, LongTip; public Type Cmd; public Color Color; public bool Always, Small; }
+
+        static List<Spec> Specs()
+        {
+            // Tông "Aqua Splash" giống trang web: nền xanh ngọc, nét vẽ xanh than
+            Color aqua = C(0x85, 0xce, 0xd1), aquaLight = C(0xb6, 0xe2, 0xe3);
+            const string LIB = "Thư viện family", WEB = "Web";
+            return new List<Spec>
+            {
+                new Spec { Panel = LIB, Name = "dh2LibBrowse", Text = "Thư viện", Cmd = typeof(LibraryCommand), Glyph = "library", Color = aqua, Always = true,
+                    Tip = "Mở dh2 Family Library ngay trong Revit: tìm family, xem ảnh, chọn type rồi đặt vào dự án.",
+                    LongTip = "Family được tải từ web về máy một lần, lần sau dùng lại ngay. Có thể duyệt khi chưa mở dự án." },
+                new Spec { Panel = LIB, Name = "dh2LibPaste", Text = "Dán\ntừ web", Cmd = typeof(PasteFromWebCommand), Glyph = "clipboard", Color = aqua,
+                    Tip = "Trên web: chỉnh thông số family rồi bấm \"Copy thông số cho Revit\". Bấm nút này để tạo type mới đúng thông số đó, xem hình thật rồi đặt." },
+                new Spec { Panel = WEB, Name = "dh2LibWeb", Text = "Mở web", Cmd = typeof(OpenWebCommand), Glyph = "globe", Color = aquaLight, Always = true, Small = true,
+                    Tip = "Mở thư viện trên trình duyệt (xem 3D, hình chiếu, chỉnh thông số)." },
+                new Spec { Panel = WEB, Name = "dh2LibSettings", Text = "Cài đặt", Cmd = typeof(SettingsCommand), Glyph = "gear", Color = aquaLight, Always = true, Small = true,
+                    Tip = "Địa chỉ thư viện, file đã tải về máy, phiên bản add-in." },
+            };
+        }
+
         public Result OnStartup(UIControlledApplication app)
         {
             try { app.CreateRibbonTab(TabName); } catch { /* tab đã có */ }
-            const string ALWAYS = "Dh2.LibraryClient.AlwaysAvailable";
-            // Tông "Aqua Splash" giống trang web: nền xanh ngọc, nét vẽ xanh than
-            Color aqua = C(0x85, 0xce, 0xd1), aquaLight = C(0xb6, 0xe2, 0xe3);
-
-            RibbonPanel lib = app.CreateRibbonPanel(TabName, "Thư viện family");
-            lib.AddItem(Btn("dh2LibBrowse", "Thư viện", typeof(LibraryCommand), "library", aqua,
-                "Mở dh2 Family Library ngay trong Revit: tìm family, xem ảnh, chọn type rồi đặt vào dự án.",
-                "Family được tải từ web về máy một lần, lần sau dùng lại ngay. Có thể duyệt khi chưa mở dự án.", ALWAYS));
-            lib.AddItem(Btn("dh2LibPaste", "Dán\ntừ web", typeof(PasteFromWebCommand), "clipboard", aqua,
-                "Trên web: chỉnh thông số family rồi bấm \"Copy thông số cho Revit\". Bấm nút này để tạo type mới đúng thông số đó, xem hình thật rồi đặt.", null));
-
-            RibbonPanel web = app.CreateRibbonPanel(TabName, "Web");
-            web.AddStackedItems(
-                Btn("dh2LibWeb", "Mở web", typeof(OpenWebCommand), "globe", aquaLight, "Mở thư viện trên trình duyệt (xem 3D, hình chiếu, chỉnh thông số).", null, ALWAYS),
-                Btn("dh2LibSettings", "Cài đặt", typeof(SettingsCommand), "gear", aquaLight, "Địa chỉ thư viện, file đã tải về máy, phiên bản add-in.", null, ALWAYS));
+            foreach (var g in Specs().GroupBy(x => x.Panel))
+            {
+                RibbonPanel panel = app.CreateRibbonPanel(TabName, g.Key);
+                var big = g.Where(x => !x.Small).ToList(); var small = g.Where(x => x.Small).ToList();
+                foreach (var sp in big) panel.AddItem(Data(sp));
+                if (small.Count == 2) panel.AddStackedItems(Data(small[0]), Data(small[1]));
+                else if (small.Count == 3) panel.AddStackedItems(Data(small[0]), Data(small[1]), Data(small[2]));
+                else foreach (var sp in small) panel.AddItem(Data(sp));
+            }
             return Result.Succeeded;
         }
 
         public Result OnShutdown(UIControlledApplication app) => Result.Succeeded;
 
+        /// <summary>
+        /// Loader gọi sau khi nạp bản mới lúc Revit đang mở: cập nhật chữ, icon, ghi chú của nút;
+        /// nút mới thêm vào cuối nhóm. (Không xoá được nút cũ khi Revit đang chạy.)
+        /// </summary>
+        public static void Refresh(UIApplication uiapp)
+        {
+            var panels = uiapp.GetRibbonPanels(TabName);
+            foreach (var sp in Specs())
+            {
+                RibbonPanel panel = panels.FirstOrDefault(p => p.Name == sp.Panel);
+                if (panel == null) { panel = uiapp.CreateRibbonPanel(TabName, sp.Panel); panels.Add(panel); }
+                var btn = panel.GetItems().OfType<PushButton>().FirstOrDefault(b => b.Name == sp.Name);
+                if (btn == null) { panel.AddItem(Data(sp)); continue; }
+                btn.ItemText = sp.Text;
+                btn.ToolTip = sp.Tip;
+                if (!string.IsNullOrEmpty(sp.LongTip)) btn.LongDescription = sp.LongTip;
+                btn.LargeImage = Icon(sp.Glyph, sp.Color, 32);
+                btn.Image = Icon(sp.Glyph, sp.Color, 16);
+            }
+        }
+
         static Color C(byte r, byte g, byte b) => Color.FromRgb(r, g, b);
 
-        static PushButtonData Btn(string name, string text, Type cmd, string glyph, Color color, string tip, string longTip, string availability = null)
+        static PushButtonData Data(Spec sp)
         {
-            var d = new PushButtonData(name, text, cmd.Assembly.Location, cmd.FullName)
+            string[] t = CommandTarget?.Invoke(sp.Cmd, sp.Always)
+                         ?? new[] { sp.Cmd.Assembly.Location, sp.Cmd.FullName, sp.Always ? typeof(AlwaysAvailable).FullName : null };
+            var d = new PushButtonData(sp.Name, sp.Text, t[0], t[1])
             {
-                ToolTip = tip,
-                LargeImage = Icon(glyph, color, 32),
-                Image = Icon(glyph, color, 16)
+                ToolTip = sp.Tip,
+                LargeImage = Icon(sp.Glyph, sp.Color, 32),
+                Image = Icon(sp.Glyph, sp.Color, 16)
             };
-            if (!string.IsNullOrEmpty(longTip)) d.LongDescription = longTip;
-            if (availability != null) d.AvailabilityClassName = availability;
+            if (!string.IsNullOrEmpty(sp.LongTip)) d.LongDescription = sp.LongTip;
+            if (t[2] != null) d.AvailabilityClassName = t[2];
             return d;
         }
 

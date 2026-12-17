@@ -113,6 +113,7 @@ button,input,select,textarea{font:inherit;color:inherit}
         <button class="btn sm" type="button" data-add="box">+ Hộp</button>
         <button class="btn sm" type="button" data-add="cyl">+ Trụ</button>
         <button class="btn sm" type="button" data-add="cone">+ Nón</button>
+        <button class="btn ghost sm" type="button" id="addBBox" title="Tạo khối hộp đúng kích thước bao của family đang thử">+ Hộp bao family</button>
       </div>
       <p class="help">Bấm một khối để chọn, rồi kéo mũi tên trong 3D để di chuyển. Mỗi ô nhận <b>số</b> (mm) hoặc <b>công thức</b>, ví dụ <code>W/2 - 25</code>. Bấm vào mã bên dưới để chèn vào ô đang gõ.</p>
       <div class="chips" id="chips"></div>
@@ -151,6 +152,7 @@ button,input,select,textarea{font:inherit;color:inherit}
       <div class="ov" id="errs"></div>
       <div class="vt">
         <div class="seg" id="views"><button type="button" data-v="iso">3D</button><button type="button" data-v="top">Top</button><button type="button" data-v="front">Front</button><button type="button" data-v="right">Right</button></div>
+        <div class="seg"><label style="display:flex;gap:6px;align-items:center;padding:0 10px;cursor:pointer;color:var(--ink)"><input type="checkbox" id="ghostOn" style="width:17px;height:17px;accent-color:var(--acc)">Hình family gốc</label></div>
         <div class="seg"><label for="snap">Bước kéo</label><select id="snap"><option value="1">1 mm</option><option value="5">5 mm</option><option value="10" selected>10 mm</option><option value="50">50 mm</option><option value="100">100 mm</option></select></div>
       </div>
     </div>
@@ -210,6 +212,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/TransformControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/OBJLoader.js"></script>
 <script src="vbuilder.js"></script>
 <script>
 {
@@ -441,6 +444,63 @@ const MAT = {
   sel:    new THREE.MeshStandardMaterial({color:0xf59e0b, metalness:.1, roughness:.5, side:THREE.DoubleSide, emissive:0x3a2200}),
   edge:   new THREE.LineBasicMaterial({color:0x2b3540})
 };
+/* ---------- Hình family gốc (mờ) để tham khảo khi dựng khối ---------- */
+const GHOST_FILL = new THREE.MeshBasicMaterial({color:0x4aa8f0, transparent:true, opacity:.16, depthWrite:false, side:THREE.DoubleSide});
+const GHOST_EDGE = new THREE.LineBasicMaterial({color:0x4aa8f0, transparent:true, opacity:.6});
+let ghost = null, ghostReq = 0, ghostOn = true;
+try { ghostOn = localStorage.getItem('dh2.ghost') !== '0'; } catch (e) {}
+const morphCache = new Map(), objCache = new Map();
+const cached = (map, key, make) => { if (!map.has(key)) map.set(key, make()); return map.get(key); };
+function ghostGroup(geos) {
+  const g = new THREE.Group();
+  for (const geo of geos) { g.add(new THREE.Mesh(geo, GHOST_FILL)); g.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo, 30), GHOST_EDGE)); }
+  return g;
+}
+function loadGhost(refit) {
+  const id = ++ghostReq;
+  if (ghost) { root.remove(ghost); ghost.traverse(o => o.geometry && o.geometry.dispose()); ghost = null; }
+  if (!fam || !ghostOn) { updateDims(); return; }
+  const t = fam.types?.[typeIdx] || {}, raw = t.raw || t.v || {}, url = t.model || fam.model;
+  let p;
+  if (fam.morph) p = cached(morphCache, fam.morph, () => getJson(fam.morph)).then(m => {   // dữ liệu builder tự động: dựng đúng type đang chọn
+    const pos = Float32Array.from(m.v);
+    for (const q of m.params) {
+      const val = raw[q.name]; if (typeof val !== 'number') continue;
+      const dv = val - q.def; if (!dv) continue;
+      for (const [i, gx, gy, gz] of q.d) { pos[i * 3] += gx * dv; pos[i * 3 + 1] += gy * dv; pos[i * 3 + 2] += gz * dv; }
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setIndex(new THREE.BufferAttribute(Uint32Array.from(m.f), 1));
+    return ghostGroup([geo]);
+  });
+  else if (url) p = cached(objCache, url, () => new Promise((ok, no) => new THREE.OBJLoader().load(url, ok, undefined, no))).then(src => {
+    const geos = []; src.traverse(o => { if (o.isMesh) geos.push(o.geometry.clone()); }); return ghostGroup(geos);
+  });
+  else { updateDims(); return; }
+  p.then(g => { if (id !== ghostReq) { g.traverse(o => o.geometry && o.geometry.dispose()); return; } ghost = g; root.add(g); updateDims(); if (refit) fit('iso'); })
+   .catch(() => { $('#dims').textContent = 'Family này chưa có hình 3D để tham khảo'; });
+}
+function localBox(group) {   // khung bao theo toạ độ Revit (mm)
+  const b = new THREE.Box3();
+  if (group) group.traverse(o => { if (o.isMesh) { o.geometry.computeBoundingBox(); const bb = o.geometry.boundingBox.clone().applyMatrix4(o.matrix); b.union(bb); } });
+  return b;
+}
+function updateDims() {
+  const mb = localBox(model), gb = localBox(ghost), fmt = b => { const s = b.getSize(new THREE.Vector3()); return `${Math.round(s.x)} × ${Math.round(s.y)} × ${Math.round(s.z)} mm`; };
+  $('#dims').textContent = !mb.isEmpty() ? 'Bao: ' + fmt(mb) + (!gb.isEmpty() ? ' · family gốc: ' + fmt(gb) : '')
+    : !gb.isEmpty() ? 'Chưa có khối · family gốc (hình mờ): ' + fmt(gb) : 'Chưa có khối';
+}
+$('#ghostOn').checked = ghostOn;
+$('#ghostOn').addEventListener('change', e => { ghostOn = e.target.checked; try { localStorage.setItem('dh2.ghost', ghostOn ? '1' : '0'); } catch (x) {} loadGhost(false); });
+$('#addBBox').addEventListener('click', () => {
+  const b = localBox(ghost);
+  if (b.isEmpty()) return flash('Chọn "Family để thử" có hình 3D và bật "Hình family gốc" trước.');
+  const c = b.getCenter(new THREE.Vector3()), sz = b.getSize(new THREE.Vector3()), r = x => String(Math.round(x));
+  def.shapes.push({type:'box', name:'Hộp bao family', x:r(c.x), y:r(c.y), z:r(c.z), dx:r(sz.x), dy:r(sz.y), dz:r(sz.z), color:'body'});
+  sel = def.shapes.length - 1; snapshot(); renderShapes(); draw(false);
+  flash('Đã tạo hộp bao. Thay các số bằng mã tham số (vd. dx = W) để khối đổi theo family.');
+});
+
 function kit(g) {
   const add = (geo, m, x, y, z, rot) => {
     const me = new THREE.Mesh(geo, MAT[m] || MAT.body);
@@ -494,7 +554,7 @@ function build() {
   $('#errs').style.display = errs.length ? 'block' : 'none';
   $('#errs').textContent = errs.length ? `${errs.length} ô công thức bị lỗi (viền đỏ trong tab Hình khối). Lỗi đầu: khối ${errs[0].si + 1}, ô ${errs[0].field}: ${errs[0].msg}` : '';
   const b = new THREE.Box3().setFromObject(model);
-  $('#dims').textContent = b.isEmpty() ? 'Chưa có khối' : (() => { const s = b.getSize(new THREE.Vector3()); return `Bao: ${Math.round(s.x)} × ${Math.round(s.z)} × ${Math.round(s.y)} mm`; })();
+  updateDims();
   applySel(); attachGizmo();
   if (wantFit) { wantFit = false; fit('iso'); }
 }
@@ -533,7 +593,9 @@ function commitDrag() {
 }
 const DIRS = {iso:[1, .75, 1.25], top:[0, 1, .0001], front:[0, .0001, 1], right:[1, .0001, 0]};
 function fit(view) {
-  const box = new THREE.Box3().setFromObject(root);
+  const box = new THREE.Box3();
+  if (model) box.expandByObject(model);
+  if (ghost) box.expandByObject(ghost);
   if (box.isEmpty()) box.set(new THREE.Vector3(-500, 0, -500), new THREE.Vector3(500, 1000, 500));
   const sp = box.getBoundingSphere(new THREE.Sphere()), d = new THREE.Vector3(...DIRS[view]).normalize();
   const dist = Math.max(sp.radius, 300) / Math.sin(camera.fov * R / 2) * 1.15;
@@ -578,11 +640,14 @@ function loadDef(d) {
   def.params = def.params || []; def.shapes = def.shapes || [];
   lastSnap = JSON.stringify(def); undoS.length = 0; redoS.length = 0; sel = def.shapes.length ? 0 : -1;
   if (!fam && def.match) { try { const re = new RegExp(def.match, 'i'); fam = CAT.families.find(f => re.test(f.file)) || null; typeIdx = 0; } catch (e) {} }
-  fillBuilderSelect(); fillFamilySelect(); fillMeta(); renderParams(); renderShapes(); resetVals(); draw(true); syncUndo();
+  fillBuilderSelect(); fillFamilySelect(); fillMeta(); renderParams(); renderShapes(); resetVals(); draw(true); syncUndo(); loadGhost(true);
 }
 $('#selB').onchange = e => { const d = (CFG.visual || []).find(x => x.id === e.target.value); loadDef(d || null); if (!d) tab('P'); };
-$('#selF').onchange = e => { fam = CAT.families.find(f => f.id === e.target.value) || null; typeIdx = 0; fillFamilySelect(); renderParams(); resetVals(); draw(true); };
-$('#selT').onchange = e => { typeIdx = +e.target.value; resetVals(); draw(false); };
+$('#selF').onchange = e => {
+  fam = CAT.families.find(f => f.id === e.target.value) || null; typeIdx = 0; fillFamilySelect(); renderParams(); resetVals(); draw(false); loadGhost(true);
+  if (fam && !def.shapes.length) flash('Hình mờ là family gốc. Bấm "Lấy tham số từ family", rồi sang tab 2 bấm "+ Hộp bao family" để bắt đầu.');
+};
+$('#selT').onchange = e => { typeIdx = +e.target.value; resetVals(); draw(false); loadGhost(false); };
 
 /* ---------------- lưu / copy ---------------- */
 function cleanDef() {

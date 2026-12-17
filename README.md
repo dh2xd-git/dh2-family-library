@@ -247,8 +247,8 @@ Lưu ý:
 
 Mở `https://dh2xd-git.github.io/dh2-family-library/builder.html`, hoặc trên thư viện mở family rồi bấm **Tạo builder** / **Sửa builder**.
 
-1. **Family để thử** (thanh trên): chọn family. Bấm **Lấy tham số từ family** để tạo sẵn ô nhập cho mọi tham số số và Yes/No của family. Xoá bớt các tham số không ảnh hưởng hình.
-2. **Tab 2 · Hình khối**: bấm **+ Hộp / + Trụ / + Nón**. Bấm một khối để chọn: khối tô **vàng** trong 3D, kéo các mũi tên để di chuyển (bước kéo chọn ở góc dưới).
+1. **Family để thử** (thanh trên): chọn family. Hình gốc của family hiện **mờ màu xanh** trong khung 3D để làm mẫu (tắt bằng ô **Hình family gốc**). Bấm **Lấy tham số từ family** để tạo sẵn ô nhập cho mọi tham số số và Yes/No của family. Xoá bớt các tham số không ảnh hưởng hình.
+2. **Tab 2 · Hình khối**: bấm **+ Hộp bao family** để tạo sẵn khối đúng kích thước bao, hoặc **+ Hộp / + Trụ / + Nón**. Dựng các khối khớp với hình mờ. Bấm một khối để chọn: khối tô **vàng** trong 3D, kéo các mũi tên để di chuyển (bước kéo chọn ở góc dưới).
 3. Mỗi ô (vị trí, kích thước, xoay) nhận **số mm** hoặc **công thức** theo mã tham số, ví dụ `W/2 - FRAME/2`. Bấm các mã hiện sẵn để chèn vào ô đang gõ. Ô viền đỏ là công thức sai, rê chuột vào để xem lý do.
 4. **Lặp** (ví dụ `N/2`) để nhân bản khối, dùng `i` = 0, 1, 2… trong công thức. **Hiện khi** để bật/tắt khối theo tham số Yes/No hoặc điều kiện như `W > 1000`.
 5. Ô **Thử thông số** ở dưới hình 3D: gõ thử giá trị để kiểm tra hình đổi đúng (không lưu).

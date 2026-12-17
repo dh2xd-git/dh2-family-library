@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>dh2 Family Library</title>
 <meta name="claude:search" content="dh2 Family Library: thư viện family Revit MEP trực tuyến, dạng trình duyệt family: tìm kiếm, lọc theo loại và hãng, xem mô hình 3D xoay được trong trình duyệt. Với family có tham số, nhập kích thước như chiều dài hộp, cổ, miệng gió và đầu nối ống, mô hình 3D tự cập nhật. Có nút tải file .rfa và copy thông số dạng JSON để add-in Revit tạo type mới. Giao diện nền kem, chữ serif nâu đậm kiểu cửa hàng nội thất: trang chủ có phân loại bằng icon, family nổi bật, theo thư mục và hãng.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%2240%2060%20490%20490%22%3E%3Crect%20x%3D%2240%22%20y%3D%2260%22%20width%3D%22490%22%20height%3D%22490%22%20rx%3D%2290%22%20fill%3D%22%2385ced1%22/%3E%3Cg%20fill%3D%22%2311293a%22%3E%3Cpath%20d%3D%22M186%20204A120%20120%200%200%200%20186%20444Z%22/%3E%3Crect%20x%3D%22197%22%20y%3D%22105%22%20width%3D%2298%22%20height%3D%22340%22/%3E%3Cpath%20d%3D%22M373%20105A67%2067%200%200%200%20373%20239Z%22/%3E%3Cpath%20d%3D%22M384%20105A120%20120%200%200%201%20384%20345Z%22/%3E%3Crect%20x%3D%22306%22%20y%3D%22347%22%20width%3D%22198%22%20height%3D%2297%22/%3E%3C/g%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Roboto:ital,wght@0,300;0,400;0,500;0,700;0,900;1,400&subset=vietnamese&display=swap" rel="stylesheet">
@@ -27,6 +28,8 @@ button,input,select{font:inherit;color:inherit}
 <style>
 .top{position:sticky;top:0;z-index:25;background:color-mix(in srgb,var(--bg) 94%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;padding:10px clamp(16px,3vw,32px)}
 .top h1{font-size:25px;letter-spacing:-.01em}
+.brandbox{display:flex;align-items:center;gap:12px;color:inherit;text-decoration:none}
+.brandbox .logo{width:52px;height:auto;flex:none;color:var(--ink)}
 .top h1 span{color:var(--tan)}
 .top small{display:block;color:var(--mute);font-size:12.5px;margin-top:1px}
 .nav{display:flex;flex-wrap:wrap;gap:2px 18px}
@@ -38,7 +41,7 @@ button,input,select{font:inherit;color:inherit}
 .count{font-weight:600;color:var(--mute);font-size:14px}
 </style>
 <header class="top">
-  <div><h1><span>dh2</span> Family Library</h1><small>Thư viện family Revit · lưu trên GitHub</small></div>
+  <a class="brandbox" href="./" title="dh2 Family Library – trang chủ"><svg class="logo" viewBox="60 100 450 350" role="img" aria-label="Logo dh2" fill="currentColor"><path d="M186 204A120 120 0 0 0 186 444Z"/><rect x="197" y="105" width="98" height="340"/><path d="M373 105A67 67 0 0 0 373 239Z"/><path d="M384 105A120 120 0 0 1 384 345Z"/><rect x="306" y="347" width="198" height="97"/></svg><div><h1><span>dh2</span> Family Library</h1><small>Thư viện family Revit · lưu trên GitHub</small></div></a>
   <nav class="nav" aria-label="Mục"><button type="button" data-go="home">Trang chủ</button><button type="button" data-go="catsec">Phân loại</button><button type="button" data-go="featsec">Nổi bật</button><button type="button" data-go="addin">Add-in Revit</button><button type="button" data-go="lib">Thư viện</button></nav>
   <label class="search"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="q" type="search" autocomplete="off" placeholder="Tìm theo tên, mã, hãng, loại…" aria-label="Tìm family" autocomplete="off"></label>
   <span class="count" id="count">Đang tải catalog…</span>

@@ -9,8 +9,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Roboto:ital,wght@0,300;0,400;0,500;0,700;0,900;1,400&subset=vietnamese&display=swap" rel="stylesheet">
 <style>
-/* Tông "Aqua Splash" (Pantone 14-4812, #85CED1): xanh ngọc + kem + chữ xanh than. Thang: #355254 #5D9092 #85CED1 #B6E2E3 #E0F3F4 */
-:root{color-scheme:light dark;--bg:light-dark(#f4f1ea,#0e1d26);--panel:light-dark(#fbfaf6,#142833);--side:light-dark(#e0f3f4,#11232d);--ink:light-dark(#11293a,#e6f3f4);--mute:light-dark(#5b6f78,#9fb9bd);--line:light-dark(#d5e1e0,#2a4250);--acc:light-dark(#11293a,#85ced1);--acc-ink:light-dark(#fff,#0e1d26);--acc2:light-dark(#b6e2e3,#22404b);--view:light-dark(#e0f3f4,#0b171e);--warn:#b3261e;--tan:light-dark(#355254,#85ced1);--aqua:#85ced1;--serif:"Roboto",system-ui,sans-serif}
+/* Tông "Aqua Splash" (Pantone 14-4812, #85CED1): nền xanh ngọc nhạt #E0F3F4 + chữ xanh than. Thang: #355254 #5D9092 #85CED1 #B6E2E3 #E0F3F4 */
+:root{color-scheme:light dark;--bg:light-dark(#e0f3f4,#0e1d26);--panel:light-dark(#f6fbfb,#142833);--side:light-dark(#cdeaec,#11232d);--ink:light-dark(#11293a,#e6f3f4);--mute:light-dark(#5b6f78,#9fb9bd);--line:light-dark(#b9dadb,#2a4250);--acc:light-dark(#11293a,#85ced1);--acc-ink:light-dark(#fff,#0e1d26);--acc2:light-dark(#b6e2e3,#22404b);--view:light-dark(#eef8f8,#0b171e);--warn:#b3261e;--tan:light-dark(#355254,#85ced1);--aqua:#85ced1;--serif:"Roboto",system-ui,sans-serif}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:15.5px/1.55 "Roboto",system-ui,sans-serif;overflow-x:clip}
@@ -70,14 +70,14 @@ button,input,select{font:inherit;color:inherit}
 .cat small{font-size:12px;color:var(--mute);margin-top:-4px}
 .feat{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
 .fc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;min-height:250px;overflow:hidden;border:0;padding:0 0 0 24px;text-align:left;cursor:pointer;color:#11293a}
-.fc:nth-child(1){background:#85ced1}.fc:nth-child(2){background:#b6e2e3}.fc:nth-child(3){background:#e0f3f4}
+.fc:nth-child(1){background:#85ced1}.fc:nth-child(2){background:#b6e2e3}.fc:nth-child(3){background:#f6fbfb}
 .fc h3{font-size:clamp(22px,2.2vw,30px);line-height:1.2;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .fc .shop{display:inline-block;margin-top:14px;background:#11293a;color:#fff;font-family:var(--serif);font-weight:700;font-size:14px;padding:6px 9px;text-transform:uppercase}
 .fc .im{height:250px;display:grid;place-items:center}
 .fc img{max-width:100%;max-height:100%;object-fit:contain}
 .rooms{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:16px}
 .room{border:0;background:none;padding:0;cursor:pointer;color:var(--ink)}
-.room .ph{aspect-ratio:2/3;background:light-dark(#e0f3f4,#17303b);display:grid;place-items:center;overflow:hidden;transition:transform .25s}
+.room .ph{aspect-ratio:2/3;background:light-dark(#f6fbfb,#17303b);display:grid;place-items:center;overflow:hidden;transition:transform .25s}
 .room:hover .ph{transform:translateY(-3px)}
 .room img{width:100%;height:100%;object-fit:contain}
 .room span{display:block;font-family:var(--serif);font-weight:700;font-size:15.5px;margin-top:10px}
@@ -193,7 +193,7 @@ button,input,select{font:inherit;color:inherit}
 .v2d{flex:0 0 auto;display:grid;grid-template-columns:repeat(3,minmax(140px,1fr));gap:8px;padding:8px 12px;border-top:1px solid var(--line);overflow-x:auto;background:var(--panel)}
 .v2d[hidden]{display:none}
 .v2d figure{margin:0}
-.v2d canvas{display:block;width:100%;height:clamp(120px,18vh,180px);background:#fbfaf6;border:1px solid var(--line);border-radius:4px}
+.v2d canvas{display:block;width:100%;height:clamp(120px,18vh,180px);background:#fff;border:1px solid var(--line);border-radius:4px}
 .v2d figcaption{font-size:13px;font-weight:600;margin-top:3px}
 .v2d small{font-weight:400;color:var(--mute)}
 #three{position:absolute;inset:0}
@@ -621,7 +621,7 @@ function render2D() {
     const hw = W / 2 / s, hh = H / 2 / s;
     const cam = new THREE.OrthographicCamera(-hw, hw, hh, -hh, -1e7, 1e7);
     cam.up.set(...vw.up); cam.position.copy(C).add(new THREE.Vector3(...vw.dir).multiplyScalar(1e5)); cam.lookAt(C); cam.updateProjectionMatrix();
-    r2.setClearColor(0xfbfaf6); r2.render(scene, cam);
+    r2.setClearColor(0xffffff); r2.render(scene, cam);
     const ctx = cv.getContext('2d');
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(r2.domElement, 0, 0); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const x1 = W / 2 - vw.w * s / 2, x2 = W / 2 + vw.w * s / 2, y1 = H / 2 - vw.h * s / 2, y2 = H / 2 + vw.h * s / 2;

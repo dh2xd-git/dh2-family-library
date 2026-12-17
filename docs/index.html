@@ -144,11 +144,12 @@ button,input,select{font:inherit;color:inherit}
 .fh label input{width:15px;height:15px}
 .tree,.tree ul{list-style:none;margin:0;padding:0}
 .tree ul{padding-left:14px}
-.node{display:flex;align-items:center;gap:5px;min-height:31px;border-radius:4px;padding:0 6px 0 0;cursor:pointer;font-size:14px;color:var(--ink);user-select:none}
+.node{display:flex;align-items:center;gap:5px;min-height:31px;border-radius:4px;padding:0 6px 0 0;cursor:pointer;font-size:14px;font-weight:600;color:var(--ink);user-select:none}
 .node:hover{background:color-mix(in srgb,var(--ink) 8%,transparent)}
 .node[aria-selected=true]{background:var(--acc);color:var(--acc-ink)}
-.node.dim{color:var(--mute)}
-.node.dim svg{opacity:.5}
+.node[aria-selected=true] svg path:first-child{fill:#85ced1}.node[aria-selected=true] svg path:last-child{fill:#b6e2e3}
+.node.dim{color:var(--mute);font-weight:400}
+.node.dim svg{opacity:.35}
 .node .tw{width:20px;height:24px;display:grid;place-items:center;border:0;background:none;color:inherit;cursor:pointer;flex:none;font-size:10px;padding:0}
 .node svg{flex:none}
 .node .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -704,7 +705,7 @@ let FOLD = {tree:[], map:{}}, selPath = '', hideEmpty = false, openSet = new Set
 try { selPath = localStorage.getItem('dh2.folder') || ''; hideEmpty = localStorage.getItem('dh2.hideEmpty') === '1'; openSet = new Set(JSON.parse(localStorage.getItem('dh2.open') || '[]')); } catch (e) {}
 const saveTree = () => { try { localStorage.setItem('dh2.folder', selPath); localStorage.setItem('dh2.hideEmpty', hideEmpty ? '1' : '0'); localStorage.setItem('dh2.open', JSON.stringify([...openSet])); } catch (e) {} };
 const pathOf = f => String(f.path || (FOLD.map || {})[f.cat] || f.cat || 'Khác').split('/').map(x => x.trim()).filter(Boolean).join('/');
-const FOLDER = '<svg width="18" height="15" viewBox="0 0 18 15" aria-hidden="true"><path d="M1 2.2C1 1.5 1.5 1 2.2 1h4.3l1.6 2h7.7c.7 0 1.2.5 1.2 1.2v8.6c0 .7-.5 1.2-1.2 1.2H2.2C1.5 14 1 13.5 1 12.8z" fill="#5d9092"/><path d="M1 5.2h16v7.6c0 .7-.5 1.2-1.2 1.2H2.2C1.5 14 1 13.5 1 12.8z" fill="#85ced1"/></svg>';
+const FOLDER = '<svg width="18" height="15" viewBox="0 0 18 15" aria-hidden="true"><path d="M1 2.2C1 1.5 1.5 1 2.2 1h4.3l1.6 2h7.7c.7 0 1.2.5 1.2 1.2v8.6c0 .7-.5 1.2-1.2 1.2H2.2C1.5 14 1 13.5 1 12.8z" fill="#1f3f4a"/><path d="M1 5.2h16v7.6c0 .7-.5 1.2-1.2 1.2H2.2C1.5 14 1 13.5 1 12.8z" fill="#355254"/></svg>';
 function treeFrom(list) {
   const root = {name:'Tất cả', path:'', kids:new Map(), n:0};
   const ensure = p => { let node = root, acc = ''; for (const part of p.split('/').filter(Boolean)) { acc = acc ? acc + '/' + part : part; if (!node.kids.has(part)) node.kids.set(part, {name:part, path:acc, kids:new Map(), n:0}); node = node.kids.get(part); } return node; };

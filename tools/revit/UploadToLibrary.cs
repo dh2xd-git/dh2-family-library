@@ -1,4 +1,4 @@
-// =====================================================================
+﻿// =====================================================================
 //  dh2 Family Library — UploadToLibrary.cs
 //  Lệnh "Upload to dh2 Library": đưa 1 family từ Revit lên web, không cần Python/gh.
 //    • Đang ở Family Editor  -> upload family đang mở (phải Save trước).
@@ -157,6 +157,21 @@ namespace Dh2.FamilyLibrary
         string Api(string path) => "https://api.github.com/repos/" + _repo + path;
 
         /// <returns>Link tới family trên web.</returns>
+        // 422: branch vừa có commit khác -> làm lại trên commit mới nhất.
+        // 403: commit dựng trên bản cũ trong khi repo vừa đổi .github/workflows (token không có quyền Workflows
+        //      nên GitHub chặn) -> đọc lại branch là hết; lần cuối vẫn 403 thì đúng là token thiếu quyền ghi.
+        static bool RefRetry(HttpResponseMessage res, int attempt)
+        {
+            int code = (int)res.StatusCode;
+            if (code == 422) return true;
+            if (code == 403 && attempt < 2) { System.Threading.Thread.Sleep(1500); return true; }
+            string body = res.Content.ReadAsStringAsync().Result;
+            if (code == 403 || code == 404)
+                throw new Exception("GitHub từ chối ghi vào repo (" + code + ").\n\nToken hiện tại không có quyền ghi. Tạo lại token: GitHub → Settings → Developer settings → Fine-grained tokens, " +
+                    "Repository access: chọn repo dh2-family-library, Permissions → Contents: Read and write (thêm Workflows: Read and write càng tốt). Rồi bấm Cài đặt trong tab dh2 Git và dán token mới.\n\n" + body);
+            throw new Exception("Cập nhật branch lỗi " + code + ": " + body);
+        }
+
         public string Publish(string exportDir, string rfaPath, string displayName, string category = null)
         {
             JObject meta = JObject.Parse(File.ReadAllText(Path.Combine(exportDir, "meta.json"), Encoding.UTF8));
@@ -209,7 +224,7 @@ namespace Dh2.FamilyLibrary
                 })["sha"];
                 var res = SendRaw(new HttpMethod("PATCH"), Api("/git/refs/heads/" + _branch), new JObject { ["sha"] = commit, ["force"] = false });
                 if (res.IsSuccessStatusCode) return PagesUrl() + "?f=" + Uri.EscapeDataString(id);   // ?f= mở thẳng family (vào web bình thường hiện trang chủ)
-                if ((int)res.StatusCode != 422) throw new Exception("Cập nhật branch lỗi " + (int)res.StatusCode + ": " + res.Content.ReadAsStringAsync().Result);
+                if (RefRetry(res, attempt)) continue;
                 // 422 = có commit khác vừa được push -> làm lại với catalog mới nhất
             }
             throw new Exception("Repo đang được cập nhật liên tục, thử lại sau.");
@@ -426,7 +441,7 @@ namespace Dh2.FamilyLibrary
                 })["sha"];
                 var res = SendRaw(new HttpMethod("PATCH"), Api("/git/refs/heads/" + _branch), new JObject { ["sha"] = commit, ["force"] = false });
                 if (res.IsSuccessStatusCode) return victims.Count;
-                if ((int)res.StatusCode != 422) throw new Exception("Cập nhật branch lỗi " + (int)res.StatusCode);
+                if (RefRetry(res, attempt)) continue;
             }
             throw new Exception("Repo đang được cập nhật liên tục, thử lại sau.");
         }

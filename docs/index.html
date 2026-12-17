@@ -183,8 +183,9 @@ button,input,select{font:inherit;color:inherit}
 <style>
 .viewer{display:flex;flex-direction:column;background:var(--panel);overflow:hidden}
 .vhead{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;padding:14px 18px;border-bottom:1px solid var(--line)}
-.vhead .vt{flex:1 1 220px}
-.vhead h2{font-size:24px;overflow-wrap:anywhere}
+.vhead .vt{flex:1 0 100%}
+.vhead h2{flex:1 0 100%;font-size:24px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}   /* tên family 1 hàng dài */
+.vhead .tags{margin-top:0}
 .vact{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .vact select{min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:0 10px;font-size:16px;max-width:220px}
 .back{display:none}
@@ -254,7 +255,8 @@ body:not(.admin) .admin-only{display:none!important}
   <section class="viewer" id="viewer" aria-label="Xem 3D và thông số">
     <div class="vhead">
       <button class="btn ghost back" id="back" type="button">← Danh sách</button>
-      <div class="vt"><h2 id="vName">Chọn một family</h2><div class="tags" id="vTags"></div></div>
+      <h2 id="vName">Chọn một family</h2>
+      <div class="vt"><div class="tags" id="vTags"></div></div>
       <div class="vact">
         <select id="vType" aria-label="Type"></select>
         <a class="btn" id="vDl" href="#" target="_blank" rel="noopener">Tải .rfa</a>
@@ -822,7 +824,7 @@ function open(id) {
   cur = f; typeIdx = 0;
   document.querySelectorAll('.card').forEach(c => c.setAttribute('aria-current', c.dataset.id === id));
   $('#viewer').classList.add('open');
-  $('#vName').textContent = f.name;
+  $('#vName').textContent = f.name; $('#vName').title = f.name;
   $('#vTags').innerHTML = [f.file, f.ver, f.brand, pathOf(f).replace(/\//g, ' › '), f.size_kb ? f.size_kb + ' KB' : ''].filter(Boolean).map(t => `<span>${esc(t)}</span>`).join('');
   $('#vType').innerHTML = (f.types || []).map((t, i) => `<option value="${i}">${esc(t.name)}</option>`).join('');
   const href = CAT.release_base && f.asset ? CAT.release_base + f.asset : '';

@@ -2800,7 +2800,7 @@
    "id": "dh2-thangtheplenmai-loai1-90714057",
    "name": "dh2-ThangThepLenMai-Loai1",
    "file": "dh2-ThangThepLenMai-Loai1.rfa",
-   "cat": "Generic Models",
+   "cat": "Stairs",
    "brand": "dh2",
    "ver": "2020",
    "size_kb": 1140,
@@ -2834,13 +2834,14 @@
     }
    ],
    "morph": "models/57/dh2-thangtheplenmai-loai1-90714057/morph.json",
-   "path": "Generic Models/08.ThangThepLenMai"
+   "path": "Stairs/Thang thép lên mái",
+   "moved": true
   },
   {
    "id": "dh2-thangtheplenmai-longthep-loai1-9509363c",
    "name": "dh2-ThangThepLenMai-LongThep_Loai1",
    "file": "dh2-ThangThepLenMai-LongThep_Loai1.rfa",
-   "cat": "Generic Models",
+   "cat": "Stairs",
    "brand": "dh2",
    "ver": "2020",
    "size_kb": 1592,
@@ -2879,7 +2880,8 @@
     }
    ],
    "morph": "models/3c/dh2-thangtheplenmai-longthep-loai1-9509363c/morph.json",
-   "path": "Generic Models/08.ThangThepLenMai"
+   "path": "Stairs/Thang thép lên mái",
+   "moved": true
   },
   {
    "id": "dh2-thanhdungthepdac-loai1-81dcc8c8",

@@ -288,6 +288,12 @@
         "Rong 2 chau",
         "Cao riem da"
       ]
+    },
+    "dh2-lancan-hangrao-gonhua-loai1-604433c7": {
+      "hide": [
+        "Loại đối tượng",
+        "Số đối tượng"
+      ]
     }
   },
   "hero": "dh2-lancan-codien1-99e5b071",

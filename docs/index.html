@@ -186,6 +186,7 @@ button,input,select{font:inherit;color:inherit}
 .vhead .vt{flex:1 0 100%}
 .vhead h2{flex:1 0 100%;font-size:24px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}   /* tên family 1 hàng dài */
 .vhead .tags{margin-top:0}
+#vStar[aria-pressed=true],#vHero[aria-pressed=true]{background:var(--acc);color:var(--acc-ink)}
 .vact{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .vact select{min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:0 10px;font-size:16px;max-width:220px}
 .back{display:none}
@@ -261,6 +262,8 @@ body:not(.admin) .admin-only{display:none!important}
         <select id="vType" aria-label="Type"></select>
         <a class="btn" id="vDl" href="#" target="_blank" rel="noopener">Tải .rfa</a>
         <button class="btn ghost" id="vShare" type="button" title="Copy link tới family này để gửi người khác">Copy link</button>
+        <button class="btn ghost admin-only" id="vStar" type="button" title="Đưa family này lên mục Family nổi bật ở trang chủ (tối đa 3)">☆ Nổi bật</button>
+        <button class="btn ghost admin-only" id="vHero" type="button" title="Dùng family này cho ảnh lớn ở khung giới thiệu trang chủ">Ảnh lớn</button>
         <a class="btn ghost admin-only" id="vBuild" href="builder.html">Tạo builder</a>
       </div>
     </div>
@@ -287,7 +290,7 @@ body:not(.admin) .admin-only{display:none!important}
 <div class="dlg" id="dSave" hidden>
   <div class="box" role="dialog" aria-labelledby="dSaveT">
     <h2 id="dSaveT">Lưu cài đặt hiển thị</h2>
-    <p style="margin:0;font-size:14px;color:var(--mute)">Ghi vào <code>docs/builders.json</code> (mục <code>display</code>). Thư viện cập nhật sau 1–2 phút. Dùng token của add-in (quyền Contents: Read and write).</p>
+    <p style="margin:0;font-size:14px;color:var(--mute)">Ghi vào <code>docs/builders.json</code> (mục <code>display</code>, <code>featured</code>, <code>hero</code>). Thư viện cập nhật sau 1–2 phút. Dùng token của add-in (quyền Contents: Read and write).</p>
     <label class="f">Repo (owner/repo)<input id="sRepo" autocomplete="off"></label>
     <label class="f">GitHub token<input id="sToken" type="password" autocomplete="off" placeholder="github_pat_… hoặc ghp_…"></label>
     <label style="display:flex;gap:8px;align-items:center;font-size:14px"><input type="checkbox" id="sRemember"> Nhớ token trên trình duyệt này (chỉ máy cá nhân)</label>
@@ -794,6 +797,7 @@ let cur = null, typeIdx = 0, vals = {};
 
 /* ---------- Chế độ quản trị (?admin=1) và cài đặt hiển thị ---------- */
 let ADMIN = false, DISPLAY = {}, BCFG = null, dispDirty = false, hidePar = false;
+let FEATURED = null, HERO = null;   // builders.json → featured: [id,id,id], hero: id (do admin chọn)
 try {
   const q = new URLSearchParams(location.search).get('admin');
   if (q === '1') localStorage.setItem('dh2.admin', '1'); else if (q === '0') localStorage.removeItem('dh2.admin');
@@ -803,6 +807,28 @@ try {
 document.body.classList.toggle('admin', ADMIN);
 $('#admExit').addEventListener('click', () => { try { localStorage.removeItem('dh2.admin'); } catch (e) {} ADMIN = false; document.body.classList.remove('admin'); if (cur) renderForm(); applyPanel(); });
 const disp = () => (cur && DISPLAY[cur.id]) || {};
+function syncStar() {
+  if (!cur) return;
+  const on = (FEATURED || []).includes(cur.id);
+  $('#vStar').setAttribute('aria-pressed', on); $('#vStar').textContent = (on ? '★' : '☆') + ' Nổi bật';
+  $('#vHero').setAttribute('aria-pressed', HERO === cur.id);
+}
+function homeChanged(msg) {
+  dispDirty = true; syncStar(); renderHome();
+  const m = $('#admMsg'); if (m) m.textContent = msg + ' Bấm “Lưu hiển thị lên GitHub” để lưu.';
+}
+$('#vStar').addEventListener('click', () => {
+  if (!cur) return;
+  const list = FEATURED || [];
+  if (list.includes(cur.id)) FEATURED = list.filter(id => id !== cur.id);
+  else { if (list.length >= 3) { $('#admMsg') && ($('#admMsg').textContent = 'Đã đủ 3 family nổi bật: mở một family đang ★ và bỏ bớt trước.'); return; } FEATURED = [...list, cur.id]; }
+  homeChanged((FEATURED.includes(cur.id) ? 'Đã thêm vào' : 'Đã bỏ khỏi') + ' Family nổi bật (' + FEATURED.length + '/3).');
+});
+$('#vHero').addEventListener('click', () => {
+  if (!cur) return;
+  HERO = HERO === cur.id ? null : cur.id;
+  homeChanged(HERO ? 'Đã chọn làm ảnh lớn trang chủ.' : 'Ảnh lớn trở về tự chọn.');
+});
 function hiddenKeys(b) {
   const set = new Set(disp().hide || []);
   (b?.params || []).forEach(p => { if (p.hidden) set.add(p.key); });
@@ -825,6 +851,7 @@ function open(id) {
   document.querySelectorAll('.card').forEach(c => c.setAttribute('aria-current', c.dataset.id === id));
   $('#viewer').classList.add('open');
   $('#vName').textContent = f.name; $('#vName').title = f.name;
+  syncStar();
   $('#vTags').innerHTML = [f.file, f.ver, f.brand, pathOf(f).replace(/\//g, ' › '), f.size_kb ? f.size_kb + ' KB' : ''].filter(Boolean).map(t => `<span>${esc(t)}</span>`).join('');
   $('#vType').innerHTML = (f.types || []).map((t, i) => `<option value="${i}">${esc(t.name)}</option>`).join('');
   const href = CAT.release_base && f.asset ? CAT.release_base + f.asset : '';
@@ -1041,7 +1068,9 @@ function renderHome() {
     if (order.length < 11 && !order.includes(x)) order.push(x);
   $('#cats').innerHTML = order.slice(0, 11).map(c => `<button type="button" class="cat" data-folder="${esc(c)}" title="${esc(c)}">${iconSvg(iconKey(c))}<b>${esc(VN[c] || c)}</b><small>${(tops.get(c) || []).length} family</small></button>`).join('');
 
-  const feat = [...fams].reverse().slice(0, 3);
+  // Family nổi bật: family admin đã ghim (builders.json → featured), thiếu thì bù bằng family mới upload nhất
+  const pinned = (FEATURED || []).map(id => byId.get(id)).filter(Boolean);
+  const feat = [...pinned, ...[...fams].reverse().filter(f => !pinned.includes(f))].slice(0, 3);
   $('#feat').innerHTML = feat.map(f => `<button type="button" class="fc" data-open="${esc(f.id)}"><div><h3>${esc(f.name)}</h3><span class="shop">Xem 3D</span></div><div class="im" data-img="${esc(f.id)}"><div class="ph-load"></div></div></button>`).join('');
   feat.forEach(f => fillImg($(`#feat [data-img="${CSS.escape(f.id)}"]`), f, 360, 500));
 
@@ -1052,7 +1081,7 @@ function renderHome() {
   $('#brands').innerHTML = brands.map(([b]) => `<button type="button" class="brand" data-brand="${esc(b)}" title="Xem family của ${esc(b)}">${esc(b)}</button>`).join('');
   // ảnh lớn: family có nhiều thông số nhất (thường là family có hình phong phú), ưu tiên family có builder
   const score = f => Object.keys(f.types?.[0]?.v || {}).length + (f.morph || f.builder ? 50 : 0);
-  const hero = [...fams].filter(f => f.morph || f.types?.some(t => t.model) || f.builder).sort((a, b) => score(b) - score(a))[0] || feat[0];
+  const hero = (HERO && byId.get(HERO)) || [...fams].filter(f => f.morph || f.types?.some(t => t.model) || f.builder).sort((a, b) => score(b) - score(a))[0] || feat[0];
   if (hero) { fillImg($('#heroImg'), hero, 620, 620); $('#heroImg').onclick = () => { location.hash = hero.id; goLib(); }; $('#heroImg').style.cursor = 'pointer'; $('#heroImg').title = hero.name; }
 }
 $('#cats').addEventListener('click', e => { const b = e.target.closest('[data-folder]'); if (b) { selectFolder(b.dataset.folder); goLib(); } });
@@ -1119,6 +1148,8 @@ $('#sGo').addEventListener('click', async () => {
         const clean = {}; if (d.hide && d.hide.length) clean.hide = d.hide; if (d.imageOnly) clean.imageOnly = true;
         if (Object.keys(clean).length) cfg.display[id] = clean; else delete cfg.display[id];
       }
+      if (FEATURED && FEATURED.length) cfg.featured = FEATURED; else delete cfg.featured;
+      if (HERO) cfg.hero = HERO; else delete cfg.hero;
       const p = await fetch(url, {method:'PUT', headers:{...H, 'Content-Type':'application/json'}, body:JSON.stringify({message:'Cài đặt hiển thị: ' + (cur ? cur.name : ''), branch:'main', content:b64e(JSON.stringify(cfg, null, 2) + '\n'), ...(sha ? {sha} : {})})});
       if (p.ok) { dispDirty = false; $('#sMsg').innerHTML = '<span class="ok">Đã lưu. Người xem thấy thay đổi sau 1–2 phút.</span>'; if (cur) renderForm(); btn.disabled = false; return; }
       if (p.status === 409 && attempt === 0) continue;
@@ -1134,6 +1165,7 @@ const getJson = u => fetch(u, {cache:'no-cache'}).then(r => { if (!r.ok) throw n
 Promise.all([getJson('catalog.json'), getJson('builders.json').catch(() => null), getJson('folders.json').catch(() => null)]).then(([data, rules, folders]) => {
   CAT = data; if (folders) FOLD = folders;
   BCFG = rules; DISPLAY = JSON.parse(JSON.stringify((rules && rules.display) || {}));
+  FEATURED = Array.isArray(rules?.featured) ? rules.featured.slice(0, 3) : null; HERO = rules?.hero || null;
   applyRules(rules);
   CAT.families.forEach(f => { f._s = [f.name, f.file, f.brand, f.cat, f.path || '', f.ver, ...(f.tags || []), ...(f.types || []).map(t => t.name)].join(' ').toLowerCase(); byId.set(f.id, f); });
   buildFilters(); refresh(); renderHome();

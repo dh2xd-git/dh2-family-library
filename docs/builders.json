@@ -276,6 +276,18 @@
       "hide": [
         "HL_SauTru"
       ]
+    },
+    "dh2-lavabo-2chau-amban-9fdb0bec": {
+      "hide": [
+        "Day go",
+        "Day mat da",
+        "sau void lo",
+        "tim chau",
+        "TimVoiNuoc",
+        "rong void lo",
+        "Rong 2 chau",
+        "Cao riem da"
+      ]
     }
   }
 }

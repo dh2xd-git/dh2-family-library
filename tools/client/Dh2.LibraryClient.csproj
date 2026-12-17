@@ -32,8 +32,13 @@
   <PropertyGroup Condition="'$(RevitVersion)' &gt;= '2021' And '$(RevitVersion)' &lt;= '2024'">
     <TargetFramework>net48</TargetFramework>
   </PropertyGroup>
-  <PropertyGroup Condition="'$(RevitVersion)' &gt;= '2025'">
+  <PropertyGroup Condition="'$(RevitVersion)' &gt;= '2025' And '$(RevitVersion)' &lt;= '2026'">
     <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+  </PropertyGroup>
+  <!-- Revit 2027 chạy trên .NET 10 -->
+  <PropertyGroup Condition="'$(RevitVersion)' &gt;= '2027'">
+    <TargetFramework>net10.0-windows</TargetFramework>
     <UseWPF>true</UseWPF>
   </PropertyGroup>
   <!-- Revit 2020–2021 dùng API đơn vị cũ (ParameterType/DisplayUnitType) -->

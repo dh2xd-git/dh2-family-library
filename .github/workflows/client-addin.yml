@@ -22,7 +22,9 @@ jobs:
 
       - uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: 8.0.x
+          dotnet-version: |
+            8.0.x
+            10.0.x
 
       - name: Build từng phiên bản Revit
         shell: pwsh
@@ -39,7 +41,7 @@ jobs:
               New-Item -ItemType Directory -Force "installer/stage/$v" | Out-Null
               Copy-Item "bin/Release/Revit$v/Dh2.LibraryClient.dll" "installer/stage/$v/"
               $built += $v
-            } elseif ($v -le 2026) {
+            } elseif ($v -le 2027) {
               throw "Build cho Revit $v lỗi"
             } else {
               Write-Warning "Chưa build được cho Revit $v (chưa có gói RevitAPI trên NuGet?) - bỏ qua"
@@ -49,6 +51,7 @@ jobs:
           "APPVER=$ver" >> $env:GITHUB_ENV
           "REVITS=$($built[0])–$($built[-1])" >> $env:GITHUB_ENV
           "REVITLIST=$($built -join ', ')" >> $env:GITHUB_ENV
+          exit 0
 
       - name: Đóng gói bộ cài (Inno Setup)
         shell: pwsh

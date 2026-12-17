@@ -2,7 +2,7 @@
 chcp 65001 >nul
 REM ============================================================
 REM  dh2 Library (add-in nguoi dung) - build tat ca phien ban Revit + dong goi bo cai
-REM  Can: .NET 8 SDK  (https://dotnet.microsoft.com/download)
+REM  Can: .NET 8 SDK (va .NET 10 SDK cho Revit 2027)  (https://dotnet.microsoft.com/download)
 REM       Inno Setup 6 (https://jrsoftware.org/isdl.php)  - de tao file Setup.exe
 REM  Ket qua: installer\output\dh2-Library-Setup.exe
 REM  (GitHub Actions cung tu chay cac buoc nay moi khi tools\client thay doi.)

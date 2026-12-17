@@ -139,6 +139,7 @@ button,input,select{font:inherit;color:inherit}
 
   <section id="catsec" aria-labelledby="catT">
     <h2 class="sh" id="catT" style="margin-top:64px">Phân loại theo thư mục</h2>
+    <div class="admin-only" style="text-align:center;margin:-22px 0 16px"><button class="btn ghost sm" type="button" id="catEdit">Quản lý mục phân loại</button></div>
     <div class="cats" id="cats"></div>
   </section>
 
@@ -297,6 +298,18 @@ body:not(.admin) .admin-only{display:none!important}
 .dlg .f input{min-height:40px;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:0 10px;font-size:16px;color:var(--ink)}
 .dlg .row{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
 .dlg .ok{color:#15803d}.dlg .no{color:var(--warn)}
+.dlg .box.wide{width:min(860px,100%);max-height:92vh;overflow:auto}
+.ce-head,.ce-row{display:grid;grid-template-columns:54px 130px minmax(0,1fr) minmax(0,1.2fr) 56px 104px;gap:8px;align-items:center}
+.ce-head{font-size:12px;color:var(--mute);padding:0 4px}
+.ce-rows{display:grid;gap:6px}
+.ce-row{border:1px solid var(--line);border-radius:10px;padding:6px 8px;background:var(--bg)}
+.ce-row svg{width:34px;height:34px;color:var(--ink)}
+.ce-row select,.ce-row input{min-height:36px;border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:0 8px;font-size:14px;color:var(--ink);width:100%}
+.ce-row .n{font-size:13px;color:var(--mute);text-align:center}
+.ce-row .b{display:flex;gap:4px}
+.ce-row .b button{width:32px;height:32px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;font-size:15px}
+.ce-row .b button:disabled{opacity:.35;cursor:default}
+@media (max-width:720px){.ce-head{display:none}.ce-row{grid-template-columns:44px 1fr 1fr;}.ce-row .n{display:none}}
 .json textarea{width:100%;height:150px;font:13px/1.4 ui-monospace,Consolas,monospace;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);padding:8px}
 @media (max-width:1100px){
   .app{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);grid-template-rows:auto minmax(0,1fr)}
@@ -345,10 +358,25 @@ body:not(.admin) .admin-only{display:none!important}
 </main>
 </section>
 
+<div class="dlg" id="dCats" hidden>
+  <div class="box wide" role="dialog" aria-labelledby="dCatsT">
+    <h2 id="dCatsT">Quản lý mục "Phân loại theo thư mục"</h2>
+    <p style="margin:0;font-size:14px;color:var(--mute)">Chọn thư mục, đặt tên hiển thị và icon, sắp thứ tự bằng ↑ ↓. Bấm một mục trên trang chủ sẽ mở thư mục đó trong thư viện. <b>Tự động</b> = hiện các thư mục nhiều family nhất.</p>
+    <div class="ce-head"><span>Icon</span><span>Tên hiển thị</span><span>Thư mục</span><span>Family</span><span></span></div>
+    <div id="ceRows" class="ce-rows"></div>
+    <div class="row" style="justify-content:space-between">
+      <span style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn ghost sm" type="button" id="ceAdd">+ Thêm mục</button><button class="btn ghost sm" type="button" id="ceAddAll">+ Thêm mọi thư mục có family</button><button class="btn ghost sm" type="button" id="ceAuto">Tự động</button></span>
+      <label style="display:flex;gap:7px;align-items:center;font-size:14px"><input type="checkbox" id="ceHide0"> Ẩn mục chưa có family</label>
+    </div>
+    <div id="ceMsg" style="font-size:14px"></div>
+    <div class="row"><button class="btn ghost" type="button" id="ceClose">Đóng</button><button class="btn ghost" type="button" id="ceApply">Áp dụng</button><button class="btn" type="button" id="ceSave">Áp dụng và lưu lên GitHub</button></div>
+  </div>
+</div>
+
 <div class="dlg" id="dSave" hidden>
   <div class="box" role="dialog" aria-labelledby="dSaveT">
     <h2 id="dSaveT">Lưu cài đặt hiển thị</h2>
-    <p style="margin:0;font-size:14px;color:var(--mute)">Ghi vào <code>docs/builders.json</code> (mục <code>display</code>, <code>featured</code>, <code>hero</code>). Thư viện cập nhật sau 1–2 phút. Dùng token của add-in (quyền Contents: Read and write).</p>
+    <p style="margin:0;font-size:14px;color:var(--mute)">Ghi vào <code>docs/builders.json</code> (mục <code>display</code>, <code>featured</code>, <code>hero</code>, <code>cats</code>). Thư viện cập nhật sau 1–2 phút. Dùng token của add-in (quyền Contents: Read and write).</p>
     <label class="f">Repo (owner/repo)<input id="sRepo" autocomplete="off"></label>
     <label class="f">GitHub token<input id="sToken" type="password" autocomplete="off" placeholder="github_pat_… hoặc ghp_…"></label>
     <label style="display:flex;gap:8px;align-items:center;font-size:14px"><input type="checkbox" id="sRemember"> Nhớ token trên trình duyệt này (chỉ máy cá nhân)</label>
@@ -1072,13 +1100,25 @@ const ICON = {
   duct:'M5 18h24v12H5z M29 18l9-6v24l-9-6 M11 18v12 M23 18v12',
   pipe:'M6 17h18a8 8 0 0 1 8 8v17 M6 26h15a2 2 0 0 1 2 2v14 M28 42h8',
   curtain:'M8 6h32v36H8z M19 6v36 M29 6v36 M8 24h32',
+  mass:'M8 34l16 8 16-8V18L24 10 8 18z M8 18l16 8 16-8 M24 26v16 M16 14l16 8',
+  fire:'M24 42c-7 0-12-5-12-11 0-7 6-10 7-17 4 3 6 7 6 10 2-2 3-4 3-7 5 4 8 9 8 14 0 6-5 11-12 11z M24 42c-3 0-5-2-5-5 0-3 3-5 5-8 2 3 5 5 5 8 0 3-2 5-5 5z',
+  person:'M24 13m-5 0a5 5 0 1 0 10 0a5 5 0 1 0-10 0 M15 42V30a9 9 0 0 1 18 0v12 M24 30v12',
+  tray:'M5 20h38 M5 20v10h38V20 M12 20v10 M20 20v10 M28 20v10 M36 20v10',
+  tag:'M8 8h15l17 17-15 15L8 23z M15 15m-2 0a2 2 0 1 0 4 0a2 2 0 1 0-4 0',
+  found:'M14 8h20v14H14z M6 22h36v10H6z M6 38h36',
+  profile:'M8 40V8h10v22h22v10z',
+  star:'M24 6l5.5 11.5L42 19l-9 8.5 2.5 12.5L24 34l-11.5 6 2.5-12.5-9-8.5 12.5-1.5z',
   folder:'M6 14a2 2 0 0 1 2-2h10l3 4h19a2 2 0 0 1 2 2v20a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2z'
 };
+const ICON_VN = {door:'Cửa đi', window:'Cửa sổ', curtain:'Vách kính', casework:'Tủ kệ', sofa:'Nội thất', lamp:'Đèn', sink:'Vệ sinh', fan:'Quạt / HVAC', bolt:'Điện',
+  rail:'Lan can / rào', column:'Cột', beam:'Dầm', cube:'Mô hình', mass:'Khối', gear:'Thiết bị', tree:'Cây / ngoại thất', duct:'Ống gió', pipe:'Ống nước',
+  fire:'PCCC', person:'Người', tray:'Máng cáp', tag:'Ghi chú', found:'Móng', profile:'Profile', star:'Nổi bật', folder:'Thư mục'};
 function iconKey(name) {
   const n = name.toLowerCase();
   const pick = [[/door|cửa đi/, 'door'], [/curtain|vách/, 'curtain'], [/window|cửa sổ/, 'window'], [/casework|tủ|kệ/, 'casework'], [/furniture|nội thất|sofa|ghế/, 'sofa'],
     [/light|đèn/, 'lamp'], [/plumb|lavabo|vệ sinh|sink/, 'sink'], [/duct|ống gió/, 'duct'], [/pipe|ống nước/, 'pipe'], [/mechanical|hvac|quạt/, 'fan'],
-    [/electric|điện|bếp/, 'bolt'], [/railing|lan can|hàng rào/, 'rail'], [/framing|dầm/, 'beam'], [/column|cột/, 'column'], [/generic|mô hình/, 'cube'],
+    [/electric|điện|bếp/, 'bolt'], [/railing|lan can|hàng rào/, 'rail'], [/framing|dầm/, 'beam'], [/column|cột/, 'column'], [/generic|mô hình/, 'cube'], [/mass|khối/, 'mass'], [/fire|pccc/, 'fire'], [/entourage|người/, 'person'], [/cable tray|máng cáp/, 'tray'],
+    [/annotation|ghi chú|detail/, 'tag'], [/foundation|móng/, 'found'], [/profile/, 'profile'],
     [/specialty|phụ kiện|thiết bị/, 'gear'], [/site|planting|cây|ngoại thất/, 'tree']];
   return (pick.find(([re]) => re.test(n)) || [0, 'folder'])[1];
 }
@@ -1121,6 +1161,77 @@ function fillImg(box, entry, w, h) {
   shot(entry, w, h).then(url => { if (url) box.innerHTML = `<img alt="${esc(entry.name)}" src="${url}">`; else box.innerHTML = ''; });
 }
 
+/* ---------- Mục "Phân loại theo thư mục": admin chọn thư mục, tên, icon, thứ tự (builders.json → cats) ---------- */
+let HOMECATS = null, CATS_HIDE0 = false, ceDraft = [];
+const countIn = f => CAT.families.filter(x => { const p = pathOf(x); return p === f || p.startsWith(f + '/'); }).length;
+const defIcon = c => { const k = iconKey(c.f); return k !== 'folder' ? k : iconKey(c.label || ''); };   // icon mặc định: theo thư mục, rồi theo tên
+const catItem = c => ({f: c.f, label: c.label || VN[c.f] || c.f.split('/').pop(), icon: c.icon && ICON[c.icon] ? c.icon : defIcon(c), n: countIn(c.f)});
+function folderChoices() {
+  const s = new Set((FOLD.tree || []).map(String));
+  CAT.families.forEach(f => { const p = pathOf(f).split('/'); for (let i = 1; i <= p.length; i++) s.add(p.slice(0, i).join('/')); });
+  return [...s].filter(Boolean).sort((a, b) => a.localeCompare(b, 'vi'));
+}
+function autoCats() {
+  const tops = new Map();
+  CAT.families.forEach(f => { const t = pathOf(f).split('/')[0]; tops.set(t, (tops.get(t) || 0) + 1); });
+  return [...tops].sort((a, b) => b[1] - a[1]).slice(0, 11).map(([f]) => ({f}));
+}
+function ceRender() {
+  const opts = folderChoices();
+  $('#ceRows').innerHTML = ceDraft.map((c, i) => {
+    const it = catItem(c), fo = opts.includes(c.f) ? opts : [c.f, ...opts];
+    return `<div class="ce-row" data-i="${i}">
+      ${iconSvg(it.icon)}
+      <select data-k="icon" aria-label="Icon">${Object.keys(ICON).map(k => `<option value="${k}" ${k === it.icon ? 'selected' : ''}>${esc(ICON_VN[k] || k)}</option>`).join('')}</select>
+      <input data-k="label" value="${esc(c.label || '')}" placeholder="${esc(it.label)}" aria-label="Tên hiển thị">
+      <select data-k="f" aria-label="Thư mục">${fo.map(p => `<option value="${esc(p)}" ${p === c.f ? 'selected' : ''}>${esc(p.replace(/\//g, ' › '))}${VN[p] ? ' – ' + esc(VN[p]) : ''}</option>`).join('')}</select>
+      <span class="n">${it.n}</span>
+      <span class="b"><button type="button" data-a="up" ${i ? '' : 'disabled'} aria-label="Lên">↑</button><button type="button" data-a="down" ${i < ceDraft.length - 1 ? '' : 'disabled'} aria-label="Xuống">↓</button><button type="button" data-a="del" aria-label="Xoá mục">✕</button></span>
+    </div>`;
+  }).join('') || '<p style="margin:6px 0;color:var(--mute)">Chưa có mục nào: bấm "+ Thêm mục".</p>';
+}
+$('#catEdit').addEventListener('click', () => {
+  ceDraft = (HOMECATS || autoCats()).map(c => ({...c}));
+  $('#ceHide0').checked = CATS_HIDE0; $('#ceMsg').textContent = '';
+  ceRender(); $('#dCats').hidden = false;
+});
+$('#ceRows').addEventListener('change', e => {
+  const el = e.target.closest('[data-k]'), row = e.target.closest('.ce-row'); if (!el || !row) return;
+  const c = ceDraft[+row.dataset.i];
+  if (el.dataset.k === 'label') { c.label = el.value.trim(); if (!c.label) delete c.label; }
+  else if (el.dataset.k === 'icon') c.icon = el.value;
+  else c.f = el.value;
+  ceRender();
+});
+$('#ceRows').addEventListener('click', e => {
+  const b = e.target.closest('[data-a]'), row = e.target.closest('.ce-row'); if (!b || !row) return;
+  const i = +row.dataset.i, a = b.dataset.a;
+  if (a === 'del') ceDraft.splice(i, 1);
+  if (a === 'up' && i > 0) [ceDraft[i - 1], ceDraft[i]] = [ceDraft[i], ceDraft[i - 1]];
+  if (a === 'down' && i < ceDraft.length - 1) [ceDraft[i + 1], ceDraft[i]] = [ceDraft[i], ceDraft[i + 1]];
+  ceRender();
+});
+$('#ceAdd').addEventListener('click', () => {
+  const used = new Set(ceDraft.map(c => c.f)), next = folderChoices().find(p => !used.has(p) && countIn(p) > 0 && !p.includes('/')) || folderChoices().find(p => !used.has(p)) || 'Generic Models';
+  ceDraft.push({f: next}); ceRender();
+  $('#ceRows').lastElementChild?.scrollIntoView({block: 'nearest'});
+});
+$('#ceAddAll').addEventListener('click', () => {
+  const used = new Set(ceDraft.map(c => c.f));
+  [...new Set(CAT.families.map(f => pathOf(f).split('/')[0]))].filter(t => !used.has(t)).sort((a, b) => countIn(b) - countIn(a)).forEach(f => ceDraft.push({f}));
+  ceRender();
+});
+$('#ceAuto').addEventListener('click', () => { ceDraft = autoCats(); ceRender(); $('#ceMsg').textContent = 'Đã nạp danh sách tự động (thư mục nhiều family nhất). Bấm Áp dụng để dùng; muốn trang luôn tự động thì xoá hết mục rồi Áp dụng.'; });
+function ceApply() {
+  HOMECATS = ceDraft.length ? ceDraft.map(c => { const o = {f: c.f}; if (c.label) o.label = c.label; if (c.icon && c.icon !== defIcon(c)) o.icon = c.icon; return o; }) : null;
+  CATS_HIDE0 = $('#ceHide0').checked;
+  dispDirty = true; renderHome();
+}
+$('#ceApply').addEventListener('click', () => { ceApply(); $('#ceMsg').innerHTML = '<span class="ok">Đã áp dụng trên trang này. Bấm "Áp dụng và lưu lên GitHub" để người xem cũng thấy.</span>'; });
+$('#ceSave').addEventListener('click', () => { ceApply(); $('#dCats').hidden = true; openSave(); });
+$('#ceClose').addEventListener('click', () => $('#dCats').hidden = true);
+$('#dCats').addEventListener('click', e => { if (e.target.id === 'dCats') $('#dCats').hidden = true; });
+
 function renderHome() {
   const fams = CAT.families, tops = new Map();
   for (const f of fams) { const t = pathOf(f).split('/')[0]; if (!tops.has(t)) tops.set(t, []); tops.get(t).push(f); }
@@ -1130,7 +1241,10 @@ function renderHome() {
   const order = [...tops.keys()].sort((a, b) => tops.get(b).length - tops.get(a).length);
   for (const x of ['Doors', 'Windows', 'Furniture', 'Lighting', 'Plumbing', 'Casework', 'Railings', 'Structural Columns', 'Mechanical', 'Electrical', 'Generic Models'])
     if (order.length < 11 && !order.includes(x)) order.push(x);
-  $('#cats').innerHTML = order.slice(0, 11).map(c => `<button type="button" class="cat" data-folder="${esc(c)}" title="${esc(c)}">${iconSvg(iconKey(c))}<b>${esc(VN[c] || c)}</b><small>${(tops.get(c) || []).length} family</small></button>`).join('');
+  let cats = HOMECATS ? HOMECATS.map(catItem) : order.slice(0, 11).map(c => catItem({f: c}));
+  if (CATS_HIDE0) cats = cats.filter(c => c.n > 0);
+  $('#cats').innerHTML = cats.map(c => `<button type="button" class="cat" data-folder="${esc(c.f)}" title="${esc(c.f)}">${iconSvg(c.icon)}<b>${esc(c.label)}</b><small>${c.n} family</small></button>`).join('')
+    || `<p style="color:var(--mute);margin:0 auto">Chưa có mục nào.${ADMIN ? ' Bấm "Quản lý mục phân loại" để thêm.' : ''}</p>`;
 
   // Family nổi bật: family admin đã ghim (builders.json → featured), thiếu thì bù bằng family mới upload nhất
   const pinned = (FEATURED || []).map(id => byId.get(id)).filter(Boolean);
@@ -1231,6 +1345,8 @@ $('#sGo').addEventListener('click', async () => {
       }
       if (FEATURED && FEATURED.length) cfg.featured = FEATURED; else delete cfg.featured;
       if (HERO) cfg.hero = HERO; else delete cfg.hero;
+      if (HOMECATS && HOMECATS.length) cfg.cats = HOMECATS; else delete cfg.cats;
+      if (CATS_HIDE0) cfg.catsHideEmpty = true; else delete cfg.catsHideEmpty;
       const p = await fetch(url, {method:'PUT', headers:{...H, 'Content-Type':'application/json'}, body:JSON.stringify({message:'Cài đặt hiển thị: ' + (cur ? cur.name : ''), branch:'main', content:b64e(JSON.stringify(cfg, null, 2) + '\n'), ...(sha ? {sha} : {})})});
       if (p.ok) { dispDirty = false; $('#sMsg').innerHTML = '<span class="ok">Đã lưu. Người xem thấy thay đổi sau 1–2 phút.</span>'; if (cur) renderForm(); btn.disabled = false; return; }
       if (p.status === 409 && attempt === 0) continue;
@@ -1247,6 +1363,7 @@ Promise.all([getJson('catalog.json'), getJson('builders.json').catch(() => null)
   CAT = data; if (folders) FOLD = folders;
   BCFG = rules; DISPLAY = JSON.parse(JSON.stringify((rules && rules.display) || {}));
   FEATURED = Array.isArray(rules?.featured) ? rules.featured.slice(0, 3) : null; HERO = rules?.hero || null;
+  HOMECATS = Array.isArray(rules?.cats) ? rules.cats.filter(c => c && c.f) : null; CATS_HIDE0 = !!rules?.catsHideEmpty;
   applyRules(rules);
   CAT.families.forEach(f => { f._s = [f.name, f.file, f.brand, f.cat, f.path || '', f.ver, ...(f.tags || []), ...(f.types || []).map(t => t.name)].join(' ').toLowerCase(); byId.set(f.id, f); });
   $('#q').value = '';   // trình duyệt hay tự điền lại ô tìm khi tải lại trang → danh sách bị lọc

@@ -202,7 +202,7 @@ namespace Dh2.FamilyLibrary
                     ["tree"] = newTree, ["parents"] = new JArray(head)
                 })["sha"];
                 var res = SendRaw(new HttpMethod("PATCH"), Api("/git/refs/heads/" + _branch), new JObject { ["sha"] = commit, ["force"] = false });
-                if (res.IsSuccessStatusCode) return PagesUrl() + "#" + id;
+                if (res.IsSuccessStatusCode) return PagesUrl() + "?f=" + Uri.EscapeDataString(id);   // ?f= mở thẳng family (vào web bình thường hiện trang chủ)
                 if ((int)res.StatusCode != 422) throw new Exception("Cập nhật branch lỗi " + (int)res.StatusCode + ": " + res.Content.ReadAsStringAsync().Result);
                 // 422 = có commit khác vừa được push -> làm lại với catalog mới nhất
             }

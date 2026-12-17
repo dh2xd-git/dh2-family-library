@@ -40,7 +40,7 @@ button,input,select{font:inherit;color:inherit}
 <header class="top">
   <div><h1><span>dh2</span> Family Library</h1><small>Thư viện family Revit · lưu trên GitHub</small></div>
   <nav class="nav" aria-label="Mục"><button type="button" data-go="home">Trang chủ</button><button type="button" data-go="catsec">Phân loại</button><button type="button" data-go="featsec">Nổi bật</button><button type="button" data-go="lib">Thư viện</button></nav>
-  <label class="search"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="q" type="search" placeholder="Tìm theo tên, mã, hãng, loại…" aria-label="Tìm family" autocomplete="off"></label>
+  <label class="search"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="q" type="search" autocomplete="off" placeholder="Tìm theo tên, mã, hãng, loại…" aria-label="Tìm family" autocomplete="off"></label>
   <span class="count" id="count">Đang tải catalog…</span>
   <a class="btn ghost admin-only" href="builder.html">Builder trực quan</a>
   <button class="admtag admin-only" id="admExit" type="button" title="Đang ở chế độ quản trị – bấm để thoát">Quản trị ✕</button>
@@ -703,6 +703,8 @@ const thumbObs = new IntersectionObserver(es => {
 /* =========================================================
    3. CATALOG — tìm kiếm, lọc, phân trang
    ========================================================= */
+if ('scrollRestoration' in history) history.scrollRestoration = 'manual';   // tải lại trang không nhảy về chỗ cuộn cũ
+scrollTo(0, 0);
 let CAT = {families:[]}, byId = new Map(), shown = [], page = 0;
 const PAGE = 40;
 const off = {brand:new Set()};
@@ -975,7 +977,7 @@ $('#params').addEventListener('click', async e => {
 });
 $('#vShare').addEventListener('click', async () => {
   if (!cur) return;
-  const link = location.origin + location.pathname + '#' + cur.id, b = $('#vShare');
+  const link = location.origin + location.pathname + '?f=' + encodeURIComponent(cur.id), b = $('#vShare');   // ?f= : mở thẳng family; vào web bình thường luôn hiện trang chủ
   try { await navigator.clipboard.writeText(link); b.textContent = 'Đã copy link'; }
   catch (e) { b.textContent = 'Copy địa chỉ trên thanh trình duyệt'; }
   setTimeout(() => b.textContent = 'Copy link', 2500);
@@ -1188,9 +1190,17 @@ Promise.all([getJson('catalog.json'), getJson('builders.json').catch(() => null)
   FEATURED = Array.isArray(rules?.featured) ? rules.featured.slice(0, 3) : null; HERO = rules?.hero || null;
   applyRules(rules);
   CAT.families.forEach(f => { f._s = [f.name, f.file, f.brand, f.cat, f.path || '', f.ver, ...(f.tags || []), ...(f.types || []).map(t => t.name)].join(' ').toLowerCase(); byId.set(f.id, f); });
+  $('#q').value = '';   // trình duyệt hay tự điền lại ô tìm khi tải lại trang → danh sách bị lọc
   buildFilters(); refresh(); renderHome();
-  if (location.hash.length > 1 && byId.has(decodeURIComponent(location.hash.slice(1)))) { route(); requestAnimationFrame(() => goLib(true)); }
-  else if (matchMedia('(min-width:761px)').matches && shown[0]) open(shown[0].id);
+  // Vào web: luôn hiện TRANG CHỦ ở đầu. Chỉ link chia sẻ (?f=mã family) mới nhảy thẳng tới family đó.
+  const share = new URLSearchParams(location.search).get('f');
+  const hashId = decodeURIComponent(location.hash.slice(1));
+  if (share && byId.has(share)) { history.replaceState(null, '', location.pathname + (ADMIN && new URLSearchParams(location.search).get('admin') ? '?admin=1' : '') + '#' + share); route(); requestAnimationFrame(() => goLib(true)); }
+  else {
+    if (hashId && byId.has(hashId)) route();
+    else if (matchMedia('(min-width:761px)').matches && shown[0]) open(shown[0].id);
+    scrollTo(0, 0);
+  }
 }).catch(err => {
   $('#count').textContent = 'Lỗi tải catalog';
   $('#cards').innerHTML = `<p class="empty">Không đọc được catalog.json (${esc(err.message)}). Trang cần chạy qua web server, ví dụ GitHub Pages hoặc <code>python -m http.server</code>.</p>`;

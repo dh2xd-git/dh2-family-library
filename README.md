@@ -133,7 +133,7 @@ Add-in sẽ tự làm:
 1. Lưu bản sao `.rfa` ra thư mục tạm (không đụng file gốc), rồi xuất thông số từng type, ảnh preview và OBJ.
 2. Upload `.rfa` lên Release `lib-NNN`. Nếu đã có file cùng id, file cũ bị thay bằng bản mới.
 3. Đọc `docs/catalog.json` mới nhất, thêm hoặc cập nhật family, rồi ghi catalog + ảnh + OBJ vào **một commit**. Nếu có người khác vừa push cùng lúc, add-in tự đọc lại và thử lại.
-4. Hiện link `https://dh2xd-git.github.io/dh2-family-library/#<id>`. GitHub Pages build lại trong khoảng 1–2 phút (xem tab **Actions** của repo), sau đó family có trên web.
+4. Hiện link `https://dh2xd-git.github.io/dh2-family-library/?f=<id>`. GitHub Pages build lại trong khoảng 1–2 phút (xem tab **Actions** của repo), sau đó family có trên web.
 
 **Ghi đè family cũ (không gõ lại tên):** ô **Ghi đè lên** ở đầu hộp thoại tự chọn family trên web có **cùng tên file .rfa**, rồi điền sẵn tên hiển thị và hãng. Bấm Upload là thay file .rfa, ảnh, hình 3D và thông số, còn link chia sẻ giữ nguyên.
 - Nếu file mới đã đổi tên (ví dụ `…_v2.rfa`): bấm vào ô **Ghi đè lên**, gõ vài chữ đầu của tên family, rồi chọn family cần thay.
@@ -171,7 +171,7 @@ Bấm **dh2 Git → Xoá khỏi web**. Gõ tìm theo tên, file hoặc hãng, ti
 
 **Mức 1: gửi link**
 - Cả thư viện: `https://dh2xd-git.github.io/dh2-family-library/`
-- Một family: mở family đó rồi bấm **Copy link**. Link có dạng `…/dh2-family-library/#<id>`, người nhận bấm vào là mở thẳng family đó.
+- Một family: mở family đó rồi bấm **Copy link**. Link có dạng `…/dh2-family-library/?f=<id>`, người nhận bấm vào là mở thẳng family đó. Vào web bằng địa chỉ thường thì luôn hiện trang chủ trước.
 - Người nhận bấm **Tải .rfa**, rồi trong Revit vào **Insert → Load Family**.
 
 **Mức 2: gửi add-in (không cần build)**

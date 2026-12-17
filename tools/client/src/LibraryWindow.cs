@@ -305,7 +305,7 @@ namespace Dh2.LibraryClient
             txt.Children.Add(new TextBlock { Text = f.Name, FontWeight = FontWeights.Bold, FontSize = 14, TextTrimming = TextTrimming.CharacterEllipsis, ToolTip = f.Name });
             txt.Children.Add(new TextBlock { Text = f.File, Foreground = B(Mute), FontSize = 12, TextTrimming = TextTrimming.CharacterEllipsis });
             var tags = new WrapPanel { Margin = new Thickness(0, 4, 0, 0) };
-            foreach (var t in new[] { f.Ver, f.Brand, f.TopFolder }.Where(x => !string.IsNullOrEmpty(x))) tags.Children.Add(Chip(t));
+            foreach (var t in new[] { f.Ver, f.Brand, f.TopFolder, f.IsRvt ? "Đối tượng hệ thống" : null }.Where(x => !string.IsNullOrEmpty(x))) tags.Children.Add(Chip(t));
             txt.Children.Add(tags);
             Grid.SetColumn(txt, 1);
             g.Children.Add(txt);
@@ -350,6 +350,10 @@ namespace Dh2.LibraryClient
             _dFile.Text = f.File;
             _dTags.Children.Clear();
             foreach (var t in new[] { f.Ver, f.Brand, f.Folder.Replace("/", " › ") }.Where(x => !string.IsNullOrEmpty(x))) _dTags.Children.Add(Chip(t));
+            bool rvt = f.IsRvt;
+            _bEdit.Visibility = _bLoad.Visibility = rvt ? Visibility.Collapsed : Visibility.Visible;
+            _dType.IsEnabled = !rvt;
+            _bPlace.Content = rvt ? "Đặt vào dự án (chọn điểm)" : "Đặt vào dự án";
             _dType.Items.Clear();
             foreach (var t in f.Types) _dType.Items.Add(t);
             if (_dType.Items.Count == 0) _dType.Items.Add("(type mặc định)");
@@ -364,7 +368,7 @@ namespace Dh2.LibraryClient
             var parts = new List<string>();
             if (f.SizeKb > 0) parts.Add(f.SizeKb >= 1024 ? (f.SizeKb / 1024).ToString("0.0") + " MB" : f.SizeKb.ToString("0") + " KB");
             if (!string.IsNullOrEmpty(f.Ver)) parts.Add("lưu bằng Revit " + f.Ver);
-            parts.Add(f.Types.Count + " type");
+            parts.Add(f.IsRvt ? "đối tượng hệ thống (.rvt): bấm Đặt rồi chọn điểm trên mặt bằng" : f.Types.Count + " type");
             bool cached = false; try { cached = Library.IsCached(f); } catch { }
             parts.Add(cached ? "đã có trong máy ✓" : "chưa tải về máy");
             _dInfo.Text = string.Join(" · ", parts);

@@ -35,6 +35,9 @@ namespace Dh2.FamilyLibrary
                 "Đưa family đang mở (Family Editor) hoặc family đang chọn (project) lên dh2 Family Library.",
                 "Tự xuất thông số, ảnh, hình 3D và builder tự động. Ô \"Ghi đè lên\" tự chọn family cùng tên file để cập nhật bản cũ."));
             lib.AddStackedItems(
+                Btn("dh2UploadObj", "Upload đối tượng", typeof(UploadElementsCommand), "objects", blue,
+                    "Upload đối tượng hệ thống đang chọn trong project: lan can, vách kính, cầu thang, ống gió, ống nước, tường…",
+                    "Đối tượng được chép sang một file .rvt nhỏ kèm hình 3D và ảnh. Người dùng đặt vào project khác bằng add-in dh2 Library (chọn điểm trên mặt bằng)."),
                 Btn("dh2Remove", "Xoá khỏi web", typeof(RemoveFamilyCommand), "trash", red,
                     "Chọn family trong danh sách để xoá khỏi web (xoá cả file .rfa trên GitHub Releases).", null, ALWAYS),
                 Btn("dh2Export", "Xuất hàng loạt", typeof(ExportLibraryCommand), "layers", slate,
@@ -76,6 +79,7 @@ namespace Dh2.FamilyLibrary
         {
             ["upload"]    = "M12 15 V4 M7 9 L12 4 L17 9 M4 14 V19 H20 V14",                                   // khay + mũi tên lên
             ["trash"]     = "M4 7 H20 M9 7 V4 H15 V7 M6 7 L7 20 H17 L18 7 M10 11 V16 M14 11 V16",           // thùng rác
+            ["objects"]   = "M3 20 H21 M5 20 V9 H9 V20 M12 20 V5 H16 V20 M5 13 H9 M12 9 H16 M12 13 H16 M18 20 V12 H21",   // lan can / ống / tường
             ["layers"]    = "M12 3 L21 8 L12 13 L3 8 Z M3 12 L12 17 L21 12 M3 16 L12 21 L21 16",            // nhiều lớp = hàng loạt
             ["clipboard"] = "M6 5 H18 V21 H6 Z M9 3 H15 V7 H9 Z M9 14 L11 16.5 L15.5 11.5",                 // bảng kẹp + dấu tích
             ["cube"]      = "M12 3 L20 7.5 V16.5 L12 21 L4 16.5 V7.5 Z M4 7.5 L12 12 L20 7.5 M12 12 V21",   // khối 3D

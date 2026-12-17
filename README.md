@@ -280,6 +280,19 @@ Cột trái web là **cây thư mục giống thư viện Revit** (US Metric): A
 - Family có thư mục không nằm trong danh sách vẫn hiện, vì web tự thêm nhánh đó vào cây.
 - Nạp hàng loạt: thư mục con trong `rfa\<Hãng>\<thư mục>\…` trở thành thư mục trên web.
 
+## Bước 4d: Upload đối tượng hệ thống từ project (lan can, vách kính, cầu thang, ống…)
+
+Đối tượng hệ thống không có file `.rfa`, nên dùng nút riêng **Upload đối tượng** (tab dh2 Git, nhóm Thư viện):
+
+1. Mở project, chọn các đối tượng cần đưa lên (một hoặc nhiều: lan can, vách kính, cầu thang kèm lan can, đoạn ống gió, ống thoát nước, tường…). Chưa chọn thì bấm nút xong chọn rồi bấm **Finish**.
+2. **Upload đối tượng** → hộp thoại như Upload family: tên hiển thị, thư mục trên web, hãng, ghi đè.
+3. Add-in chép các đối tượng (kèm type của chúng) sang một file `.rvt` nhỏ, dời tâm về gốc toạ độ, xuất hình 3D + ảnh, rồi đưa lên web. Trên web hiện nhãn **Đối tượng hệ thống (.rvt)**, nút tải là **Tải .rvt**.
+
+Người dùng đặt vào project: add-in **dh2 Library** (1.2.0 trở lên) → **Thư viện** → chọn mục → **Đặt vào dự án (chọn điểm)** → click điểm đặt trên **mặt bằng**. Đối tượng được chép vào, level khớp theo thứ tự cao độ bắt đầu từ level của mặt bằng đang mở (cầu thang 2 tầng sẽ nối level hiện tại với level ngay trên). Type trùng tên trong project thì dùng type có sẵn.
+
+- Không đặt được trong view 3D (không có mặt phẳng làm việc): mở một Floor Plan.
+- Family thường (cửa, thiết bị…) vẫn dùng **Upload family** để có thông số và builder.
+
 ## Bước 4c: Upload thẳng trên web (không cần Revit)
 
 Trang **[upload.html](https://dh2xd-git.github.io/dh2-family-library/upload.html)**, mở từ nút **Upload family** trên thanh trên cùng ở chế độ quản trị (`?admin=1`).

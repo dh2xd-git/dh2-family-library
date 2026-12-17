@@ -943,13 +943,13 @@ function open(id) {
   $('#viewer').classList.add('open');
   $('#vName').textContent = f.name; $('#vName').title = f.name;
   syncStar();
-  $('#vTags').innerHTML = [f.file, f.ver, f.brand, pathOf(f).replace(/\//g, ' › '), f.size_kb ? f.size_kb + ' KB' : '', f.web ? 'Upload từ web' : ''].filter(Boolean).map(t => `<span>${esc(t)}</span>`).join('');
+  $('#vTags').innerHTML = [f.file, f.ver, f.brand, pathOf(f).replace(/\//g, ' › '), f.size_kb ? f.size_kb + ' KB' : '', f.web ? 'Upload từ web' : '', f.kind === 'rvt' ? 'Đối tượng hệ thống (.rvt)' : ''].filter(Boolean).map(t => `<span>${esc(t)}</span>`).join('');
   $('#vType').innerHTML = (f.types || []).map((t, i) => `<option value="${i}">${esc(t.name)}</option>`).join('');
   const href = assetUrl(f);
   const vb = f.builder && f.builder.startsWith('v:') ? f.builder.slice(2) : '';
   $('#vBuild').textContent = vb ? 'Sửa builder' : BUILDERS[f.builder] && !BUILDERS[f.builder].auto ? 'Builder (code)' : 'Tạo builder';
   $('#vBuild').href = 'builder.html?fam=' + encodeURIComponent(f.id) + (vb ? '&b=' + encodeURIComponent(vb) : '');
-  const dl = $('#vDl'); dl.href = href || '#'; dl.title = /YOUR-/.test(href) ? 'Đặt release_base trong catalog.json thành repo của bạn' : '';
+  const dl = $('#vDl'); dl.href = href || '#'; dl.textContent = /\.rvt$/i.test(f.file || '') ? 'Tải .rvt' : 'Tải .rfa'; dl.title = /YOUR-/.test(href) ? 'Đặt release_base trong catalog.json thành repo của bạn' : '';
   if (f.morph && !BUILDERS[f.builder]) {   // builder tự động: tải morph.json rồi dựng lại
     loadMorph(f).then(m => { BUILDERS['m:' + f.id] = morphBuilder(m); f.builder = 'm:' + f.id; if (cur === f) loadType(true); })
       .catch(() => { f.morph = null; });
@@ -1005,11 +1005,13 @@ function renderForm() {
       <span class="msg" id="admMsg">${dispDirty ? 'Có thay đổi chưa lưu.' : 'Bấm 👁 trên từng ô để ẩn/hiện tham số với người xem.'}</span></div>` : '';
   const webNote = cur.web && !b ? `<p class="webnote">Family upload từ web: chưa có hình 3D, thông số chỉ để xem. Tải .rfa hoặc dùng add-in dh2 Library để đặt vào Revit.${ADMIN ? ' Muốn có 3D và chỉnh kích thước: upload lại từ Revit (dh2 Git → Upload family), cùng tên file và hãng sẽ tự ghi đè.' : ''}</p>` : '';
   $('#params').innerHTML = adm + webNote + [...groups].map(([g, ps]) => `<h3>${esc(g)}</h3><div class="grid">${ps.map(p => field(p, b, hid.has(p.key), locked.has(p.key))).join('')}</div>`).join('')
-    + `<h3>Đưa vào Revit</h3><div class="pbar">
+    + (cur.kind === 'rvt'
+      ? `<h3>Đưa vào Revit</h3><p class="webnote">Đối tượng hệ thống (lan can, vách kính, cầu thang, ống…) lưu dạng file <b>.rvt</b>. Đặt vào project bằng add-in <b>dh2 Library</b>: tab dh2 Library → Thư viện → chọn mục này → <b>Đặt vào dự án</b>, rồi chọn điểm trên mặt bằng. Hoặc bấm Tải .rvt, mở file trong Revit rồi copy/paste đối tượng sang project.</p>`
+      : `<h3>Đưa vào Revit</h3><div class="pbar">
          ${b ? '<button type="button" class="btn ghost" id="reset">Về giá trị của type</button>' : ''}
          <button type="button" class="btn" id="copy">Copy thông số cho Revit</button>
          <span class="msg" id="msg">${b ? (b.auto ? 'Builder tự động (đo trong Revit lúc upload). Hình 3D cập nhật ngay khi bạn gõ; ô có ≈ là gần đúng.' : 'Hình 3D cập nhật ngay khi bạn gõ.') : BUILDERS[cur.builder]?.auto ? 'Type này khác cấu trúc với type gốc: xem hình cố định.' : 'Family này chưa có builder tham số: xem hình theo từng type.'}</span></div>
-       <div class="json" id="jsonBox" hidden><textarea readonly aria-label="JSON thông số"></textarea></div>`;
+       <div class="json" id="jsonBox" hidden><textarea readonly aria-label="JSON thông số"></textarea></div>`);
 }
 const pDef = key => (cur && B(cur))?.params.find(p => p.key === key);
 let rafPending = false;

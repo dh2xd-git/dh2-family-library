@@ -5,11 +5,13 @@
 //  RevitPlace: load family vào dự án và đặt (Place).
 // =====================================================================
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
 using Autodesk.Revit.DB;
 using Autodesk.Revit.UI;
+using Autodesk.Revit.UI.Selection;
 
 namespace Dh2.LibraryClient
 {
@@ -177,6 +179,133 @@ namespace Dh2.LibraryClient
                 using (var t = new Transaction(doc, "dh2 activate type")) { t.Start(); sym.Activate(); t.Commit(); }
             try { uiapp.ActiveUIDocument.PromptForFamilyInstancePlacement(sym); }
             catch (Autodesk.Revit.Exceptions.OperationCanceledException) { /* người dùng bấm Esc */ }
+        }
+
+        // ================================================================ đối tượng hệ thống (.rvt)
+        /// <summary>
+        /// Đặt đối tượng hệ thống (lan can, vách kính, cầu thang, ống…) từ file .rvt của thư viện:
+        /// chọn điểm trên mặt bằng -> chép các đối tượng (copy_ids) vào project, khớp level theo thứ tự cao độ
+        /// bắt đầu từ level của view hiện tại. Trả về số đối tượng đã đặt (0 = huỷ).
+        /// </summary>
+        public static int PlaceRvt(UIApplication uiapp, string path, IList<long> copyIds)
+        {
+            UIDocument uidoc = uiapp.ActiveUIDocument;
+            Document dest = uidoc.Document;
+            if (dest.IsFamilyDocument) throw new Exception("Đối tượng hệ thống chỉ đặt được vào project. Mở project rồi bấm lại.");
+            XYZ pt;
+            try
+            {
+                pt = uidoc.Selection.PickPoint(ObjectSnapTypes.Endpoints | ObjectSnapTypes.Midpoints | ObjectSnapTypes.Intersections | ObjectSnapTypes.Nearest,
+                    "Chọn điểm đặt (tâm nhóm đối tượng). Esc để huỷ");
+            }
+            catch (Autodesk.Revit.Exceptions.OperationCanceledException) { return 0; }
+            catch (Autodesk.Revit.Exceptions.InvalidOperationException)
+            { throw new Exception("View hiện tại chưa có mặt phẳng làm việc. Mở một mặt bằng (Floor Plan) rồi bấm Đặt lại."); }
+
+            List<Level> destLevels = new FilteredElementCollector(dest).OfClass(typeof(Level)).Cast<Level>().OrderBy(l => l.ProjectElevation).ToList();
+            Level baseLevel = uidoc.ActiveView.GenLevel ?? destLevels.FirstOrDefault();
+            int start = Math.Max(0, destLevels.FindIndex(l => l.Id == baseLevel?.Id));
+            var before = new HashSet<ElementId>(destLevels.Select(l => l.Id));
+
+            Document src = uiapp.Application.OpenDocumentFile(path);
+            try
+            {
+                List<ElementId> ids = (copyIds ?? new List<long>()).Select(ToId).Where(i => src.GetElement(i) != null).ToList();
+                if (ids.Count == 0) ids = TopLevelModel(src);
+                if (ids.Count == 0) throw new Exception("File không có đối tượng nào để đặt.");
+
+                // level của file nguồn -> đổi tên + cao độ theo level đích, để Revit dùng level có sẵn
+                using (var t = new Transaction(src, "dh2 khớp level"))
+                {
+                    t.Start();
+                    var sl = new FilteredElementCollector(src).OfClass(typeof(Level)).Cast<Level>().OrderBy(l => l.ProjectElevation).ToList();
+                    foreach (var l in sl) l.Name = "dh2-tmp-" + Guid.NewGuid().ToString("N").Substring(0, 8);
+                    var destNames = new HashSet<string>(destLevels.Select(l => l.Name));
+                    for (int i = 0; i < sl.Count; i++)
+                    {
+                        int j = start + i;
+                        if (j < destLevels.Count)
+                        {
+                            sl[i].Elevation += destLevels[j].ProjectElevation - sl[i].ProjectElevation;
+                            sl[i].Name = destLevels[j].Name;
+                        }
+                        else
+                        {
+                            string n = "dh2 Level " + (i + 1);
+                            while (destNames.Contains(n)) n += "'";
+                            sl[i].Name = n;
+                        }
+                    }
+                    t.Commit();
+                }
+
+                var opts = new CopyPasteOptions();
+                opts.SetDuplicateTypeNamesHandler(new UseDestinationTypes());
+                ICollection<ElementId> made;
+                using (var t = new Transaction(dest, "dh2 đặt đối tượng"))
+                {
+                    SilentFailures.Apply(t, new SilentFailures());
+                    t.Start();
+                    made = ElementTransformUtils.CopyElements(src, ids, dest, Transform.CreateTranslation(new XYZ(pt.X, pt.Y, 0)), opts);
+                    MergeNewLevels(dest, before, made);
+                    t.Commit();
+                }
+                try { uidoc.Selection.SetElementIds(made.Where(i => dest.GetElement(i) != null).ToList()); } catch { }
+                return made.Count;
+            }
+            finally { src.Close(false); }
+        }
+
+        /// <summary>Level Revit tự tạo thêm khi chép mà trùng cao độ với level có sẵn: chuyển đối tượng sang level có sẵn rồi xoá.</summary>
+        static void MergeNewLevels(Document doc, HashSet<ElementId> before, ICollection<ElementId> made)
+        {
+            var all = new FilteredElementCollector(doc).OfClass(typeof(Level)).Cast<Level>().ToList();
+            var old = all.Where(l => before.Contains(l.Id)).ToList();
+            var keep = new HashSet<ElementId>(made);
+            foreach (var id in made.ToList())
+                try { foreach (var d in doc.GetElement(id)?.GetDependentElements(null) ?? new List<ElementId>()) keep.Add(d); } catch { }
+            foreach (Level nl in all.Where(l => !before.Contains(l.Id)))
+            {
+                Level same = old.FirstOrDefault(o => Math.Abs(o.ProjectElevation - nl.ProjectElevation) < 1e-4);
+                if (same == null) continue;
+                foreach (ElementId id in keep)
+                {
+                    Element e = doc.GetElement(id);
+                    if (e == null) continue;
+                    foreach (Parameter p in e.Parameters)
+                        if (p.StorageType == StorageType.ElementId && !p.IsReadOnly && p.AsElementId() == nl.Id)
+                            try { p.Set(same.Id); } catch { }
+                }
+                var sub = new SubTransaction(doc);
+                sub.Start();
+                bool ok;
+                try { ok = !doc.Delete(nl.Id).Any(keep.Contains); } catch { ok = false; }
+                if (ok) sub.Commit(); else sub.RollBack();
+            }
+        }
+
+        /// <summary>Dự phòng khi catalog không có copy_ids: đối tượng mô hình không phụ thuộc đối tượng khác.</summary>
+        static List<ElementId> TopLevelModel(Document doc) =>
+            new FilteredElementCollector(doc).WhereElementIsNotElementType()
+                .Where(e => e.Category != null && e.Category.CategoryType == CategoryType.Model && !e.ViewSpecific
+                            && !(e is View) && !(e is Level) && !(e is Mullion) && !(e is Panel)
+                            && !(e is FamilyInstance fi && fi.SuperComponent != null)
+                            && !(e is Autodesk.Revit.DB.Architecture.StairsRun) && !(e is Autodesk.Revit.DB.Architecture.StairsLanding)
+                            && e.get_BoundingBox(null) != null)
+                .Select(e => e.Id).ToList();
+
+        static ElementId ToId(long v)
+        {
+#if R2024
+            return new ElementId(v);
+#else
+            return new ElementId((int)v);
+#endif
+        }
+
+        class UseDestinationTypes : IDuplicateTypeNamesHandler
+        {
+            public DuplicateTypeAction OnDuplicateTypeNamesFound(DuplicateTypeNamesHandlerArgs args) => DuplicateTypeAction.UseDestinationTypes;
         }
     }
 }

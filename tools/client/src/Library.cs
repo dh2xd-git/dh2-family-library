@@ -66,6 +66,9 @@ namespace Dh2.LibraryClient
         public string Id, Name, File, Cat, Brand, Ver, Asset, Sha1, Thumb, Path;
         public double SizeKb;
         public List<string> Types = new List<string>();
+        public string Kind;                                  // "rvt" = đối tượng hệ thống (lan can, ống…), còn lại là family
+        public List<long> CopyIds = new List<long>();        // id các đối tượng cần chép trong file .rvt
+        public bool IsRvt => Kind == "rvt";
         public string SearchText;      // bỏ dấu, chữ thường
         public string Folder;          // thư mục đầy đủ "Doors/Cửa nhôm"
         public string TopFolder => Folder.Split('/')[0];
@@ -164,8 +167,9 @@ namespace Dh2.LibraryClient
                 {
                     Id = o.S("id"), Name = o.S("name"), File = o.S("file"), Cat = o.S("cat"), Brand = o.S("brand"),
                     Ver = o.S("ver"), Asset = o.S("asset"), Sha1 = o.S("sha1"), Thumb = o.S("thumb"), Path = o.S("path"),
-                    SizeKb = o.N("size_kb")
+                    SizeKb = o.N("size_kb"), Kind = o.S("kind")
                 };
+                foreach (var x in o.A("copy_ids")) if (x is double dv) f.CopyIds.Add((long)dv);
                 if (string.IsNullOrEmpty(f.Id) || string.IsNullOrEmpty(f.File)) continue;
                 if (string.IsNullOrEmpty(f.Name)) f.Name = System.IO.Path.GetFileNameWithoutExtension(f.File);
                 foreach (var t in o.A("types").OfType<IDictionary<string, object>>())

@@ -13,7 +13,7 @@
     <Nullable>disable</Nullable>
     <PlatformTarget>x64</PlatformTarget>
     <GenerateAssemblyInfo>true</GenerateAssemblyInfo>
-    <Version>1.1.3</Version>
+    <Version>1.2.0</Version>
     <OutputPath>bin\$(Configuration)\Revit$(RevitVersion)\</OutputPath>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
     <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
@@ -37,6 +37,10 @@
     <UseWPF>true</UseWPF>
   </PropertyGroup>
   <!-- Revit 2020–2021 dùng API đơn vị cũ -->
+  <!-- Revit 2024+: ElementId dùng .Value (long) thay cho .IntegerValue -->
+  <PropertyGroup Condition="'$(RevitVersion)' &gt;= '2024'">
+    <DefineConstants>$(DefineConstants);R2024</DefineConstants>
+  </PropertyGroup>
   <PropertyGroup Condition="'$(RevitVersion)' &lt;= '2021'">
     <DefineConstants>$(DefineConstants);PRE2022</DefineConstants>
   </PropertyGroup>

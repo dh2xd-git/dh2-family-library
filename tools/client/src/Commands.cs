@@ -35,7 +35,13 @@ namespace Dh2.LibraryClient
                 switch (win.Action)
                 {
                     case LibAction.Place:
-                        RevitPlace.Place(uiapp, win.FilePath, win.SelectedType);
+                        if (win.Selected.IsRvt)
+                        {
+                            if (uidoc.Document.IsFamilyDocument) throw new Exception("Đối tượng hệ thống chỉ đặt được vào project. Mở project rồi bấm lại.");
+                            int n = RevitPlace.PlaceRvt(uiapp, win.FilePath, win.Selected.CopyIds);
+                            if (n == 0) return Result.Cancelled;
+                        }
+                        else RevitPlace.Place(uiapp, win.FilePath, win.SelectedType);
                         break;
 
                     case LibAction.Load:

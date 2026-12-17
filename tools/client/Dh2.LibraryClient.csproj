@@ -10,7 +10,7 @@
     <RevitVersion Condition="'$(RevitVersion)' == ''">2024</RevitVersion>
     <AssemblyName>Dh2.LibraryClient</AssemblyName>
     <RootNamespace>Dh2.LibraryClient</RootNamespace>
-    <Version>1.1.6</Version>
+    <Version>1.2.0</Version>
     <Company>dh2</Company>
     <Product>dh2 Library</Product>
     <Description>dh2 Family Library - add-in Revit cho người dùng thư viện</Description>
@@ -42,6 +42,10 @@
     <UseWPF>true</UseWPF>
   </PropertyGroup>
   <!-- Revit 2020–2021 dùng API đơn vị cũ (ParameterType/DisplayUnitType) -->
+  <!-- Revit 2024+: ElementId dùng .Value (long) -->
+  <PropertyGroup Condition="'$(RevitVersion)' &gt;= '2024'">
+    <DefineConstants>$(DefineConstants);R2024</DefineConstants>
+  </PropertyGroup>
   <PropertyGroup Condition="'$(RevitVersion)' &lt;= '2021'">
     <DefineConstants>$(DefineConstants);PRE2022</DefineConstants>
   </PropertyGroup>

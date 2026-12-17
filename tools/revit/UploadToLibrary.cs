@@ -176,7 +176,8 @@ namespace Dh2.FamilyLibrary
                 string oldAsset = (string)old?["asset"] ?? "";
                 string tag = old != null && !oldAsset.StartsWith("http") && oldAsset.Contains("/") ? oldAsset.Split('/')[0] : PickTag(fams);
 
-                if (!uploaded) { UploadAsset(EnsureRelease(tag), id + ".rfa", rfaPath); uploaded = true; }
+                string ext = Path.GetExtension(rfaPath).ToLowerInvariant();   // .rfa (family) hoặc .rvt (đối tượng hệ thống)
+                if (!uploaded) { UploadAsset(EnsureRelease(tag), id + ext, rfaPath); uploaded = true; }
 
                 var files = new List<KeyValuePair<string, byte[]>>();
                 JObject entry = BuildEntry(meta, rules, tag, displayName, exportDir, files);
@@ -224,8 +225,9 @@ namespace Dh2.FamilyLibrary
                 ["id"] = id, ["name"] = displayName, ["file"] = file,
                 ["cat"] = (string)cfg["category_names"]?[cat] ?? (cat.Length > 0 ? cat : "Khác"),
                 ["brand"] = m["brand"], ["ver"] = (string)m["revit"], ["size_kb"] = m["size_kb"],
-                ["asset"] = tag + "/" + id + ".rfa", ["sha1"] = m["sha1"]
+                ["asset"] = tag + "/" + id + (file.EndsWith(".rvt", StringComparison.OrdinalIgnoreCase) ? ".rvt" : ".rfa"), ["sha1"] = m["sha1"]
             };
+            if ((string)m["kind"] == "rvt") { e["kind"] = "rvt"; e["copy_ids"] = m["copy_ids"]; }   // đối tượng hệ thống: dh2 Library chép các id này
             string shard = id.Substring(id.Length - 2);
             var types = new JArray();
             int i = 0;

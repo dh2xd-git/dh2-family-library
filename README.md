@@ -118,10 +118,21 @@ D:\dh2-library\
 - Chỉ vài family thì dùng **Upload family** cho nhanh, không cần thư mục này.
 
 Chạy lệnh trong một Revit đang mở (project nào cũng được). Muốn dùng thư mục khác: sửa `Root` trong `ExportLibrary.cs` rồi build lại.
-Lệnh chạy lại được: family đã có `meta.json` sẽ bị bỏ qua. Với khoảng 13.000 family, nên chạy theo đợt (mỗi đợt vài nghìn) rồi khởi động lại Revit để giải phóng bộ nhớ. Lỗi được ghi vào `export\_errors.log`.
+Lệnh chạy lại được: family đã xuất mà file `.rfa` không đổi sẽ bị bỏ qua, file đã sửa thì xuất lại. Với khoảng 13.000 family, nên chạy theo đợt (mỗi đợt vài nghìn) rồi khởi động lại Revit để giải phóng bộ nhớ. Lỗi được ghi vào `export\_errors.log`.
 Family host trên tường hoặc mặt (face-based) không đặt thử được ở điểm (0,0,0), nên chỉ có ảnh, không có OBJ.
 
-## Bước 4: Tạo catalog và upload `.rfa`
+## Bước 4: Đưa lên web sau khi Xuất hàng loạt
+
+**Từ dh2 Git 1.1.3: không cần làm gì thêm.** Xuất xong, Revit hỏi **"Đưa N family lên web?"**:
+
+1. Bấm **Đưa lên web ngay**. Add-in dùng token đã lưu (lần Upload family trước) để đưa từng family lên: file `.rfa` vào GitHub Releases, ảnh/3D/thông số vào thư viện. Revit bận khoảng 10–30 giây mỗi family.
+2. Xong sẽ hiện **"Đã đưa lên web: N/N family"** và nút **Mở thư viện trên web**. Web cập nhật sau 1–2 phút.
+3. Bấm **Để sau** thì lần sau bấm Xuất hàng loạt, add-in hỏi lại các family chưa đưa lên. Family đã đưa lên được đánh dấu bằng file `published.txt` trong thư mục export của nó; sửa `.rfa` rồi xuất lại thì add-in hỏi đưa bản mới lên.
+4. Chưa có token đã lưu: bấm **Upload family** một lần để nhập token, rồi bấm lại Xuất hàng loạt. Lỗi (nếu có) ghi ở `export\_publish.log`.
+
+Thư mục family trên web lấy theo đường dẫn: `rfa\<Hãng>\<Thư mục>\[con]\tên.rfa` → hãng `<Hãng>`, thư mục `<Thư mục>/[con]`. Family đã có trên web (cùng hãng + tên file) sẽ được ghi đè, link chia sẻ giữ nguyên.
+
+**Cách cũ bằng Python** (khi nạp hàng nghìn family một lúc, nhanh hơn vì gộp commit; cần Python và GitHub CLI `gh`):
 
 ```bash
 cd tools/python

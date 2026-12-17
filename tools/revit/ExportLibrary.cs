@@ -102,7 +102,12 @@ namespace Dh2.FamilyLibrary
                     if (Regex.IsMatch(path, @"\.\d{4}\.rfa$", RegexOptions.IgnoreCase)) continue; // file backup
                     string id = MakeId(path);
                     string dir = Path.Combine(OutDir, id);
-                    if (File.Exists(Path.Combine(dir, "meta.json"))) { skip++; continue; }
+                    if (File.Exists(Path.Combine(dir, "meta.json")))
+                    {
+                        // đã xuất và file .rfa không đổi -> bỏ qua; file đã sửa -> xuất lại
+                        if (string.Equals(MetaSha1(dir), Sha1File(path), StringComparison.OrdinalIgnoreCase)) { skip++; continue; }
+                        try { Directory.Delete(dir, true); } catch { }
+                    }
                     string rel = path.Substring(SourceDir.Length).TrimStart('\\', '/').Replace('\\', '/');
                     try { ExportOne(app, proj, level, path, id, dir, rel); ok++; }
                     catch (Exception ex) { fail++; log.AppendLine(path + " :: " + ex.Message); }
@@ -111,8 +116,101 @@ namespace Dh2.FamilyLibrary
             finally { proj.Close(false); }
 
             File.WriteAllText(Path.Combine(OutDir, "_errors.log"), log.ToString(), Encoding.UTF8);
-            TaskDialog.Show("dh2 Family Library", $"Đã xuất: {ok}\nBỏ qua (đã có): {skip}\nLỗi: {fail}\n\n{OutDir}");
+
+            // ---- bước tiếp: đưa lên web ngay (thay cho build_catalog.py) ----
+            var pending = PendingPublish();
+            string summary = $"Đã xuất: {ok}   ·   Bỏ qua (không đổi): {skip}   ·   Lỗi: {fail}" + (fail > 0 ? "\nChi tiết lỗi: " + Path.Combine(OutDir, "_errors.log") : "");
+            if (pending.Count == 0)
+            {
+                TaskDialog.Show("dh2 Family Library", summary + "\n\nMọi family đã xuất đều đã có trên web.");
+                return Result.Succeeded;
+            }
+            var td = new TaskDialog("dh2 Family Library")
+            {
+                MainInstruction = $"Đưa {pending.Count} family lên web?",
+                MainContent = summary + $"\n\n{pending.Count} family chưa có trên web hoặc đã sửa so với bản trên web.",
+                FooterText = "Revit sẽ bận trong lúc upload (khoảng 10–30 giây mỗi family). Dùng token đã lưu khi Upload family."
+            };
+            td.AddCommandLink(TaskDialogCommandLinkId.CommandLink1, "Đưa lên web ngay", string.Join(", ", pending.Take(6).Select(x => x.Name)) + (pending.Count > 6 ? $" … (+{pending.Count - 6})" : ""));
+            td.AddCommandLink(TaskDialogCommandLinkId.CommandLink2, "Để sau", "Lần sau bấm Xuất hàng loạt, add-in sẽ hỏi lại.");
+            if (td.Show() != TaskDialogResult.CommandLink1) return Result.Succeeded;
+            PublishPending(pending);
             return Result.Succeeded;
+        }
+
+        // ================================================================ đưa lên web
+        class Pending { public string Dir, Rfa, Name, Folder, Sha1; }
+
+        /// <summary>Thư mục export có meta.json mà chưa đưa lên web (hoặc đã sửa sau lần đưa trước).</summary>
+        static List<Pending> PendingPublish()
+        {
+            var list = new List<Pending>();
+            if (!Directory.Exists(OutDir)) return list;
+            foreach (string dir in Directory.EnumerateDirectories(OutDir))
+            {
+                string metaFile = Path.Combine(dir, "meta.json");
+                if (!File.Exists(metaFile)) continue;
+                try
+                {
+                    var m = Newtonsoft.Json.Linq.JObject.Parse(File.ReadAllText(metaFile, Encoding.UTF8));
+                    string sha = (string)m["sha1"] ?? "", rel = (string)m["rel"] ?? "";
+                    string done = Path.Combine(dir, "published.txt");
+                    if (File.Exists(done) && File.ReadAllText(done).Trim() == sha) continue;
+                    string rfa = Path.Combine(SourceDir, rel.Replace('/', Path.DirectorySeparatorChar));
+                    if (!File.Exists(rfa)) continue;
+                    string[] seg = rel.Split('/');
+                    list.Add(new Pending
+                    {
+                        Dir = dir, Rfa = rfa, Sha1 = sha,
+                        Name = (string)m["name"] ?? Path.GetFileNameWithoutExtension(rfa),
+                        Folder = seg.Length > 2 ? string.Join("/", seg.Skip(1).Take(seg.Length - 2)) : null   // <Hãng>/<Thư mục>/…/tên.rfa
+                    });
+                }
+                catch { }
+            }
+            return list;
+        }
+
+        static void PublishPending(List<Pending> pending)
+        {
+            var cfg = LibrarySettings.Load();
+            if (string.IsNullOrWhiteSpace(cfg.Token))
+            {
+                TaskDialog.Show("dh2 Family Library", "Chưa có GitHub token đã lưu.\n\nBấm Upload family một lần (nhập token, có thể bấm Huỷ ở bước cuối), rồi bấm lại Xuất hàng loạt: add-in sẽ đưa các family này lên.");
+                return;
+            }
+            GitHubLibrary gh;
+            try { gh = new GitHubLibrary(cfg.Repo, cfg.Branch, cfg.Token); }
+            catch (Exception ex) { TaskDialog.Show("dh2 Family Library", ex.Message); return; }
+            int ok = 0; var errs = new StringBuilder();
+            foreach (var p in pending)
+            {
+                try
+                {
+                    gh.Publish(p.Dir, p.Rfa, p.Name, p.Folder);
+                    File.WriteAllText(Path.Combine(p.Dir, "published.txt"), p.Sha1);
+                    ok++;
+                }
+                catch (Exception ex) { errs.AppendLine(p.Name + " :: " + ex.Message); }
+            }
+            File.WriteAllText(Path.Combine(OutDir, "_publish.log"), errs.ToString(), Encoding.UTF8);
+            string web = GitHubLibrary.PagesUrlFor(cfg.Repo);
+            var td = new TaskDialog("dh2 Family Library")
+            {
+                MainInstruction = $"Đã đưa lên web: {ok}/{pending.Count} family",
+                MainContent = (errs.Length > 0 ? "Lỗi:\n" + errs.ToString().Trim() + "\n\n(" + Path.Combine(OutDir, "_publish.log") + ")\n\n" : "") +
+                              "Web cập nhật sau khoảng 1–2 phút.",
+                CommonButtons = TaskDialogCommonButtons.Close
+            };
+            td.AddCommandLink(TaskDialogCommandLinkId.CommandLink1, "Mở thư viện trên web");
+            if (td.Show() == TaskDialogResult.CommandLink1)
+                try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(web) { UseShellExecute = true }); } catch { }
+        }
+
+        static string MetaSha1(string dir)
+        {
+            try { return (string)Newtonsoft.Json.Linq.JObject.Parse(File.ReadAllText(Path.Combine(dir, "meta.json"), Encoding.UTF8))["sha1"] ?? ""; }
+            catch { return ""; }
         }
 
         /// <param name="rel">"&lt;Hãng&gt;/.../tên.rfa" — phần trước dấu / đầu tiên là hãng/nguồn.</param>

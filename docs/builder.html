@@ -685,6 +685,10 @@ $('#save').onclick = () => {
   $('#gRepo').value = guessRepo();
   try { const t = localStorage.getItem('dh2.token'); if (t) { $('#gToken').value = t; $('#gRemember').checked = true; } } catch (e) {}
   $('#gMsg').textContent = ''; $('#gDelete').hidden = !(CFG.visual || []).some(d => d.id === def.id);
+  let re = null; try { re = new RegExp(def.match, 'i'); } catch (e) {}
+  const auto = re ? CAT.families.filter(f => f.morph && re.test(f.file)) : [];
+  if (auto.length) $('#gMsg').innerHTML = `<span class="no"><b>Lưu ý:</b> ${auto.map(f => esc(f.name)).join(', ')} đã có <b>builder tự động</b> (hình chính xác từ Revit). Lưu builder này sẽ <b>thay</b> hình đó bằng các khối bạn dựng.</span><br>`
+    + `Nếu chỉ muốn <b>ẩn bớt tham số</b>, hãy đóng hộp thoại này và dùng <a href="index.html?admin=1#${encodeURIComponent(auto[0].id)}">chế độ quản trị trên thư viện</a> (nút 👁 trên từng ô).`;
   openModal('#mSave');
 };
 const b64e = s => btoa(unescape(encodeURIComponent(s)));

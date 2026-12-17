@@ -5,7 +5,8 @@
 Thư viện family Revit lưu trên GitHub, gồm:
 
 - **Web (GitHub Pages)**: tìm kiếm và lọc family, xem 3D trong trình duyệt. Với family có tham số, gõ thông số là hình 3D đổi theo ngay. Có nút tải `.rfa` và nút copy thông số sang Revit.
-- **Add-in Revit**: tải family từ GitHub và xem bằng `PreviewControl` (đúng hình học Revit). Đổi tham số trong cửa sổ preview rồi bấm Place Family.
+- **Add-in người dùng `dh2 Library`** (tab *dh2 Library*, Revit 2020 → 2027): duyệt thư viện ngay trong Revit, tải và đặt family, dán thông số từ web. Có **bộ cài .exe**, không cần build. Xem [Add-in cho người dùng](#add-in-cho-người-dùng-dh2-library).
+- **Add-in quản trị `dh2 Git`** (tab *dh2 Git*): upload, ghi đè, xoá family trên web, xuất hàng loạt. Chỉ người quản lý thư viện cần.
 
 ```
  Máy bạn                         GitHub                                  Người dùng
@@ -166,7 +167,7 @@ Bấm **dh2 Git → Xoá khỏi web**. Gõ tìm theo tên, file hoặc hãng, ti
 | Mức | Người nhận làm được gì | Bạn gửi gì | Người nhận cần |
 |---|---|---|---|
 | 1. Xem và tải | Tìm, xem 3D, nhập thông số, tải `.rfa` | Link web, hoặc link từng family (nút **Copy link**) | Trình duyệt. Không cần tài khoản |
-| 2. Dùng trong Revit | Preview thông số thật, Apply từ web, Place | Gói `dh2-addin-Revit2020.zip` | Chạy `install.bat`. Không cần token |
+| 2. Dùng trong Revit | Duyệt thư viện trong Revit, đặt family, dán thông số từ web | Link bộ cài **dh2-Library-Setup.exe** (xem dưới) | Chạy bộ cài. Không cần tài khoản hay token |
 | 3. Upload / xoá | Thêm, sửa, xoá family trên web | Lời mời Collaborator | Tài khoản GitHub + token **classic** |
 
 **Mức 1: gửi link**
@@ -174,11 +175,8 @@ Bấm **dh2 Git → Xoá khỏi web**. Gõ tìm theo tên, file hoặc hãng, ti
 - Một family: mở family đó rồi bấm **Copy link**. Link có dạng `…/dh2-family-library/?f=<id>`, người nhận bấm vào là mở thẳng family đó. Vào web bằng địa chỉ thường thì luôn hiện trang chủ trước.
 - Người nhận bấm **Tải .rfa**, rồi trong Revit vào **Insert → Load Family**.
 
-**Mức 2: gửi add-in (không cần build)**
-1. Chạy `tools\revit\build_and_install.bat` trên máy bạn. Script tạo thêm file `tools\revit\dist\dh2-addin-Revit2020.zip`.
-2. Đưa gói lên GitHub: repo → **Releases → Draft a new release** → *Choose a tag*: gõ `addin-v1` → **Create new tag**. Kéo thả file zip vào ô *Attach binaries* → **Publish release**.
-3. Gửi link: `https://github.com/dh2xd-git/dh2-family-library/releases/download/addin-v1/dh2-addin-Revit2020.zip`
-4. Người nhận làm 3 bước: giải nén, **đóng Revit**, double-click `install.bat`. Script tự gỡ chặn file tải từ Internet.
+**Mức 2: gửi add-in người dùng**
+Gửi link bộ cài: `https://github.com/dh2xd-git/dh2-family-library/releases/download/client/dh2-Library-Setup.exe` (hoặc bảo họ bấm **Tải bộ cài** ở mục *Add-in Revit* trên trang chủ). Xem chi tiết ở [Add-in cho người dùng](#add-in-cho-người-dùng-dh2-library).
 
 **Mức 3: cho phép upload / xoá**
 1. Repo → **Settings → Collaborators → Add people**, nhập username GitHub của người đó. Họ cần bấm chấp nhận trong email mời.
@@ -187,6 +185,33 @@ Bấm **dh2 Git → Xoá khỏi web**. Gõ tìm theo tên, file hoặc hãng, ti
 4. Collaborator có toàn quyền ghi, kể cả xoá family. Muốn gỡ quyền: **Settings → Collaborators → Remove**. Nếu nhóm lớn, nên chuyển repo sang một **Organization** (miễn phí) để phân quyền theo nhóm.
 
 > Repo đang ở chế độ public, nên ai có link cũng xem và tải được. Đừng đưa lên family có bản quyền hoặc thông tin nội bộ.
+
+## Add-in cho người dùng: dh2 Library
+
+Add-in riêng cho **người dùng thư viện**: chỉ xem và lấy family về Revit, không có upload hay xoá. Không cần tài khoản GitHub hay token. Mã nguồn ở `tools/client/`.
+
+**Cài đặt (người dùng)**
+1. Tải **[dh2-Library-Setup.exe](https://github.com/dh2xd-git/dh2-family-library/releases/download/client/dh2-Library-Setup.exe)** (link cố định, luôn là bản mới nhất).
+2. Đóng Revit, chạy file. Windows có thể báo *Windows protected your PC* vì bộ cài chưa ký số: bấm **More info → Run anyway**.
+3. Chọn phiên bản Revit (2020 → 2027; máy có bản nào sẽ được chọn sẵn) → **Cài đặt**. Cài cho người dùng hiện tại, không cần quyền Administrator.
+4. Mở Revit. Nếu Revit hỏi về add-in chưa ký số, chọn **Always Load**.
+5. Gỡ: **Settings → Apps → dh2 Library (Revit add-in)**. Cài tay (không dùng .exe): tải `dh2-Library-addin-files.zip` cùng trang, chép thư mục năm tương ứng vào `%AppData%\Autodesk\Revit\Addins\`.
+
+**Tab dh2 Library**
+
+| Nút | Làm gì |
+|---|---|
+| **Thư viện** | Cửa sổ duyệt thư viện: cây thư mục, tìm kiếm (gõ không dấu được), ảnh, chọn type. **Đặt vào dự án** (hoặc nhấp đúp / Enter), **Chỉnh thông số rồi đặt…** (xem hình thật, sửa thông số, đặt tên type mới), **Chỉ load vào dự án**, **Xem trên web**. Duyệt được cả khi chưa mở dự án. |
+| **Dán từ web** | Trên web chỉnh thông số → **Copy thông số cho Revit** → bấm nút này: tạo type mới đúng thông số, xem hình thật rồi đặt. |
+| **Mở web** | Mở thư viện trên trình duyệt. |
+| **Cài đặt** | Địa chỉ thư viện (mặc định thư viện dh2), dung lượng và nút xoá file đã tải, phiên bản, nút **Tải bản mới nhất**. |
+
+- File `.rfa` tải về một lần, lưu ở `%LocalAppData%\dh2\Library`, lần sau dùng lại ngay; chỉ tải lại khi thư viện có bản mới (so mã sha1). Mất mạng vẫn duyệt được bằng danh sách đã lưu.
+- Family lưu bằng Revit 2020 nên mở được trên mọi bản Revit mới hơn.
+
+**Cập nhật add-in (người quản lý)**
+- Sửa mã trong `tools/client/`, tăng `<Version>` trong `Dh2.LibraryClient.csproj`, push lên `main`. **GitHub Actions** (workflow *dh2 Library add-in*) tự build cho Revit 2020 → 2027, đóng gói bộ cài bằng Inno Setup và thay file trong Release **client**. Link tải không đổi.
+- Muốn build trên máy: cài .NET 8 SDK, .NET 10 SDK (cho Revit 2027) và Inno Setup 6, rồi chạy `tools\client\build_installer.bat`. Kết quả ở `tools\client\installer\output\`.
 
 ## Chế độ quản trị: ẩn Builder, ẩn tham số, chỉ hiện hình
 

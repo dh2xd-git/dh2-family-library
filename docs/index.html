@@ -718,7 +718,7 @@ function valuesFor(entry, typeIdx) {
 
 /* ---------- Cây thư mục (giống thư viện Revit) ---------- */
 let FOLD = {tree:[], map:{}}, selPath = '', hideEmpty = false, openSet = new Set();
-try { selPath = localStorage.getItem('dh2.folder') || ''; hideEmpty = localStorage.getItem('dh2.hideEmpty') === '1'; openSet = new Set(JSON.parse(localStorage.getItem('dh2.open') || '[]')); } catch (e) {}
+try { selPath = ''; hideEmpty = localStorage.getItem('dh2.hideEmpty') === '1'; openSet = new Set(JSON.parse(localStorage.getItem('dh2.open') || '[]')); } catch (e) {}
 const saveTree = () => { try { localStorage.setItem('dh2.folder', selPath); localStorage.setItem('dh2.hideEmpty', hideEmpty ? '1' : '0'); localStorage.setItem('dh2.open', JSON.stringify([...openSet])); } catch (e) {} };
 const pathOf = f => String(f.path || (FOLD.map || {})[f.cat] || f.cat || 'Khác').split('/').map(x => x.trim()).filter(Boolean).join('/');
 const FOLDER = '<svg width="18" height="15" viewBox="0 0 18 15" aria-hidden="true"><path d="M1 2.2C1 1.5 1.5 1 2.2 1h4.3l1.6 2h7.7c.7 0 1.2.5 1.2 1.2v8.6c0 .7-.5 1.2-1.2 1.2H2.2C1.5 14 1 13.5 1 12.8z" fill="#1f3f4a"/><path d="M1 5.2h16v7.6c0 .7-.5 1.2-1.2 1.2H2.2C1.5 14 1 13.5 1 12.8z" fill="#355254"/></svg>';
@@ -781,7 +781,7 @@ function refresh() {
     const p = parts.slice(0, i + 1).join('/');
     return ' › ' + (i === parts.length - 1 ? `<b>${esc(x)}</b>` : `<button type="button" data-p="${esc(p)}">${esc(x)}</button>`);
   }).join('') + ` <span>· ${shown.length} family</span>`;
-  $('#count').textContent = `${shown.length.toLocaleString('vi-VN')} kết quả`;
+  $('#count').textContent = q.length ? `${shown.length.toLocaleString('vi-VN')} kết quả` : '';   // chỉ hiện khi đang tìm
   $('#cards').innerHTML = shown.length ? '' : '<p class="empty">Không có family khớp bộ lọc.</p>';
   page = 0; more();
 }
@@ -1114,8 +1114,13 @@ $('#brands').addEventListener('click', e => {
   off.brand = new Set(CAT.families.map(f => f.brand).filter(x => x !== b.dataset.brand));
   buildFilters(); refresh(); goLib();
 });
-let libJumped = false;
-$('#q').addEventListener('input', () => { if (!libJumped && $('#q').value.trim() && $('#lib').getBoundingClientRect().top > innerHeight * .5) { libJumped = true; goLib(); } });
+// Gõ tìm kiếm ở bất cứ đâu: tìm trong TẤT CẢ thư mục và tự cuộn tới khung thư viện
+$('#q').addEventListener('input', () => {
+  if (!$('#q').value.trim()) return;
+  if (selPath) { selPath = ''; saveTree(); refresh(); }
+  const top = $('.app').getBoundingClientRect().top;
+  if (top > 120 || top < -40) goLib();
+});
 
 /* =========================================================
    5. KHỞI ĐỘNG

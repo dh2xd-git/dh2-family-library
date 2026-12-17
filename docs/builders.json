@@ -311,6 +311,16 @@
         "d1",
         "1.DayCanh"
       ]
+    },
+    "dl-quattran-den-6canh-2bf77795": {
+      "hide": [
+        "FARO_Category",
+        "FARO_Ref_Accessory",
+        "FARO_Last Actualization Date",
+        "Default Elevation",
+        "FARO_Ref",
+        "FARO_EAN"
+      ]
     }
   },
   "hero": "thang-th-p-c-l-ng-b-o-v-chi-u-ngh-13bfbd45",

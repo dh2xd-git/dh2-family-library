@@ -29,15 +29,66 @@ namespace Dh2.FamilyLibrary
     [Transaction(TransactionMode.Manual)]
     public class ExportLibraryCommand : IExternalCommand
     {
-        // ---- SỬA 2 ĐƯỜNG DẪN NÀY ----
-        // Cấu trúc gợi ý: rfa\<Hãng>\<nhóm>\*.rfa  (thư mục cấp 1 = hãng/nguồn, dùng cho bộ lọc web)
-        public static string SourceDir = @"D:\dh2-library\rfa";
-        public static string OutDir = @"D:\dh2-library\export";
+        // Thư mục gốc: D:\dh2-library (máy không có ổ D thì Documents\dh2-library)
+        //   rfa\<Hãng>\<Thư mục Revit>\[thư mục con]\*.rfa   -> nguồn
+        //   export\                                         -> kết quả cho build_catalog.py
+        // Thư mục rfa chưa có thì lệnh tự tạo sẵn cấu trúc mẫu và mở ra.
+        public static string Root = Directory.Exists(@"D:\")
+            ? @"D:\dh2-library"
+            : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "dh2-library");
+        public static string SourceDir = Path.Combine(Root, "rfa");
+        public static string OutDir = Path.Combine(Root, "export");
+
+        // Tên thư mục cấp 2 nên trùng cây thư mục trên web (docs/folders.json) để family vào đúng chỗ
+        static readonly string[] SampleFolders = { "Casework", "Doors", "Electrical", "Furniture", "Generic Models", "Lighting",
+            "Mechanical", "Plumbing", "Railings", "Specialty Equipment", "Structural Columns", "Structural Framing", "Windows" };
+
+        /// <summary>Tạo rfa\dh2\<thư mục mẫu> + HUONG-DAN.txt rồi mở thư mục.</summary>
+        static void CreateSample()
+        {
+            foreach (string f in SampleFolders) Directory.CreateDirectory(Path.Combine(SourceDir, "dh2", f));
+            Directory.CreateDirectory(OutDir);
+            File.WriteAllText(Path.Combine(SourceDir, "HUONG-DAN.txt"),
+                "dh2 Family Library - thư mục nguồn cho lệnh Xuất hàng loạt (tab dh2 Git)\r\n\r\n" +
+                "Cấu trúc:\r\n" +
+                "  " + SourceDir + "\\<Hãng>\\<Thư mục Revit>\\[thư mục con]\\tên family.rfa\r\n\r\n" +
+                "Ví dụ:\r\n" +
+                "  rfa\\dh2\\Doors\\Cửa nhôm\\Cửa đi 2 cánh.rfa     -> hãng dh2, thư mục web Doors › Cửa nhôm\r\n" +
+                "  rfa\\Xingfa\\Windows\\Cửa sổ mở quay.rfa        -> hãng Xingfa, thư mục web Windows\r\n\r\n" +
+                "- Thư mục cấp 1 = hãng / nguồn (bộ lọc Hãng trên web). Thêm hãng: tạo thư mục mới cạnh 'dh2'.\r\n" +
+                "- Thư mục cấp 2 = thư mục trên web, nên đặt đúng tên như thư viện Revit:\r\n    " +
+                "Annotations, Casework, Columns, Detail Items, Doors, Electrical, Entourage, Fire Protection, Furniture, " +
+                "Furniture System, Generic Models, Lighting, Mass, Mechanical, Openings, Pipe, Planting, Plumbing, Profiles, " +
+                "Railings, Site, Specialty Equipment, Structural Columns, Structural Connections, Structural Foundations, " +
+                "Structural Framing, Structural Trusses, Windows ...\r\n" +
+                "  Tên khác (vd 'Hàng rào') vẫn được, web sẽ thêm thư mục mới.\r\n" +
+                "- Thư mục cấp 3 trở xuống (tuỳ ý) = thư mục con trên web.\r\n" +
+                "- Thư mục trống không sao, cứ để.\r\n" +
+                "- Chép file .rfa vào xong, quay lại Revit bấm Xuất hàng loạt. Kết quả ở " + OutDir + "\r\n" +
+                "- Chỉ vài family thì dùng nút Upload family cho nhanh, không cần thư mục này.\r\n",
+                new UTF8Encoding(true));
+            try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(SourceDir) { UseShellExecute = true }); } catch { }
+        }
         public static double MeshDetail = 0.3;   // 0..1, càng cao lưới càng mịn, file OBJ càng nặng
 
         public Result Execute(ExternalCommandData data, ref string message, ElementSet elements)
         {
             Application app = data.Application.Application;
+            if (!Directory.Exists(SourceDir))
+            {
+                CreateSample();
+                TaskDialog.Show("dh2 Family Library",
+                    "Chưa có thư mục nguồn, đã tạo sẵn:\n" + SourceDir + "\\dh2\\<Doors, Casework, Generic Models…>\n\n" +
+                    "Chép file .rfa vào đúng thư mục (xem HUONG-DAN.txt vừa mở), rồi bấm Xuất hàng loạt lần nữa.\n\n" +
+                    "Cấu trúc: rfa\\<Hãng>\\<Thư mục Revit>\\[thư mục con]\\tên.rfa");
+                return Result.Cancelled;
+            }
+            if (!Directory.EnumerateFiles(SourceDir, "*.rfa", SearchOption.AllDirectories).Any())
+            {
+                try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(SourceDir) { UseShellExecute = true }); } catch { }
+                TaskDialog.Show("dh2 Family Library", "Thư mục " + SourceDir + " chưa có file .rfa nào.\n\nChép family vào rfa\\<Hãng>\\<Thư mục Revit>\\… (xem HUONG-DAN.txt) rồi bấm lại.");
+                return Result.Cancelled;
+            }
             Directory.CreateDirectory(OutDir);
             var log = new StringBuilder();
             int ok = 0, skip = 0, fail = 0;

@@ -1,6 +1,7 @@
 // =====================================================================
 //  dh2 Library — TabLogo.cs
-//  Gắn logo dh2 xanh ngọc bên cạnh chữ "dh2 Library" trên thanh tab ribbon.
+//  Trên thanh tab ribbon: hiện [logo dh2 xanh ngọc] + "Library" thay cho chữ "dh2 Library"
+//  (tên tab thật trong Revit vẫn là "dh2 Library").
 //  Revit API không có icon cho tab, nên tìm chỗ hiển thị tên tab trong giao diện WPF
 //  của ribbon (Autodesk.Windows.ComponentManager.Ribbon, lấy qua reflection) rồi chèn hình.
 //  Tên tab có thể nằm trong TextBlock, AccessText hoặc ContentPresenter tuỳ phiên bản Revit:
@@ -24,7 +25,8 @@ namespace Dh2.LibraryClient
     static class TabLogo
     {
         const string Mark = "dh2-tab-logo";            // khoá dùng chung giữa các bản core (AppDomain)
-        const string Cur = "dh2-tab-logo:2";           // nhãn gắn trên phần tử; đổi kiểu logo thì tăng số
+        const string Cur = "dh2-tab-logo:3";           // nhãn gắn trên phần tử; đổi kiểu logo thì tăng số
+        const string Shown = "Library";                // chữ hiện cạnh logo (logo thay cho chữ "dh2")
         static bool Tagged(object tag) => tag is string t && (t == Mark || t.StartsWith(Mark + ":"));   // cả nhãn của bản 1.1.3
         static readonly Stopwatch Clock = Stopwatch.StartNew();
         static long _next;
@@ -69,10 +71,10 @@ namespace Dh2.LibraryClient
                 {
                     case StackPanel row when Tagged(row.Tag):
                         found++;                                                  // đã gắn từ lần trước
-                        if (row.Tag as string != Cur && row.Children.Count > 0)  // kiểu logo cũ -> thay
+                        if (row.Tag as string != Cur)                             // kiểu logo cũ -> làm lại
                         {
                             double fs = (row.Children.OfType<TextBlock>().FirstOrDefault()?.FontSize) ?? 12;
-                            row.Children.RemoveAt(0); row.Children.Insert(0, Logo(fs)); row.Tag = Cur;
+                            Fill(row, fs);
                         }
                         break;
                     case TextBlock old when Tagged(old.Tag):
@@ -101,7 +103,7 @@ namespace Dh2.LibraryClient
         {
             tb.Inlines.Clear();
             tb.Inlines.Add(new InlineUIContainer(Logo(tb.FontSize)) { BaselineAlignment = BaselineAlignment.Center });
-            tb.Inlines.Add(new Run(App.TabName));
+            tb.Inlines.Add(new Run(Shown));
             tb.Tag = Cur;
         }
 
@@ -120,10 +122,17 @@ namespace Dh2.LibraryClient
 
         static StackPanel Row(double fs)
         {
-            var row = new StackPanel { Orientation = Orientation.Horizontal, Tag = Cur };
-            row.Children.Add(Logo(fs));
-            row.Children.Add(new TextBlock { Text = App.TabName, VerticalAlignment = VerticalAlignment.Center });
+            var row = new StackPanel { Orientation = Orientation.Horizontal };
+            Fill(row, fs);
             return row;
+        }
+
+        static void Fill(StackPanel row, double fs)
+        {
+            row.Children.Clear();
+            row.Children.Add(Logo(fs));
+            row.Children.Add(new TextBlock { Text = Shown, VerticalAlignment = VerticalAlignment.Center });
+            row.Tag = Cur;
         }
 
         /// <summary>Màu logo trên tab: xanh ngọc đậm, đọc rõ trên ribbon tối lẫn sáng.</summary>

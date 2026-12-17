@@ -33,7 +33,7 @@ Thư viện family Revit lưu trên GitHub, gồm:
 
 1. Tạo tài khoản GitHub, cài **Git**, **GitHub CLI** (`gh`) và **Python 3**.
 2. Đăng nhập CLI: `gh auth login`.
-3. Sắp xếp family trên máy theo dạng `D:\dh2-library\rfa\<Hãng>\<nhóm>\*.rfa`. Thư mục cấp 1 sẽ thành bộ lọc **Hãng / nguồn** trên web.
+3. Sắp xếp family trên máy theo dạng `D:\dh2-library\rfa\<Hãng>\<Thư mục Revit>\*.rfa` (xem [Tạo thư mục đúng vị trí](#bước-3b-xuất-dữ-liệu-từ-revit)). Thư mục cấp 1 sẽ thành bộ lọc **Hãng / nguồn** trên web.
 
 ## Bước 2: Tạo repo và bật web
 
@@ -91,7 +91,33 @@ Lần build đầu cần Internet để tải gói NuGet. Nếu máy đã cài R
 | `UploadToLibrary.cs` | `UploadFamilyCommand` | **Upload 1 family từ Revit lên web bằng 1 nút** (xem Bước 4b) |
 | `UploadToLibrary.cs` | `RemoveFamilyCommand` | **Xoá family khỏi web**: chọn trong danh sách → xoá file .rfa trên Releases + catalog + ảnh + OBJ (1 commit) |
 
-Sửa `SourceDir` và `OutDir` trong `ExportLibrary.cs`, rồi chạy lệnh **ExportLibrary** trong một Revit đang mở (project nào cũng được).
+**Tạo thư mục đúng vị trí cho Xuất hàng loạt**
+
+Lệnh **Xuất hàng loạt** (tab dh2 Git) đọc family từ `D:\dh2-library\rfa` và ghi kết quả vào `D:\dh2-library\export`. Máy không có ổ D thì dùng `Documents\dh2-library`. Từ dh2 Git 1.1.1, bấm lệnh khi chưa có thư mục `rfa` thì add-in **tự tạo sẵn cấu trúc mẫu**, mở thư mục ra và kèm file `HUONG-DAN.txt`.
+
+```
+D:\dh2-library\
+├─ rfa\                              ← chép family vào đây
+│  ├─ dh2\                           ← cấp 1: HÃNG / NGUỒN (bộ lọc Hãng trên web)
+│  │  ├─ Doors\                      ← cấp 2: THƯ MỤC trên web (tên như thư viện Revit)
+│  │  │  ├─ Cửa nhôm\                ← cấp 3+: thư mục con (tuỳ ý)
+│  │  │  │  └─ Cửa đi 2 cánh.rfa
+│  │  │  └─ Cửa gỗ 1 cánh.rfa
+│  │  ├─ Casework\
+│  │  └─ Generic Models\
+│  └─ Xingfa\
+│     └─ Windows\
+│        └─ Cửa sổ mở quay.rfa
+└─ export\                           ← add-in ghi kết quả (đừng sửa tay)
+```
+
+- **Cấp 1 = hãng/nguồn**: `dh2`, `Xingfa`… Thêm hãng thì tạo thư mục mới cạnh `dh2`.
+- **Cấp 2 = thư mục trên web**: nên đặt đúng tên như thư viện Revit để family vào đúng chỗ trong cây thư mục: `Casework`, `Doors`, `Electrical`, `Furniture`, `Generic Models`, `Lighting`, `Mechanical`, `Plumbing`, `Railings`, `Specialty Equipment`, `Structural Columns`, `Structural Framing`, `Windows`… (đủ danh sách trong `docs/folders.json`). Tên khác (vd `Hàng rào`) vẫn được, web thêm thư mục mới.
+- **Cấp 3 trở xuống**: thư mục con trên web, tuỳ ý.
+- File backup của Revit (`tên.0001.rfa`) tự bỏ qua. Thư mục trống để nguyên không sao.
+- Chỉ vài family thì dùng **Upload family** cho nhanh, không cần thư mục này.
+
+Chạy lệnh trong một Revit đang mở (project nào cũng được). Muốn dùng thư mục khác: sửa `Root` trong `ExportLibrary.cs` rồi build lại.
 Lệnh chạy lại được: family đã có `meta.json` sẽ bị bỏ qua. Với khoảng 13.000 family, nên chạy theo đợt (mỗi đợt vài nghìn) rồi khởi động lại Revit để giải phóng bộ nhớ. Lỗi được ghi vào `export\_errors.log`.
 Family host trên tường hoặc mặt (face-based) không đặt thử được ở điểm (0,0,0), nên chỉ có ảnh, không có OBJ.
 

@@ -38,7 +38,7 @@ namespace Dh2.FamilyLibrary
                 Btn("dh2Remove", "Xoá khỏi web", typeof(RemoveFamilyCommand), "trash", red,
                     "Chọn family trong danh sách để xoá khỏi web (xoá cả file .rfa trên GitHub Releases).", null, ALWAYS),
                 Btn("dh2Export", "Xuất hàng loạt", typeof(ExportLibraryCommand), "layers", slate,
-                    "Xuất hàng loạt mọi family trong thư mục SourceDir để nạp bằng build_catalog.py.", null, ALWAYS));
+                    "Xuất hàng loạt mọi family trong D:\\dh2-library\\rfa (chưa có thì tự tạo cấu trúc mẫu) để nạp bằng build_catalog.py.", null, ALWAYS));
 
             RibbonPanel use = app.CreateRibbonPanel(TabName, "Dùng family");
             use.AddItem(Btn("dh2Apply", "Apply\ntừ web", typeof(ApplyFromClipboardCommand), "clipboard", green,

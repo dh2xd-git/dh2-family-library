@@ -265,6 +265,12 @@
         "LEAF_W",
         "FRAME"
       ]
+    },
+    "dh2-opcot-5eaecf7c": {
+      "hide": [
+        "x1.5",
+        "x2"
+      ]
     }
   }
 }

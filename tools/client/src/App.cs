@@ -61,6 +61,7 @@ namespace Dh2.LibraryClient
                 else if (small.Count == 3) panel.AddStackedItems(Data(small[0]), Data(small[1]), Data(small[2]));
                 else foreach (var sp in small) panel.AddItem(Data(sp));
             }
+            TabLogo.Hook(app);          // logo xanh ngọc cạnh chữ "dh2 Library" trên thanh tab
             return Result.Succeeded;
         }
 
@@ -72,6 +73,7 @@ namespace Dh2.LibraryClient
         /// </summary>
         public static void Refresh(UIApplication uiapp)
         {
+            TabLogo.Hook(uiapp);
             var panels = uiapp.GetRibbonPanels(TabName);
             foreach (var sp in Specs())
             {

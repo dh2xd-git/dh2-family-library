@@ -250,6 +250,7 @@ Góc trên hiện nhãn vàng **Quản trị ✕**, bấm vào để thoát (ho�
 
 - Mỗi ô thông số có nút **👁**. Bấm để **ẩn ô đó với người xem**. Tham số vẫn dùng để dựng hình, ô bị ẩn hiện mờ với dấu ◌.
 - Tick **Chỉ hiện hình**: người xem chỉ thấy hình 3D và hình chiếu 2D, không có bảng thông số.
+- **Quản lý mục "Phân loại theo thư mục" ở trang chủ**: bấm **Quản lý mục phân loại** (dưới tiêu đề mục). Mỗi dòng chọn **icon**, **tên hiển thị**, **thư mục** (cả thư mục con, vd `Doors/Cửa nhôm`), sắp thứ tự bằng ↑ ↓, ✕ để bỏ. **+ Thêm mọi thư mục có family** để nạp nhanh, **Tự động** để quay về danh sách tự chọn, tick **Ẩn mục chưa có family**. Bấm **Áp dụng và lưu lên GitHub** (lưu vào `docs/builders.json` mục `cats`). Xoá hết mục rồi lưu = trở về tự động.
 - **Đổi Family nổi bật ở trang chủ**: mở family muốn đưa lên, bấm **☆ Nổi bật** (thành ★). Tối đa 3; muốn đổi thì mở family đang ★ và bấm lại để bỏ. Nút **Ảnh lớn** chọn family cho ảnh lớn ở khung giới thiệu. Xong bấm **Lưu hiển thị lên GitHub** (lưu vào `docs/builders.json` mục `featured` và `hero`). Chưa ghim đủ 3 thì phần còn lại tự lấy family mới upload nhất.
 - Bấm **Lưu hiển thị lên GitHub** (dùng token của add-in). Cài đặt được ghi vào mục `display` của `docs/builders.json`, người xem thấy thay đổi sau 1–2 phút.
 - Với builder trực quan, có thể ẩn tham số ngay trong trang Builder (ô **Trên web → Ẩn (chỉ dùng cho hình)**). Cách này áp cho mọi family dùng builder đó.

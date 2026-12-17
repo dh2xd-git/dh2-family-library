@@ -441,8 +441,8 @@ const BUILDERS = {
    2. THREE.JS — viewer chính + renderer nhỏ để chụp thumbnail
    ========================================================= */
 const MAT = {
-  body:   new THREE.MeshStandardMaterial({color:0xb7c0ca, metalness:.3, roughness:.55}),
-  dark:   new THREE.MeshStandardMaterial({color:0x66717d, metalness:.3, roughness:.6}),
+  body:   new THREE.MeshStandardMaterial({color:0xd2d8de, metalness:.1, roughness:.6}),   // ghi sáng
+  dark:   new THREE.MeshStandardMaterial({color:0x8e99a3, metalness:.1, roughness:.6}),
   grille: new THREE.MeshStandardMaterial({color:0xf0f2f5, metalness:.1, roughness:.7}),
   conn:   new THREE.MeshStandardMaterial({color:0x2f8fdc, metalness:.2, roughness:.5}),
   white:  new THREE.MeshBasicMaterial({color:0xffffff, polygonOffset:true, polygonOffsetFactor:1, polygonOffsetUnits:1}),
@@ -540,7 +540,7 @@ const renderer = new THREE.WebGLRenderer({antialias:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 host.appendChild(renderer.domElement);
 const scene = new THREE.Scene();
-scene.add(new THREE.HemisphereLight(0xffffff, 0x8090a0, .95));
+scene.add(new THREE.HemisphereLight(0xffffff, 0x9aa6b0, .95));
 const sun = new THREE.DirectionalLight(0xffffff, .75); sun.position.set(.6, 1, .8); scene.add(sun);
 const root = new THREE.Group(); root.rotation.x = -Math.PI / 2; scene.add(root);  // Revit Z-up → three Y-up
 const camera = new THREE.PerspectiveCamera(35, 1, 1, 1e6);
@@ -654,7 +654,7 @@ renderer.setAnimationLoop(() => { controls.update(); renderer.render(scene, came
 const tr = new THREE.WebGLRenderer({antialias:true, alpha:true, preserveDrawingBuffer:true});
 tr.setSize(192, 144); tr.setPixelRatio(1);
 const tScene = new THREE.Scene();
-tScene.add(new THREE.HemisphereLight(0xffffff, 0x8090a0, .95));
+tScene.add(new THREE.HemisphereLight(0xffffff, 0x9aa6b0, .95));
 const tSun = new THREE.DirectionalLight(0xffffff, .75); tSun.position.set(.6, 1, .8); tScene.add(tSun);
 const tRoot = new THREE.Group(); tRoot.rotation.x = -Math.PI / 2; tScene.add(tRoot);
 const tCam = new THREE.PerspectiveCamera(30, 192 / 144, 1, 1e6);

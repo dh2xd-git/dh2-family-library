@@ -6,3 +6,5 @@ dist/
 __pycache__/
 tools/client/installer/stage/
 tools/client/installer/output/
+tools/revit/installer/stage/
+tools/revit/installer/output/

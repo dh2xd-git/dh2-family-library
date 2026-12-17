@@ -1,0 +1,91 @@
+# Build add-in QUẢN TRỊ "dh2 Git" cho Revit 2020+ và đóng gói bộ cài.
+# Chạy khi tools/revit thay đổi (hoặc bấm Run workflow ở tab Actions).
+# Kết quả: Release "git-addin" → dh2-Git-Setup.exe (link cố định).
+name: dh2 Git add-in
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'tools/revit/**'
+      - '.github/workflows/git-addin.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            8.0.x
+            10.0.x
+
+      - name: Build từng phiên bản Revit
+        shell: pwsh
+        working-directory: tools/revit
+        run: |
+          $built = @()
+          foreach ($v in 2020..2027) {
+            Write-Host "::group::Revit $v"
+            if (Test-Path obj) { Remove-Item obj -Recurse -Force }
+            dotnet build Dh2.FamilyLibrary.csproj -c Release -p:RevitVersion=$v -p:UseNuGetRevit=true -nologo
+            $code = $LASTEXITCODE
+            Write-Host "::endgroup::"
+            if ($code -ne 0) { throw "Build cho Revit $v lỗi" }
+            New-Item -ItemType Directory -Force "installer/stage/$v" | Out-Null
+            Copy-Item "bin/Release/Revit$v/Dh2.FamilyLibrary.dll" "installer/stage/$v/"
+            Copy-Item "bin/Release/Revit$v/Newtonsoft.Json.dll" "installer/stage/$v/"
+            $built += $v
+          }
+          $ver = ([xml](Get-Content Dh2.FamilyLibrary.csproj)).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
+          "APPVER=$ver" >> $env:GITHUB_ENV
+          "REVITS=$($built[0])–$($built[-1])" >> $env:GITHUB_ENV
+          exit 0
+
+      - name: Đóng gói bộ cài (Inno Setup)
+        shell: pwsh
+        working-directory: tools/revit
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress | Out-Null }
+          & $iscc /Qp "/DAppVer=$env:APPVER" installer/dh2-git.iss
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup lỗi" }
+          $z = "installer/output/zip"
+          foreach ($d in Get-ChildItem installer/stage -Directory) {
+            New-Item -ItemType Directory -Force "$z/$($d.Name)/dh2Git" | Out-Null
+            Copy-Item "$($d.FullName)/*.dll" "$z/$($d.Name)/dh2Git/"
+            Copy-Item Dh2FamilyLibrary.addin "$z/$($d.Name)/"
+          }
+          Copy-Item install.bat "$z/"
+          Compress-Archive -Path "$z/*" -DestinationPath installer/output/dh2-Git-addin-files.zip -Force
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dh2-Git-Setup
+          path: |
+            tools/revit/installer/output/dh2-Git-Setup.exe
+            tools/revit/installer/output/dh2-Git-addin-files.zip
+
+      - name: Đưa lên Release "git-addin"
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: git-addin
+          name: dh2 Git add-in ${{ env.APPVER }} — quản trị thư viện (Revit ${{ env.REVITS }})
+          make_latest: false
+          body: |
+            **Add-in QUẢN TRỊ dh2 Family Library** — tab *dh2 Git*: upload, ghi đè, xoá family trên web, xuất hàng loạt.
+            Người chỉ lấy family về dùng: cài **dh2 Library** (Release *client*).
+
+            - Tải **dh2-Git-Setup.exe**, đóng Revit, chạy và chọn phiên bản Revit (máy có bản nào sẽ được chọn sẵn). Không cần quyền Administrator.
+            - Cài tay: giải nén *dh2-Git-addin-files.zip*, chạy `install.bat`.
+
+            Bản build tự động từ commit ${{ github.sha }}.
+          files: |
+            tools/revit/installer/output/dh2-Git-Setup.exe
+            tools/revit/installer/output/dh2-Git-addin-files.zip

@@ -223,6 +223,7 @@ namespace Dh2.FamilyLibrary
 
             Document fam = app.OpenDocumentFile(path);
             Family loaded;
+            bool has3D = true;
             try
             {
                 if (!fam.IsFamilyDocument) throw new Exception("Không phải family document");
@@ -246,6 +247,7 @@ namespace Dh2.FamilyLibrary
                     types.Add(new Dictionary<string, object> { ["name"] = (ft.Name ?? "").Trim(), ["v"] = v });
                 }
                 category = fam.OwnerFamily.FamilyCategory?.Name ?? "";
+                has3D = Has3DForms(fam);
                 // Builder tự động: đo ảnh hưởng của từng tham số lên hình học (xem MorphExporter.cs)
                 try { if (MorphExporter.Enabled && MorphExporter.Export(fam, Path.Combine(dir, "morph.json"))) morph = "morph.json"; }
                 catch { morph = null; }
@@ -269,7 +271,12 @@ namespace Dh2.FamilyLibrary
                 }
                 catch { /* một số family không có preview */ }
                 if (ExportGeometry(proj, level, sym, Path.Combine(dir, i + ".obj"))) t["obj"] = i + ".obj";
+                else if (!has3D && ExportPlanImage(proj, level, sym, Path.Combine(dir, i + "-plan.png"), Path.Combine(dir, i + ".png")))
+                {   // family chỉ có nét 2D: ảnh lấy theo mặt bằng (thay cho preview 3D trống)
+                    t["plan"] = i + "-plan.png"; t["png"] = i + ".png";
+                }
             }
+            bool is2d = types.Any(x => x.ContainsKey("plan")) && !types.Any(x => x.ContainsKey("obj"));
             types.RemoveAll(x => (string)x["name"] == "");
             using (var tx = new Transaction(proj, "dh2 cleanup")) { tx.Start(); proj.Delete(loaded.Id); tx.Commit(); }
 
@@ -280,7 +287,7 @@ namespace Dh2.FamilyLibrary
                 ["brand"] = rel.Contains("/") ? rel.Substring(0, rel.IndexOf('/')) : "Khác",
                 ["category"] = category, ["revit"] = app.VersionNumber,
                 ["size_kb"] = (int)Math.Ceiling(fi.Length / 1024.0), ["sha1"] = Sha1File(path),
-                ["params"] = defs, ["types"] = types, ["morph"] = morph
+                ["params"] = defs, ["types"] = types, ["morph"] = morph, ["is2d"] = is2d
             };
             File.WriteAllText(Path.Combine(dir, "meta.json"), Json.Write(meta), new UTF8Encoding(false));
         }
@@ -322,6 +329,125 @@ namespace Dh2.FamilyLibrary
                 }
             }
             return false;   // không đặt được (vd. host vào trần): chỉ có ảnh preview
+        }
+
+        /// <summary>Family có khối 3D không (extrusion, blend, sweep…, family lồng 3D, CAD 3D). Không có = family chỉ có nét 2D.</summary>
+        static bool Has3DForms(Document fam)
+        {
+            try
+            {
+                if (new FilteredElementCollector(fam).OfClass(typeof(GenericForm)).Any()) return true;
+                if (new FilteredElementCollector(fam).OfClass(typeof(FreeFormElement)).Any()) return true;
+                if (new FilteredElementCollector(fam).OfClass(typeof(FamilyInstance)).Any(e => !e.ViewSpecific)) return true;
+                if (new FilteredElementCollector(fam).OfClass(typeof(ImportInstance)).Any(e => !e.ViewSpecific)) return true;
+                return false;
+            }
+            catch { return true; }
+        }
+
+        /// <summary>Đặt family vào một mặt bằng tạm, cắt khung vừa family, xuất ảnh PNG (bỏ nền trắng) + ảnh nhỏ làm thumbnail.</summary>
+        static bool ExportPlanImage(Document proj, Level level, FamilySymbol sym, string planPng, string thumbPng)
+        {
+            string tmp = Path.Combine(Path.GetTempPath(), "dh2plan-" + Guid.NewGuid().ToString("N").Substring(0, 8));
+            ViewPlan view = null; FamilyInstance inst = null;
+            try
+            {
+                Directory.CreateDirectory(tmp);
+                using (var tx = new Transaction(proj, "dh2 plan image"))
+                {
+                    SilentFailures.Apply(tx, new SilentFailures());
+                    tx.Start();
+                    var vft = new FilteredElementCollector(proj).OfClass(typeof(ViewFamilyType)).Cast<ViewFamilyType>().FirstOrDefault(x => x.ViewFamily == ViewFamily.FloorPlan);
+                    if (vft == null) { tx.RollBack(); return false; }
+                    view = ViewPlan.Create(proj, vft.Id, level.Id);
+                    try { view.ViewTemplateId = ElementId.InvalidElementId; } catch { }
+                    view.DetailLevel = ViewDetailLevel.Fine;
+                    try { view.Name = "dh2-plan-" + Guid.NewGuid().ToString("N").Substring(0, 6); } catch { }
+                    if (!sym.IsActive) { sym.Activate(); proj.Regenerate(); }
+                    var tries = new List<Func<FamilyInstance>>
+                    {
+                        () => proj.Create.NewFamilyInstance(XYZ.Zero, sym, view),   // detail item / annotation (vẽ riêng trong view)
+                        () => proj.Create.NewFamilyInstance(XYZ.Zero, sym, level, StructuralType.NonStructural),
+                        () => proj.Create.NewFamilyInstance(XYZ.Zero, sym, StructuralType.NonStructural),
+                    };
+                    foreach (var make in tries)
+                    {
+                        using (var st = new SubTransaction(proj))
+                        {
+                            try { st.Start(); inst = make(); proj.Regenerate(); if (inst != null && inst.get_BoundingBox(view) != null) { st.Commit(); break; } }
+                            catch { }
+                            inst = null;
+                            if (st.HasStarted() && !st.HasEnded()) st.RollBack();
+                        }
+                    }
+                    if (inst == null) { tx.RollBack(); view = null; return false; }
+
+                    // ẩn mọi thứ khác (ký hiệu mặt đứng, level…) để ảnh chỉ còn family
+                    var others = new FilteredElementCollector(proj, view.Id).WhereElementIsNotElementType().ToElements()
+                        .Where(e => e.Id != inst.Id && !(e is FamilyInstance fi && fi.SuperComponent != null) && e.CanBeHidden(view))
+                        .Select(e => e.Id).ToList();
+                    if (others.Count > 0) try { view.HideElements(others); } catch { }
+
+                    BoundingBoxXYZ bb = inst.get_BoundingBox(view), cb = view.CropBox;
+                    Transform inv = cb.Transform.Inverse;
+                    double minX = double.MaxValue, minY = double.MaxValue, maxX = double.MinValue, maxY = double.MinValue;
+                    foreach (var pt in new[] { bb.Min, bb.Max, new XYZ(bb.Min.X, bb.Max.Y, 0), new XYZ(bb.Max.X, bb.Min.Y, 0) })
+                    {
+                        XYZ q = inv.OfPoint(pt);
+                        minX = Math.Min(minX, q.X); minY = Math.Min(minY, q.Y); maxX = Math.Max(maxX, q.X); maxY = Math.Max(maxY, q.Y);
+                    }
+                    double pad = Math.Max(Math.Max(maxX - minX, maxY - minY) * 0.06, 0.15);
+                    cb.Min = new XYZ(minX - pad, minY - pad, cb.Min.Z);
+                    cb.Max = new XYZ(maxX + pad, maxY + pad, cb.Max.Z);
+                    view.CropBox = cb; view.CropBoxActive = true; view.CropBoxVisible = false;
+                    try { view.get_Parameter(BuiltInParameter.VIEWER_ANNOTATION_CROP_ACTIVE)?.Set(0); } catch { }
+                    tx.Commit();
+                }
+
+                var o = new ImageExportOptions
+                {
+                    ExportRange = ExportRange.SetOfViews, ZoomType = ZoomFitType.FitToPage, PixelSize = 900,
+                    ImageResolution = ImageResolution.DPI_150, HLRandWFViewsFileType = ImageFileType.PNG,
+                    ShadowViewsFileType = ImageFileType.PNG, FilePath = Path.Combine(tmp, "plan"), FitDirection = FitDirectionType.Horizontal
+                };
+                o.SetViewsAndSheets(new List<ElementId> { view.Id });
+                proj.ExportImage(o);
+                string made = Directory.GetFiles(tmp, "*.png").FirstOrDefault();
+                if (made == null) return false;
+                using (var bmp = new Bitmap(made))
+                using (var clear = ThumbAlpha.ClearWhite(bmp))
+                {
+                    clear.Save(planPng, ImageFormat.Png);
+                    double k = Math.Min(256.0 / clear.Width, 192.0 / clear.Height);
+                    using (var th = new Bitmap(256, 192))
+                    using (var g = Graphics.FromImage(th))
+                    {
+                        g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
+                        g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.HighQuality;
+                        int w = Math.Max(1, (int)(clear.Width * k)), h = Math.Max(1, (int)(clear.Height * k));
+                        g.DrawImage(clear, (256 - w) / 2, (192 - h) / 2, w, h);
+                        th.Save(thumbPng, ImageFormat.Png);
+                    }
+                }
+                return true;
+            }
+            catch { return false; }
+            finally
+            {
+                if (view != null)
+                    try
+                    {
+                        using (var tx = new Transaction(proj, "dh2 plan cleanup"))
+                        {
+                            tx.Start();
+                            if (inst != null && inst.IsValidObject) proj.Delete(inst.Id);
+                            if (view.IsValidObject) proj.Delete(view.Id);
+                            tx.Commit();
+                        }
+                    }
+                    catch { }
+                try { Directory.Delete(tmp, true); } catch { }
+            }
         }
 
         static Wall TempWall(Document doc, Level level)

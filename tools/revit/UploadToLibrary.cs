@@ -272,6 +272,12 @@ namespace Dh2.FamilyLibrary
                         te["model"] = p;
                     }
                 }
+                if (t["plan"] != null && File.Exists(Path.Combine(dir, (string)t["plan"])))
+                {   // family chỉ có nét 2D: ảnh mặt bằng lớn cho khung xem
+                    string pp = "models/" + shard + "/" + id + "/" + (string)t["plan"];
+                    files.Add(new KeyValuePair<string, byte[]>("docs/" + pp, File.ReadAllBytes(Path.Combine(dir, (string)t["plan"]))));
+                    te["plan"] = pp;
+                }
                 if (i++ == 0 && t["png"] != null)
                 {
                     files.Add(new KeyValuePair<string, byte[]>("docs/thumbs/" + id + ".png", File.ReadAllBytes(Path.Combine(dir, (string)t["png"]))));
@@ -280,6 +286,7 @@ namespace Dh2.FamilyLibrary
                 types.Add(te);
             }
             e["types"] = types;
+            if ((bool?)m["is2d"] == true) e["is2d"] = true;
             if (m["morph"] != null && m["morph"].Type != JTokenType.Null && File.Exists(Path.Combine(dir, (string)m["morph"])))
             {   // builder tự động (MorphExporter)
                 string mp = "models/" + shard + "/" + id + "/morph.json";
@@ -429,7 +436,10 @@ namespace Dh2.FamilyLibrary
                     if (v["morph"] != null) paths.Add("docs/" + (string)v["morph"]);
                     if (v["repo_file"] != null) paths.Add((string)v["repo_file"]);   // .rfa upload từ web
                     foreach (JObject t in (v["types"] as JArray ?? new JArray()).OfType<JObject>())
+                    {
                         if (t["model"] != null) paths.Add("docs/" + (string)t["model"]);
+                        if (t["plan"] != null) paths.Add("docs/" + (string)t["plan"]);
+                    }
                     v.Remove();
                 }
                 foreach (string p in paths.Where(Exists))   // sha = null => xoá file khỏi repo

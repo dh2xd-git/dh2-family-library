@@ -266,6 +266,8 @@ body.admin .card[draggable]{cursor:grab}
 .stage{position:relative;flex:1 1 46%;min-height:230px;background:var(--view)}
 .v2d{flex:0 0 auto;display:grid;grid-template-columns:repeat(3,minmax(140px,1fr));gap:8px;padding:8px 12px;border-top:1px solid var(--line);overflow-x:auto;background:var(--panel)}
 .v2d[hidden]{display:none}
+/* family chỉ có ảnh (2D / chưa có 3D): ẩn hình chiếu và nút xoay */
+#viewer.flat .v2d,#viewer.flat #modes,#viewer.flat #views [data-v],#viewer.flat #t2d,#viewer.flat .hint{display:none!important}
 .v2d figure{margin:0}
 .v2d canvas{display:block;width:100%;height:clamp(120px,18vh,180px);background:#fff;border:1px solid var(--line);border-radius:4px}
 .v2d figcaption{font-size:13px;font-weight:600;margin-top:3px}
@@ -1128,10 +1130,20 @@ function loadType(refit) {
 function draw(refit) {
   const id = ++reqId;
   const still = $('#still');
-  makeModel(cur, vals, typeIdx).then(g => { if (id !== reqId) return disposeGroup(g); still.hidden = true; setModel(g, refit); })
+  const t0 = cur.types?.[typeIdx];
+  if (cur.is2d || (t0 && t0.plan && !t0.model)) {   // family chỉ có nét 2D: hiện ảnh mặt bằng, không cần hình chiếu
+    if (model) { root.remove(model); disposeGroup(model); model = null; }
+    $('#viewer').classList.add('flat');
+    const src = (t0 && t0.plan) || cur.types?.find(t => t.plan)?.plan || cur.thumb;
+    if (src) { still.src = src; still.hidden = false; } else still.hidden = true;
+    $('#dims').textContent = 'Family 2D – hình mặt bằng';
+    return;
+  }
+  makeModel(cur, vals, typeIdx).then(g => { if (id !== reqId) return disposeGroup(g); still.hidden = true; $('#viewer').classList.remove('flat'); setModel(g, refit); })
     .catch(() => {
       if (id !== reqId) return;
       if (model) { root.remove(model); disposeGroup(model); model = null; }
+      $('#viewer').classList.add('flat');
       const t = cur.types?.[typeIdx], src = (t && t.thumb) || cur.thumb;
       if (src) { still.src = src; still.hidden = false; $('#dims').textContent = 'Chưa có hình 3D – đang hiện ảnh preview từ Revit'; }
       else { still.hidden = true; $('#dims').textContent = 'Chưa có hình 3D cho family này'; }

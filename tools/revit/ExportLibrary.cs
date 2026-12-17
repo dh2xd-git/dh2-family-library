@@ -1,4 +1,4 @@
-// =====================================================================
+﻿// =====================================================================
 //  dh2 Family Library — ExportLibrary.cs
 //  Lệnh Revit: quét thư mục .rfa, xuất cho mỗi family:
 //     export/<id>/meta.json   (tên, loại, hãng, danh sách tham số, giá trị từng type)
@@ -187,7 +187,7 @@ namespace Dh2.FamilyLibrary
             {
                 try
                 {
-                    gh.Publish(p.Dir, p.Rfa, p.Name, p.Folder);
+                    gh.Publish(p.Dir, p.Rfa, p.Name, p.Folder, keepWebFolder: true);
                     File.WriteAllText(Path.Combine(p.Dir, "published.txt"), p.Sha1);
                     ok++;
                 }

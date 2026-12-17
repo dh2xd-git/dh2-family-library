@@ -90,6 +90,8 @@ def main():
         if len(parts) > 2:   # rfa/<Hãng>/<thư mục>/.../file.rfa  -> thư mục trên web
             e["path"] = "/".join(parts[1:-1])
             e["cat"] = parts[1]
+        if prev and prev.get("moved") and prev.get("path"):   # admin đã kéo sang thư mục khác trên web -> giữ
+            e["path"], e["cat"], e["moved"] = prev["path"], prev.get("cat", e["cat"]), True
         shard = fid[-2:]
         for i, t in enumerate(m["types"]):
             if rule:  # family tham số: đổi tên tham số Revit -> khoá builder

@@ -202,6 +202,19 @@ html{scroll-padding-top:calc(var(--toph,72px) + 12px)}
 .fh label{font-size:12.5px;color:var(--mute);min-height:28px;gap:6px}
 .fh label input{width:15px;height:15px}
 .tree,.tree ul{list-style:none;margin:0;padding:0}
+/* quản trị: kéo family thả vào thư mục */
+.tree .node.drop{outline:2px dashed var(--acc);outline-offset:-2px;background:color-mix(in srgb,var(--acc) 22%,transparent)}
+body.dragging .tree .node[data-p=""]{opacity:.45}
+.card.sel{outline:2px solid var(--acc);outline-offset:1px}
+body.admin .card[draggable]{cursor:grab}
+.mvhint{font-size:12.5px;color:var(--mute);margin:-2px 0 8px}
+.fact{display:flex;gap:6px;margin:2px 8px 8px}
+.fact button{flex:1;font:600 12.5px "Roboto",sans-serif;background:none;border:1px solid var(--line);color:var(--acc);border-radius:6px;padding:5px 4px;cursor:pointer}
+.fact button:hover{border-color:var(--acc)}
+.fact button:disabled{opacity:.4;cursor:default}
+#mvBar{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:40;display:flex;gap:10px;align-items:center;background:var(--panel);border:1px solid var(--acc);border-radius:10px;padding:10px 14px;box-shadow:0 8px 28px #0006;font-size:14px}
+#mvBar[hidden]{display:none}
+.dragbadge{position:fixed;top:-100px;left:0;background:var(--acc);color:#08222a;font:700 13px "Roboto",sans-serif;padding:6px 10px;border-radius:8px}
 .tree ul{padding-left:14px}
 .node{display:flex;align-items:center;gap:5px;min-height:31px;border-radius:4px;padding:0 6px 0 0;cursor:pointer;font-size:14px;font-weight:600;color:var(--ink);user-select:none}
 .node:hover{background:color-mix(in srgb,var(--ink) 8%,transparent)}
@@ -235,6 +248,7 @@ html{scroll-padding-top:calc(var(--toph,72px) + 12px)}
   <nav class="filters" id="filters" aria-label="Bộ lọc"></nav>
   <section class="list" id="list" aria-label="Danh sách family">
     <div class="crumb" id="crumb"></div>
+    <p class="mvhint admin-only">Quản trị: kéo family thả vào thư mục bên trái để chuyển chỗ · Ctrl+bấm (hoặc Shift+bấm) để chọn nhiều family rồi kéo cùng lúc · Thêm / Đổi tên / Xoá thư mục bằng các nút trên cây (áp dụng cho thư mục đang chọn).</p>
     <div id="cards"></div>
     <div id="sentinel"></div>
   </section>
@@ -373,10 +387,12 @@ body:not(.admin) .admin-only{display:none!important}
   </div>
 </div>
 
+<div id="mvBar" class="admin-only" hidden role="status"><span id="mvTxt"></span><button class="btn ghost" type="button" id="mvUndo">Hoàn tác</button><button class="btn" type="button" id="mvSave">Lưu lên GitHub</button></div>
+
 <div class="dlg" id="dSave" hidden>
   <div class="box" role="dialog" aria-labelledby="dSaveT">
     <h2 id="dSaveT">Lưu cài đặt hiển thị</h2>
-    <p style="margin:0;font-size:14px;color:var(--mute)">Ghi vào <code>docs/builders.json</code> (mục <code>display</code>, <code>featured</code>, <code>hero</code>, <code>cats</code>). Thư viện cập nhật sau 1–2 phút. Dùng token của add-in (quyền Contents: Read and write).</p>
+    <p id="sDesc" style="margin:0;font-size:14px;color:var(--mute)">Ghi vào <code>docs/builders.json</code> (mục <code>display</code>, <code>featured</code>, <code>hero</code>, <code>cats</code>). Thư viện cập nhật sau 1–2 phút. Dùng token của add-in (quyền Contents: Read and write).</p>
     <label class="f">Repo (owner/repo)<input id="sRepo" autocomplete="off"></label>
     <label class="f">GitHub token<input id="sToken" type="password" autocomplete="off" placeholder="github_pat_… hoặc ghp_…"></label>
     <label style="display:flex;gap:8px;align-items:center;font-size:14px"><input type="checkbox" id="sRemember"> Nhớ token trên trình duyệt này (chỉ máy cá nhân)</label>
@@ -819,7 +835,9 @@ function renderTree(root) {
 }
 function buildFilters() {
   const brands = CAT.families.reduce((m, f) => m.set(f.brand, (m.get(f.brand) || 0) + 1), new Map());
-  $('#filters').innerHTML = `<div class="fh"><h2>Thư mục</h2><label><input type="checkbox" id="hideEmpty" ${hideEmpty ? 'checked' : ''}>Ẩn trống</label></div><div id="tree"></div>`
+  $('#filters').innerHTML = `<div class="fh"><h2>Thư mục</h2><label><input type="checkbox" id="hideEmpty" ${hideEmpty ? 'checked' : ''}>Ẩn trống</label></div>`
+    + (ADMIN ? '<div class="fact"><button type="button" data-fa="add" title="Tạo thư mục con trong thư mục đang chọn">+ Thêm</button><button type="button" data-fa="ren" title="Đổi tên thư mục đang chọn">Đổi tên</button><button type="button" data-fa="del" title="Xoá thư mục đang chọn">Xoá</button></div>' : '')
+    + `<div id="tree"></div>`
     + '<h2>Hãng / nguồn</h2>' + [...brands].sort().map(([n, c]) =>
       `<label><input type="checkbox" data-k="brand" value="${esc(n)}" ${off.brand.has(n) ? '' : 'checked'}>${esc(n)}<span class="n">${c}</span></label>`).join('');
 }
@@ -832,6 +850,7 @@ $('#filters').addEventListener('change', e => {
   refresh();
 });
 $('#filters').addEventListener('click', e => {
+  const fa = e.target.closest('[data-fa]'); if (fa) { folderAct(fa.dataset.fa); return; }
   const tw = e.target.closest('[data-tw]');
   if (tw) { const p = tw.dataset.tw; openSet.has(p) ? openSet.delete(p) : openSet.add(p); if (!openSet.has(p) && (selPath + '/').startsWith(p + '/') && selPath !== p) selPath = p; saveTree(); refresh(); return; }
   const n = e.target.closest('.node'); if (n) selectFolder(n.dataset.p);
@@ -863,7 +882,7 @@ function refresh() {
   page = 0; more();
 }
 function cardHtml(f) {
-  return `<button type="button" class="card" data-id="${esc(f.id)}" aria-current="${f.id === cur?.id}">
+  return `<button type="button" class="card${mvSel.has(f.id) ? ' sel' : ''}" data-id="${esc(f.id)}" aria-current="${f.id === cur?.id}"${ADMIN ? ' draggable="true"' : ''}>
     <span class="thumb" data-id="${esc(f.id)}"><img alt=""></span>
     <span><b>${esc(f.name)}</b><span class="f">${esc(f.file)}</span>
     <span class="tags"><span>${esc(f.ver)}</span><span>${esc(f.brand)}</span><span>${esc(pathOf(f).split('/').pop())}</span>${BUILDERS[f.builder] || f.morph ? '<span class="p">Tham số</span>' : ''}</span></span></button>`;
@@ -876,7 +895,152 @@ function more() {
 }
 new IntersectionObserver(es => { if (es[0].isIntersecting && shown.length > page * PAGE) more(); }, {rootMargin:'300px'}).observe($('#sentinel'));
 let qt; $('#q').addEventListener('input', () => { clearTimeout(qt); qt = setTimeout(refresh, 150); });
-$('#cards').addEventListener('click', e => { const c = e.target.closest('.card'); if (c) location.hash = c.dataset.id; });
+$('#cards').addEventListener('click', e => {
+  const c = e.target.closest('.card'); if (!c) return;
+  if (ADMIN && (e.ctrlKey || e.metaKey || e.shiftKey)) { e.preventDefault(); pickCard(c.dataset.id, e.shiftKey); return; }
+  location.hash = c.dataset.id;
+});
+
+/* ---------- Quản trị: kéo thả family sang thư mục khác (lưu vào catalog.json) ---------- */
+let MOVES = {}, ORIG = {}, mvSel = new Set(), mvLast = null, SAVE_MODE = '', FOLD_ORIG = [];
+function pickCard(id, range) {
+  if (range && mvLast) {
+    const ids = shown.map(f => f.id), a = ids.indexOf(mvLast), b = ids.indexOf(id);
+    if (a >= 0 && b >= 0) ids.slice(Math.min(a, b), Math.max(a, b) + 1).forEach(x => mvSel.add(x));
+  } else mvSel.has(id) ? mvSel.delete(id) : mvSel.add(id);
+  mvLast = id;
+  document.querySelectorAll('#cards .card').forEach(c => c.classList.toggle('sel', mvSel.has(c.dataset.id)));
+}
+function moveTo(ids, dest) {
+  let n = 0;
+  for (const id of ids) {
+    const f = byId.get(id); if (!f || pathOf(f) === dest) continue;
+    if (!(id in ORIG)) ORIG[id] = {path: f.path, cat: f.cat};
+    f.path = dest; f.cat = dest.split('/')[0]; n++;
+    if (String(ORIG[id].path || '') === dest) { f.cat = ORIG[id].cat; delete ORIG[id]; delete MOVES[id]; } else MOVES[id] = dest;
+  }
+  mvSel.clear(); openSet.add(dest); saveTree(); refresh(); mvBar();
+  return n;
+}
+function mvBar() {
+  const n = Object.keys(MOVES).length;
+  $('#mvBar').hidden = !n && !FOLD_DIRTY;
+  $('#mvTxt').textContent = [FOLD_DIRTY ? 'Đã sửa cây thư mục' : '', n ? `đã chuyển ${n} family` : ''].filter(Boolean).join(', ').replace(/^./, c => c.toUpperCase()) + ' (chưa lưu)';
+}
+$('#mvUndo').addEventListener('click', () => {
+  for (const [id, o] of Object.entries(ORIG)) { const f = byId.get(id); if (!f) continue; if (o.path === undefined) delete f.path; else f.path = o.path; f.cat = o.cat; }
+  MOVES = {}; ORIG = {};
+  if (FOLD_DIRTY) { FOLD.tree = [...FOLD_ORIG]; FOLD_DIRTY = false; }
+  refresh(); mvBar();
+});
+$('#mvSave').addEventListener('click', () => openSave('moves'));
+$('#cards').addEventListener('dragstart', e => {
+  const c = e.target.closest('.card'); if (!ADMIN || !c) return;
+  const ids = mvSel.has(c.dataset.id) ? [...mvSel] : [c.dataset.id];
+  e.dataTransfer.setData('text/x-dh2-ids', JSON.stringify(ids)); e.dataTransfer.effectAllowed = 'move';
+  const bd = document.createElement('div'); bd.className = 'dragbadge';
+  bd.textContent = ids.length > 1 ? `${ids.length} family` : (byId.get(ids[0])?.name || '1 family');
+  document.body.appendChild(bd); e.dataTransfer.setDragImage(bd, 10, 10); setTimeout(() => bd.remove(), 0);
+  document.body.classList.add('dragging');
+});
+$('#cards').addEventListener('dragend', () => { document.body.classList.remove('dragging'); document.querySelectorAll('.node.drop').forEach(n => n.classList.remove('drop')); });
+let dropOpenT = null, dropOpenP = null;
+$('#filters').addEventListener('dragover', e => {
+  if (!ADMIN || !e.dataTransfer.types.includes('text/x-dh2-ids')) return;
+  const n = e.target.closest('.node'); if (!n || !n.dataset.p) return;   // không thả vào "Tất cả"
+  e.preventDefault(); e.dataTransfer.dropEffect = 'move';
+  document.querySelectorAll('.node.drop').forEach(x => x !== n && x.classList.remove('drop')); n.classList.add('drop');
+  if (dropOpenP !== n.dataset.p) {   // giữ chuột trên thư mục đang đóng ~0.7s thì tự mở ra
+    clearTimeout(dropOpenT); dropOpenP = n.dataset.p;
+    if (n.getAttribute('aria-expanded') === 'false') dropOpenT = setTimeout(() => { openSet.add(dropOpenP); saveTree(); refresh(); }, 700);
+  }
+});
+$('#filters').addEventListener('dragleave', e => { const n = e.target.closest('.node'); if (n && !n.contains(e.relatedTarget)) n.classList.remove('drop'); });
+$('#filters').addEventListener('drop', e => {
+  const n = e.target.closest('.node'); if (!ADMIN || !n || !n.dataset.p) return;
+  e.preventDefault(); clearTimeout(dropOpenT); dropOpenP = null; document.body.classList.remove('dragging');
+  let ids = []; try { ids = JSON.parse(e.dataTransfer.getData('text/x-dh2-ids') || '[]'); } catch (err) {}
+  if (ids.length) moveTo(ids, n.dataset.p);
+});
+let FOLD_DIRTY = false;
+const clean = t => String(t || '').split('/').map(x => x.trim()).filter(Boolean).join('/');
+const under = (p, root) => p === root || p.startsWith(root + '/');
+function folderAct(a) {
+  if (a === 'add') {
+    const name = clean(prompt(`Tên thư mục mới${selPath ? ' (nằm trong "' + selPath + '")' : ''}:\nGõ nhiều cấp bằng dấu /, ví dụ: Cửa nhôm/Xingfa`));
+    if (!name) return;
+    const p = selPath ? selPath + '/' + name : name;
+    if (!(FOLD.tree = FOLD.tree || []).includes(p)) FOLD.tree.push(p);
+    if (hideEmpty) { hideEmpty = false; }
+    p.split('/').forEach((_, i, arr) => openSet.add(arr.slice(0, i + 1).join('/')));
+    FOLD_DIRTY = true; saveTree(); buildFilters(); refresh(); mvBar();   // giữ danh sách đang xem để kéo family vào thư mục mới
+    $(`#tree .node[data-p="${CSS.escape(p)}"]`)?.scrollIntoView({block:'nearest'}); return;
+  }
+  if (!selPath) { alert('Chọn một thư mục trong cây trước (không áp dụng cho "Tất cả").'); return; }
+  const inside = CAT.families.filter(f => under(pathOf(f), selPath));
+  if (a === 'ren') {
+    const parent = selPath.includes('/') ? selPath.slice(0, selPath.lastIndexOf('/')) : '';
+    const name = clean(prompt(`Tên mới cho thư mục "${selPath.split('/').pop()}"` + (inside.length ? `\n(${inside.length} family bên trong sẽ đi theo)` : ''), selPath.split('/').pop()));
+    if (!name) return;
+    const np = parent ? parent + '/' + name : name; if (np === selPath) return;
+    const old = selPath;
+    FOLD.tree = (FOLD.tree || []).map(t => under(clean(t), old) ? np + clean(t).slice(old.length) : t);
+    if (!FOLD.tree.includes(np)) FOLD.tree.push(np);
+    const byDest = new Map(); inside.forEach(f => { const d = np + pathOf(f).slice(old.length); byDest.set(d, [...(byDest.get(d) || []), f.id]); });
+    selPath = np; FOLD_DIRTY = true;
+    for (const [d, ids] of byDest) moveTo(ids, d);
+    openSet.add(np); saveTree(); refresh(); mvBar(); return;
+  }
+  if (a === 'del') {
+    const parent = selPath.includes('/') ? selPath.slice(0, selPath.lastIndexOf('/')) : '';
+    if (inside.length && !parent) { alert(`Thư mục "${selPath}" còn ${inside.length} family. Kéo các family sang thư mục khác trước, rồi xoá.`); return; }
+    if (!confirm(inside.length ? `Xoá thư mục "${selPath}" và thư mục con?\n${inside.length} family bên trong sẽ chuyển lên "${parent}".` : `Xoá thư mục trống "${selPath}" (và thư mục con)?`)) return;
+    const old = selPath;
+    FOLD.tree = (FOLD.tree || []).filter(t => !under(clean(t), old));
+    selPath = parent; FOLD_DIRTY = true;
+    if (inside.length) moveTo(inside.map(f => f.id), parent);
+    saveTree(); refresh(); mvBar();
+  }
+}
+async function saveFolders(repo, token) {
+  const url = `https://api.github.com/repos/${repo}/contents/docs/folders.json`, H = {Authorization:'Bearer ' + token, Accept:'application/vnd.github+json'};
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const g = await fetch(url + '?ref=main', {headers:H, cache:'no-store'});
+    if (g.status === 401) throw new Error('401: GitHub không nhận token (sai hoặc hết hạn).');
+    let cfg = {}, sha;
+    if (g.ok) { const j = await g.json(); sha = j.sha; cfg = JSON.parse(b64d(j.content || '') || '{}'); } else if (g.status !== 404) throw new Error('Đọc folders.json lỗi ' + g.status);
+    cfg.tree = [...new Set((FOLD.tree || []).map(clean).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'vi'));
+    const p = await fetch(url, {method:'PUT', headers:{...H, 'Content-Type':'application/json'}, body:JSON.stringify({message:'Cập nhật cây thư mục', branch:'main', content:b64e(JSON.stringify(cfg, null, 2) + '\n'), ...(sha ? {sha} : {})})});
+    if (p.ok) { FOLD_DIRTY = false; return; }
+    if ((p.status === 409 || p.status === 422) && attempt < 2) continue;
+    if (p.status === 403 || p.status === 404) throw new Error(p.status + ': token không được ghi vào ' + repo + ' (cần Contents: Read and write).');
+    throw new Error('Ghi folders.json lỗi ' + p.status);
+  }
+}
+async function saveMoves(repo, token) {
+  if (!Object.keys(MOVES).length) return 0;
+  const url = `https://api.github.com/repos/${repo}/contents/docs/catalog.json`, H = {Authorization:'Bearer ' + token, Accept:'application/vnd.github+json'};
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const g = await fetch(url + '?ref=main', {headers:H, cache:'no-store'});
+    if (g.status === 401) throw new Error('401: GitHub không nhận token (sai hoặc hết hạn).');
+    if (!g.ok) throw new Error('Đọc catalog.json lỗi ' + g.status);
+    const j = await g.json();
+    let text = j.content ? b64d(j.content) : '';
+    if (!text) { const r = await fetch(url + '?ref=main', {headers:{...H, Accept:'application/vnd.github.raw'}, cache:'no-store'}); text = await r.text(); }   // file > 1 MB
+    const cat = JSON.parse(text), fams = cat.families || [];
+    let n = 0;
+    for (const [id, dest] of Object.entries(MOVES)) {   // áp lên bản mới nhất trên GitHub, không ghi đè family vừa upload
+      const f = fams.find(x => x.id === id); if (!f) continue;
+      f.path = dest; f.cat = dest.split('/')[0]; f.moved = true; n++;
+    }
+    const msg = 'Chuyển thư mục: ' + n + ' family';
+    const p = await fetch(url, {method:'PUT', headers:{...H, 'Content-Type':'application/json'}, body:JSON.stringify({message:msg, branch:'main', content:b64e(JSON.stringify(cat, null, 1) + '\n'), sha:j.sha})});
+    if (p.ok) { MOVES = {}; ORIG = {}; mvBar(); return n; }
+    if ((p.status === 409 || p.status === 422) && attempt < 2) continue;
+    if (p.status === 403 || p.status === 404) throw new Error(p.status + ': token không được ghi vào ' + repo + ' (cần Contents: Read and write).');
+    throw new Error('Ghi lỗi ' + p.status);
+  }
+}
 
 /* =========================================================
    4. VIEWER + FORM THÔNG SỐ
@@ -1326,7 +1490,11 @@ function guessRepo() {
   if (h.endsWith('.github.io')) { const o = h.split('.')[0], seg = location.pathname.split('/').filter(Boolean)[0]; return o + '/' + (seg && !seg.includes('.') ? seg : o + '.github.io'); }
   return '';
 }
-function openSave() {
+function openSave(mode) {
+  SAVE_MODE = mode === 'moves' ? 'moves' : '';
+  $('#dSaveT').textContent = SAVE_MODE ? 'Lưu thư mục' : 'Lưu cài đặt hiển thị';
+  $('#sDesc').innerHTML = SAVE_MODE ? 'Ghi cây thư mục vào <code>docs/folders.json</code> và vị trí các family đã kéo thả vào <code>docs/catalog.json</code>. Thư viện cập nhật sau 1–2 phút. Dùng token của add-in (quyền Contents: Read and write).'
+    : 'Ghi vào <code>docs/builders.json</code> (mục <code>display</code>, <code>featured</code>, <code>hero</code>, <code>cats</code>). Thư viện cập nhật sau 1–2 phút. Dùng token của add-in (quyền Contents: Read and write).';
   $('#sRepo').value = guessRepo();
   try { const t = localStorage.getItem('dh2.token'); if (t) { $('#sToken').value = t; $('#sRemember').checked = true; } } catch (e) {}
   $('#sMsg').textContent = ''; $('#dSave').hidden = false;
@@ -1338,6 +1506,16 @@ $('#sGo').addEventListener('click', async () => {
   if (!/^[\w.-]+\/[\w.-]+$/.test(repo) || !token) { $('#sMsg').innerHTML = '<span class="no">Nhập repo dạng owner/repo và token.</span>'; return; }
   try { localStorage.setItem('dh2.repo', repo); if ($('#sRemember').checked) localStorage.setItem('dh2.token', token); else localStorage.removeItem('dh2.token'); } catch (e) {}
   btn.disabled = true; $('#sMsg').textContent = 'Đang lưu…';
+  if (SAVE_MODE === 'moves') {
+    try {
+      const fd = FOLD_DIRTY; if (fd) await saveFolders(repo, token);
+      const n = await saveMoves(repo, token);
+      FOLD_ORIG = [...(FOLD.tree || [])]; mvBar();
+      $('#sMsg').innerHTML = `<span class="ok">Đã lưu${fd ? ' cây thư mục' : ''}${fd && n ? ' và' : ''}${n ? ` vị trí ${n} family` : ''}. Người xem thấy thay đổi sau 1–2 phút.</span>`;
+    }
+    catch (err) { $('#sMsg').innerHTML = `<span class="no">${esc(err.message)}</span>`; }
+    btn.disabled = false; return;
+  }
   const url = `https://api.github.com/repos/${repo}/contents/docs/builders.json`, H = {Authorization:'Bearer ' + token, Accept:'application/vnd.github+json'};
   try {
     for (let attempt = 0; attempt < 2; attempt++) {
@@ -1363,11 +1541,11 @@ $('#sGo').addEventListener('click', async () => {
   } catch (err) { $('#sMsg').innerHTML = `<span class="no">${esc(err.message)}</span>`; }
   btn.disabled = false;
 });
-addEventListener('beforeunload', e => { if (ADMIN && dispDirty) { e.preventDefault(); e.returnValue = ''; } });
+addEventListener('beforeunload', e => { if (ADMIN && (dispDirty || FOLD_DIRTY || Object.keys(MOVES).length)) { e.preventDefault(); e.returnValue = ''; } });
 
 const getJson = u => fetch(u, {cache:'no-cache'}).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
 Promise.all([getJson('catalog.json'), getJson('builders.json').catch(() => null), getJson('folders.json').catch(() => null)]).then(([data, rules, folders]) => {
-  CAT = data; if (folders) FOLD = folders;
+  CAT = data; if (folders) FOLD = folders; FOLD_ORIG = [...(FOLD.tree || [])];
   BCFG = rules; DISPLAY = JSON.parse(JSON.stringify((rules && rules.display) || {}));
   FEATURED = Array.isArray(rules?.featured) ? rules.featured.slice(0, 3) : null; HERO = rules?.hero || null;
   HOMECATS = Array.isArray(rules?.cats) ? rules.cats.filter(c => c && c.f) : null; CATS_HIDE0 = !!rules?.catsHideEmpty;

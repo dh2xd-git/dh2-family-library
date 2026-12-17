@@ -172,7 +172,8 @@ namespace Dh2.FamilyLibrary
             throw new Exception("Cập nhật branch lỗi " + code + ": " + body);
         }
 
-        public string Publish(string exportDir, string rfaPath, string displayName, string category = null)
+        // keepWebFolder: xuất hàng loạt (thư mục lấy theo ổ đĩa) -> nếu admin đã kéo family sang thư mục khác trên web thì giữ thư mục trên web
+        public string Publish(string exportDir, string rfaPath, string displayName, string category = null, bool keepWebFolder = false)
         {
             JObject meta = JObject.Parse(File.ReadAllText(Path.Combine(exportDir, "meta.json"), Encoding.UTF8));
             string id = (string)meta["id"];
@@ -201,6 +202,11 @@ namespace Dh2.FamilyLibrary
                     string folder = string.Join("/", category.Split('/').Select(x => x.Trim()).Where(x => x.Length > 0));
                     entry["path"] = folder;
                     entry["cat"] = folder.Split('/')[0];
+                }
+                if (old != null && (bool?)old["moved"] == true && old["path"] != null
+                    && (keepWebFolder || string.Equals((string)entry["path"], (string)old["path"], StringComparison.OrdinalIgnoreCase)))
+                {
+                    entry["path"] = old["path"]; entry["cat"] = old["cat"]; entry["moved"] = true;
                 }
                 if (old != null) old.Replace(entry); else fams.Add(entry);
                 catalog["release_base"] = "https://github.com/" + _repo + "/releases/download/";

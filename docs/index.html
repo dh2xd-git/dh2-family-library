@@ -75,9 +75,18 @@ button,input,select{font:inherit;color:inherit}
 .fc .shop{display:inline-block;margin-top:14px;background:#11293a;color:#fff;font-family:var(--serif);font-weight:700;font-size:14px;padding:6px 11px;border-radius:8px;text-transform:uppercase}
 .fc .im{height:250px;display:grid;place-items:center}
 .fc img{max-width:100%;max-height:100%;object-fit:contain}
-.rooms{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:16px}
+/* CATEGORIES: toàn bộ thư mục, hiện cố định 6 ô, kéo ngang / bấm mũi tên để xem tiếp */
+.rwrap{position:relative}
+.rooms{--n:6;display:grid;grid-auto-flow:column;grid-auto-columns:calc((100% - (var(--n) - 1) * 16px) / var(--n));gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-behavior:smooth;padding:4px 0 12px;scrollbar-width:thin;scrollbar-color:var(--tan) transparent}
+.rooms::-webkit-scrollbar{height:6px}.rooms::-webkit-scrollbar-thumb{background:var(--tan);border-radius:3px}
+.room{scroll-snap-align:start}
+.rnav{position:absolute;top:calc(50% - 34px);z-index:2;width:44px;height:44px;border-radius:50%;border:1.5px solid var(--ink);background:var(--panel);color:var(--ink);font-size:22px;line-height:1;cursor:pointer;display:grid;place-items:center;box-shadow:0 2px 8px rgb(0 0 0/.12)}
+.rnav:disabled{opacity:0;pointer-events:none}
+.rnav.l{left:-22px}.rnav.r{right:-22px}
+.room .ph svg{width:40%;height:auto;opacity:.55}
+.room.empty small{opacity:.7}
 .room{border:0;background:none;padding:0;cursor:pointer;color:var(--ink)}
-.room .ph{aspect-ratio:2/3;background:light-dark(#f6fbfb,#17303b);display:grid;place-items:center;overflow:hidden;transition:transform .25s}
+.room .ph{aspect-ratio:2/3;background:light-dark(#f6fbfb,#17303b);border-radius:16px;display:grid;place-items:center;overflow:hidden;transition:transform .25s}
 .room:hover .ph{transform:translateY(-3px)}
 .room img{width:100%;height:100%;object-fit:contain}
 .room span{display:block;font-family:var(--serif);font-weight:700;font-size:15.5px;margin-top:10px}
@@ -91,7 +100,7 @@ button,input,select{font:inherit;color:inherit}
 @media (max-width:700px){.top{position:static}.nav{display:none}.app{scroll-margin-top:0}}
 @media (max-width:900px){
   .about{grid-template-columns:1fr;padding:0}.about .txt{grid-template-columns:1fr}.heroimg{grid-column:1;grid-row:auto;margin:0 16px 16px;min-height:240px}
-  .feat{grid-template-columns:1fr}.rooms{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .feat{grid-template-columns:1fr}.rooms{--n:2}.rnav{display:none}
 }
 </style>
 <div id="home" class="wrap">
@@ -118,8 +127,8 @@ button,input,select{font:inherit;color:inherit}
   </section>
 
   <section aria-labelledby="roomT">
-    <h2 class="sh" id="roomT" style="margin-top:64px">Theo thư mục</h2>
-    <div class="rooms" id="rooms"></div>
+    <h2 class="sh" id="roomT" style="margin-top:64px">CATEGORIES</h2>
+    <div class="rwrap"><button class="rnav l" id="rPrev" type="button" aria-label="Xem các thư mục trước">‹</button><div class="rooms" id="rooms"></div><button class="rnav r" id="rNext" type="button" aria-label="Xem các thư mục tiếp theo">›</button></div>
   </section>
 
   <section aria-labelledby="brandT">
@@ -1074,9 +1083,13 @@ function renderHome() {
   $('#feat').innerHTML = feat.map(f => `<button type="button" class="fc" data-open="${esc(f.id)}"><div><h3>${esc(f.name)}</h3><span class="shop">Xem 3D</span></div><div class="im" data-img="${esc(f.id)}"><div class="ph-load"></div></div></button>`).join('');
   feat.forEach(f => fillImg($(`#feat [data-img="${CSS.escape(f.id)}"]`), f, 360, 500));
 
-  const rooms = [...tops.entries()].sort((a, b) => b[1].length - a[1].length).slice(0, 5);
-  $('#rooms').innerHTML = rooms.map(([t, list]) => `<button type="button" class="room" data-folder="${esc(t)}"><div class="ph" data-img="${esc(t)}"><div class="ph-load"></div></div><span>${esc(VN[t] || t)}</span><small>${list.length} family</small></button>`).join('');
-  rooms.forEach(([t, list]) => fillImg($(`#rooms [data-img="${CSS.escape(t)}"]`), list[list.length - 1], 360, 540));
+  // CATEGORIES: toàn bộ thư mục gốc (folders.json + thư mục có family); thư mục có family đứng trước, có hình 3D
+  const allTops = [...new Set([...(FOLD.tree || []).map(x => String(x).split('/')[0].trim()).filter(Boolean), ...tops.keys()])];
+  const rooms = [...allTops.filter(t => tops.has(t)).sort((a, b) => tops.get(b).length - tops.get(a).length), ...allTops.filter(t => !tops.has(t))];
+  $('#rooms').innerHTML = rooms.map(t => { const list = tops.get(t) || [];
+    return `<button type="button" class="room${list.length ? '' : ' empty'}" data-folder="${esc(t)}" title="${esc(t)}"><div class="ph" data-img="${esc(t)}">${list.length ? '<div class="ph-load"></div>' : iconSvg(iconKey(t))}</div><span>${esc(VN[t] || t)}</span><small>${list.length} family</small></button>`; }).join('');
+  rooms.filter(t => tops.has(t)).forEach(t => { const list = tops.get(t); fillImg($(`#rooms [data-img="${CSS.escape(t)}"]`), list[list.length - 1], 360, 540); });
+  syncRoomNav();
 
   $('#brands').innerHTML = brands.map(([b]) => `<button type="button" class="brand" data-brand="${esc(b)}" title="Xem family của ${esc(b)}">${esc(b)}</button>`).join('');
   // ảnh lớn: family có nhiều thông số nhất (thường là family có hình phong phú), ưu tiên family có builder
@@ -1084,6 +1097,13 @@ function renderHome() {
   const hero = (HERO && byId.get(HERO)) || [...fams].filter(f => f.morph || f.types?.some(t => t.model) || f.builder).sort((a, b) => score(b) - score(a))[0] || feat[0];
   if (hero) { fillImg($('#heroImg'), hero, 620, 620); $('#heroImg').onclick = () => { location.hash = hero.id; goLib(); }; $('#heroImg').style.cursor = 'pointer'; $('#heroImg').title = hero.name; }
 }
+function syncRoomNav() {
+  const r = $('#rooms'); $('#rPrev').disabled = r.scrollLeft < 4; $('#rNext').disabled = r.scrollLeft + r.clientWidth >= r.scrollWidth - 4;
+}
+$('#rooms').addEventListener('scroll', () => requestAnimationFrame(syncRoomNav), {passive:true});
+addEventListener('resize', syncRoomNav);
+$('#rPrev').addEventListener('click', () => $('#rooms').scrollBy({left:-$('#rooms').clientWidth - 16, behavior:smooth()}));
+$('#rNext').addEventListener('click', () => $('#rooms').scrollBy({left:$('#rooms').clientWidth + 16, behavior:smooth()}));
 $('#cats').addEventListener('click', e => { const b = e.target.closest('[data-folder]'); if (b) { selectFolder(b.dataset.folder); goLib(); } });
 $('#rooms').addEventListener('click', e => { const b = e.target.closest('[data-folder]'); if (b) { selectFolder(b.dataset.folder); goLib(); } });
 $('#feat').addEventListener('click', e => { const b = e.target.closest('[data-open]'); if (b) { location.hash = b.dataset.open; goLib(); } });

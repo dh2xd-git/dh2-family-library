@@ -1,19 +1,23 @@
 // =====================================================================
 //  dh2 Library — TabLogo.cs
 //  Gắn logo dh2 xanh ngọc bên cạnh chữ "dh2 Library" trên thanh tab ribbon.
-//  Revit API không có icon cho tab, nên tìm ô chữ của tab trong giao diện WPF của ribbon
-//  (Autodesk.Windows.ComponentManager.Ribbon, lấy qua reflection, không cần tham chiếu AdWindows)
-//  rồi chèn hình vào trước chữ. Revit vẽ lại thanh tab (thu gọn ribbon, đổi giao diện…)
-//  thì lần rảnh kế tiếp tự gắn lại. Không tìm thấy thì thôi, không ảnh hưởng gì.
+//  Revit API không có icon cho tab, nên tìm chỗ hiển thị tên tab trong giao diện WPF
+//  của ribbon (Autodesk.Windows.ComponentManager.Ribbon, lấy qua reflection) rồi chèn hình.
+//  Tên tab có thể nằm trong TextBlock, AccessText hoặc ContentPresenter tuỳ phiên bản Revit:
+//  xử lý cả ba. Revit vẽ lại thanh tab thì lần rảnh kế tiếp tự gắn lại.
+//  Không tìm thấy: ghi file chẩn đoán %LocalAppData%\dh2\Library\tab-logo.txt (một lần mỗi phiên).
 // =====================================================================
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using System.Text;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Documents;
 using System.Windows.Media;
 using Autodesk.Revit.UI;
-using Autodesk.Revit.UI.Events;
 
 namespace Dh2.LibraryClient
 {
@@ -22,13 +26,15 @@ namespace Dh2.LibraryClient
         const string Mark = "dh2-tab-logo";
         static readonly Stopwatch Clock = Stopwatch.StartNew();
         static long _next;
+        static int _tries;
+        static bool _dumped;
 
         public static void Hook(UIControlledApplication app) { int g = Claim(); app.Idling += (s, e) => OnIdle(g); }
-        public static void Hook(UIApplication app) { int g = Claim(); app.Idling += (s, e) => OnIdle(g); }
+        public static void Hook(UIApplication app) { int g = Claim(); app.Idling += (s, e) => OnIdle(g); try { Apply(); } catch { } }
 
         static int Claim()
         {
-            // dùng chung giữa các bản core đã nạp: chỉ bản mới nhất làm việc
+            // dùng chung giữa các bản core đã nạp trong phiên Revit: chỉ bản mới nhất làm việc
             int g = (AppDomain.CurrentDomain.GetData(Mark) as int? ?? 0) + 1;
             AppDomain.CurrentDomain.SetData(Mark, g);
             return g;
@@ -39,45 +45,140 @@ namespace Dh2.LibraryClient
             if (g != (AppDomain.CurrentDomain.GetData(Mark) as int? ?? 0)) return;
             long now = Clock.ElapsedMilliseconds;
             if (now < _next) return;
-            _next = now + 2500;               // kiểm tra nhẹ, 2,5 giây một lần
-            try { Apply(); } catch { }
+            _next = now + 2000;
+            try { Apply(); } catch (Exception ex) { Dump(null, "Lỗi: " + ex); }
+        }
+
+        static DependencyObject Ribbon()
+        {
+            Type cm = Type.GetType("Autodesk.Windows.ComponentManager, AdWindows", false);
+            return cm?.GetProperty("Ribbon")?.GetValue(null) as DependencyObject;
         }
 
         static void Apply()
         {
-            Type cm = Type.GetType("Autodesk.Windows.ComponentManager, AdWindows", false);
-            var ribbon = cm?.GetProperty("Ribbon")?.GetValue(null) as DependencyObject;
-            if (ribbon == null) return;
-            foreach (TextBlock tb in new System.Collections.Generic.List<TextBlock>(Find(ribbon)))
+            DependencyObject ribbon = Ribbon();
+            if (ribbon == null) { if (++_tries == 5) Dump(null, "Không lấy được Autodesk.Windows.ComponentManager.Ribbon"); return; }
+
+            int found = 0;
+            foreach (var d in Walk(ribbon).ToList())
             {
-                if (tb.Tag as string == Mark) continue;
-                string text = tb.Text;
-                tb.Inlines.Clear();
-                var img = new System.Windows.Controls.Image
+                switch (d)
                 {
-                    Source = LibraryWindow.LogoIcon, Width = 14, Height = 14, Margin = new Thickness(0, 0, 5, 0),
-                    SnapsToDevicePixels = true
-                };
-                RenderOptions.SetBitmapScalingMode(img, BitmapScalingMode.HighQuality);
-                tb.Inlines.Add(new InlineUIContainer(img) { BaselineAlignment = BaselineAlignment.Center });
-                tb.Inlines.Add(new Run(text));
-                tb.Tag = Mark;
+                    case FrameworkElement m when m.Tag as string == Mark && !(m is System.Windows.Controls.Image):
+                        found++;                                                  // đã gắn từ lần trước
+                        break;
+                    case TextBlock tb when tb.Text == App.TabName:
+                        found++;
+                        if (tb.TemplatedParent is AccessText) break;             // xử lý ở AccessText
+                        tb.Inlines.Clear();
+                        tb.Inlines.Add(new InlineUIContainer(Logo(tb.FontSize)) { BaselineAlignment = BaselineAlignment.Center });
+                        tb.Inlines.Add(new Run(App.TabName));
+                        tb.Tag = Mark;
+                        break;
+                    case AccessText at when at.Text == App.TabName:
+                        found++;
+                        Wrap(at);
+                        break;
+                    case ContentPresenter cp when cp.Content as string == App.TabName:
+                        found++;
+                        Wrap(cp);
+                        break;
+                }
+            }
+            if (found == 0 && ++_tries >= 3) Dump(ribbon, "Không thấy chữ \"" + App.TabName + "\" trong ribbon");
+        }
+
+        /// <summary>Thay nội dung chữ bằng [logo + chữ] ở ContentPresenter/ContentControl gần nhất.</summary>
+        static bool Wrap(FrameworkElement el)
+        {
+            DependencyObject p = el;
+            for (int i = 0; i < 6 && p != null; i++, p = VisualTreeHelper.GetParent(p))
+            {
+                double fs = (el as AccessText)?.FontSize ?? (p as Control)?.FontSize ?? 12;
+                if (p is ContentPresenter cp && cp.Content as string == App.TabName) { cp.Content = Row(fs); return true; }
+                if (p is ContentControl cc && cc.Content as string == App.TabName) { cc.Content = Row(fs); return true; }
+            }
+            return false;
+        }
+
+        static StackPanel Row(double fs)
+        {
+            var row = new StackPanel { Orientation = Orientation.Horizontal, Tag = Mark };
+            row.Children.Add(Logo(fs));
+            row.Children.Add(new TextBlock { Text = App.TabName, VerticalAlignment = VerticalAlignment.Center });
+            return row;
+        }
+
+        static FrameworkElement Logo(double fontSize)
+        {
+            double s = Math.Max(12, Math.Min(18, (double.IsNaN(fontSize) ? 12 : fontSize) + 2));
+            var img = new System.Windows.Controls.Image
+            {
+                Source = LibraryWindow.LogoIcon, Width = s, Height = s, Margin = new Thickness(0, 0, 5, 0),
+                VerticalAlignment = VerticalAlignment.Center, SnapsToDevicePixels = true, Tag = Mark
+            };
+            RenderOptions.SetBitmapScalingMode(img, BitmapScalingMode.HighQuality);
+            return img;
+        }
+
+        static IEnumerable<DependencyObject> Walk(DependencyObject root)
+        {
+            var stack = new Stack<DependencyObject>();
+            stack.Push(root);
+            int guard = 0;
+            while (stack.Count > 0 && guard++ < 80000)
+            {
+                var d = stack.Pop();
+                yield return d;
+                if (d is StackPanel sp && sp.Tag as string == Mark) continue;   // đã gắn logo
+                int n = 0;
+                try { n = VisualTreeHelper.GetChildrenCount(d); } catch { }
+                for (int i = n - 1; i >= 0; i--) stack.Push(VisualTreeHelper.GetChild(d, i));
             }
         }
 
-        /// <summary>Các ô chữ đúng bằng tên tab (bỏ qua chữ đã gắn logo).</summary>
-        static System.Collections.Generic.IEnumerable<TextBlock> Find(DependencyObject root)
+        /// <summary>Ghi các phần tử có chữ "dh2" và chuỗi cha của chúng, để tìm cách gắn logo cho phiên bản Revit này.</summary>
+        static void Dump(DependencyObject ribbon, string why)
         {
-            var stack = new System.Collections.Generic.Stack<DependencyObject>();
-            stack.Push(root);
-            int guard = 0;
-            while (stack.Count > 0 && guard++ < 60000)
+            if (_dumped) return;
+            _dumped = true;
+            try
             {
-                var d = stack.Pop();
-                if (d is TextBlock tb && tb.Tag as string != Mark && tb.Text == App.TabName) yield return tb;
-                int n = 0;
-                try { n = VisualTreeHelper.GetChildrenCount(d); } catch { }
-                for (int i = 0; i < n; i++) stack.Push(VisualTreeHelper.GetChild(d, i));
+                var sb = new StringBuilder();
+                sb.AppendLine("dh2 Library " + typeof(TabLogo).Assembly.GetName().Version + " · " + DateTime.Now + " · " + why);
+                sb.AppendLine("Revit: " + Process.GetCurrentProcess().MainModule?.FileName);
+                if (ribbon != null)
+                {
+                    sb.AppendLine("Ribbon: " + ribbon.GetType().FullName);
+                    int n = 0;
+                    foreach (var d in Walk(ribbon))
+                    {
+                        string t = TextOf(d);
+                        if (t == null || t.IndexOf("dh2", StringComparison.OrdinalIgnoreCase) < 0) continue;
+                        sb.Append("• ").Append(d.GetType().FullName).Append(" \"").Append(t).Append("\"  <- ");
+                        var p = VisualTreeHelper.GetParent(d);
+                        for (int i = 0; i < 8 && p != null; i++, p = VisualTreeHelper.GetParent(p)) sb.Append(p.GetType().Name).Append(" <- ");
+                        sb.AppendLine();
+                        if (++n > 40) break;
+                    }
+                    if (n == 0) sb.AppendLine("(không phần tử nào có chữ dh2: tên tab được vẽ trực tiếp, không qua TextBlock)");
+                }
+                Directory.CreateDirectory(Library.Root);
+                File.WriteAllText(Path.Combine(Library.Root, "tab-logo.txt"), sb.ToString(), new UTF8Encoding(true));
+            }
+            catch { }
+        }
+
+        static string TextOf(DependencyObject d)
+        {
+            switch (d)
+            {
+                case TextBlock tb: return tb.Text;
+                case AccessText at: return at.Text;
+                case ContentPresenter cp: return cp.Content as string ?? cp.Content?.ToString();
+                case ContentControl cc: return cc.Content as string;
+                default: return null;
             }
         }
     }

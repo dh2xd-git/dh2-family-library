@@ -1135,7 +1135,7 @@ function renderHome() {
   rooms.filter(t => tops.has(t)).forEach(t => { const list = tops.get(t); fillImg($(`#rooms [data-img="${CSS.escape(t)}"]`), list[list.length - 1], 360, 540); });
   syncRoomNav();
 
-  $('#brands').innerHTML = brands.map(([b]) => `<button type="button" class="brand" data-brand="${esc(b)}" title="Xem family của ${esc(b)}">${esc(b)}</button>`).join('');
+  $('#brands').innerHTML = `<button type="button" class="brand" data-brand="*" title="Xem family của mọi hãng">Tất cả</button>` + brands.map(([b]) => `<button type="button" class="brand" data-brand="${esc(b)}" title="Xem family của ${esc(b)}">${esc(b)}</button>`).join('');
   // ảnh lớn: family có nhiều thông số nhất (thường là family có hình phong phú), ưu tiên family có builder
   const score = f => Object.keys(f.types?.[0]?.v || {}).length + (f.morph || f.builder ? 50 : 0);
   const hero = (HERO && byId.get(HERO)) || [...fams].filter(f => f.morph || f.types?.some(t => t.model) || f.builder).sort((a, b) => score(b) - score(a))[0] || feat[0];
@@ -1153,7 +1153,8 @@ $('#rooms').addEventListener('click', e => { const b = e.target.closest('[data-f
 $('#feat').addEventListener('click', e => { const b = e.target.closest('[data-open]'); if (b) { location.hash = b.dataset.open; goLib(); } });
 $('#brands').addEventListener('click', e => {
   const b = e.target.closest('[data-brand]'); if (!b) return;
-  off.brand = new Set(CAT.families.map(f => f.brand).filter(x => x !== b.dataset.brand));
+  if (b.dataset.brand === '*') { off.brand = new Set(); selPath = ''; saveTree(); }   // Tất cả: mọi hãng, mọi thư mục
+  else off.brand = new Set(CAT.families.map(f => f.brand).filter(x => x !== b.dataset.brand));
   buildFilters(); refresh(); goLib();
 });
 // Gõ tìm kiếm ở bất cứ đâu: tìm trong TẤT CẢ thư mục và tự cuộn tới khung thư viện

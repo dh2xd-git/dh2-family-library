@@ -19759,7 +19759,7 @@
    "id": "dh2-thangtheptron-3000-2-16d35d66",
    "name": "dh2-ThangThepTron-3000-2",
    "file": "dh2-ThangThepTron-3000-2.rfa",
-   "cat": "Stair",
+   "cat": "Stairs",
    "brand": "dh2",
    "ver": "2020",
    "size_kb": 1588,
@@ -19816,13 +19816,14 @@
     }
    ],
    "morph": "models/66/dh2-thangtheptron-3000-2-16d35d66/morph.json",
-   "path": "Stair"
+   "path": "Stairs/Thang thép lên mái",
+   "moved": true
   },
   {
    "id": "dh2-thangtheptron-3000-a2cb6d74",
    "name": "dh2-ThangThepTron-3000",
    "file": "dh2-ThangThepTron-3000.rfa",
-   "cat": "Stair",
+   "cat": "Stairs",
    "brand": "dh2",
    "ver": "2020",
    "size_kb": 2360,
@@ -19926,13 +19927,14 @@
     }
    ],
    "morph": "models/74/dh2-thangtheptron-3000-a2cb6d74/morph.json",
-   "path": "Stair"
+   "path": "Stairs/Thang thép lên mái",
+   "moved": true
   },
   {
    "id": "dh2-thangtheptron-6000-2b353d74",
    "name": "dh2-ThangThepTron-6000",
    "file": "dh2-ThangThepTron-6000.rfa",
-   "cat": "Stair",
+   "cat": "Stairs",
    "brand": "dh2",
    "ver": "2020",
    "size_kb": 2444,
@@ -20044,7 +20046,8 @@
     }
    ],
    "morph": "models/74/dh2-thangtheptron-6000-2b353d74/morph.json",
-   "path": "Stair"
+   "path": "Stairs/Thang thép lên mái",
+   "moved": true
   },
   {
    "id": "dh2-thephop-daubitnhua-62345fd3",

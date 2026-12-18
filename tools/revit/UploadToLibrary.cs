@@ -561,6 +561,9 @@ namespace Dh2.FamilyLibrary
         readonly TextBox _filter = new TextBox { MinHeight = 28, Padding = new Thickness(4, 2, 4, 2) };
         readonly StackPanel _list = new StackPanel();
         readonly TextBlock _count = new TextBlock { VerticalAlignment = VerticalAlignment.Center, Foreground = System.Windows.Media.Brushes.DimGray };
+        readonly CheckBox _selAll = new CheckBox { Margin = new Thickness(0, 10, 0, 0), FontWeight = FontWeights.SemiBold, IsThreeState = false };
+        List<JObject> _hits = new List<JObject>();
+        bool _syncing;
         public HashSet<string> Selected => _picked;
 
         public RemoveDialog(List<JObject> fams, string repo)
@@ -573,6 +576,14 @@ namespace Dh2.FamilyLibrary
             var top = new StackPanel();
             top.Children.Add(new TextBlock { Text = "Tìm (tên, file, hãng):", Margin = new Thickness(0, 0, 0, 4) });
             top.Children.Add(_filter);
+            top.Children.Add(_selAll);
+            // Chọn tất cả: áp cho mọi family đang khớp ô tìm (gõ "hl_" rồi tích là chọn hết các family HL_)
+            _selAll.Click += (s, e) =>
+            {
+                bool allOn = _hits.Count > 0 && _hits.All(f => _picked.Contains((string)f["id"]));
+                foreach (var f in _hits) { if (allOn) _picked.Remove((string)f["id"]); else _picked.Add((string)f["id"]); }
+                Render();
+            };
             DockPanel.SetDock(top, Dock.Top); root.Children.Add(top);
 
             var bottom = new DockPanel { Margin = new Thickness(0, 10, 0, 0) };
@@ -599,6 +610,7 @@ namespace Dh2.FamilyLibrary
                 string hay = ((string)f["name"] + " " + (string)f["file"] + " " + (string)f["brand"] + " " + (string)f["cat"]).ToLowerInvariant();
                 return q.All(hay.Contains);
             }).ToList();
+            _hits = hits;
             _list.Children.Clear();
             foreach (var f in hits.Take(500))
             {
@@ -608,15 +620,24 @@ namespace Dh2.FamilyLibrary
                     IsChecked = _picked.Contains(id), Margin = new Thickness(0, 3, 0, 3),
                     Content = new TextBlock { Text = (string)f["name"] + "   ·  " + (string)f["file"] + "  ·  " + (string)f["brand"], TextTrimming = TextTrimming.CharacterEllipsis }
                 };
-                cb.Checked += (s, e) => { _picked.Add(id); Count(); };
-                cb.Unchecked += (s, e) => { _picked.Remove(id); Count(); };
+                cb.Checked += (s, e) => { if (_syncing) return; _picked.Add(id); Count(); };
+                cb.Unchecked += (s, e) => { if (_syncing) return; _picked.Remove(id); Count(); };
                 _list.Children.Add(cb);
             }
             if (hits.Count > 500) _list.Children.Add(new TextBlock { Text = $"… còn {hits.Count - 500} family, gõ thêm từ khoá để thu hẹp.", Foreground = System.Windows.Media.Brushes.DimGray });
             Count();
         }
 
-        void Count() => _count.Text = $"Đã chọn {_picked.Count} / {_all.Count} family";
+        void Count()
+        {
+            _count.Text = $"Đã chọn {_picked.Count} / {_all.Count} family";
+            int on = _hits.Count(f => _picked.Contains((string)f["id"]));
+            _syncing = true;
+            _selAll.Content = string.IsNullOrWhiteSpace(_filter.Text) ? $"Chọn tất cả ({_hits.Count} family)" : $"Chọn tất cả kết quả tìm ({_hits.Count} family)";
+            _selAll.IsEnabled = _hits.Count > 0;
+            _selAll.IsChecked = _hits.Count > 0 && on == _hits.Count;
+            _syncing = false;
+        }
     }
 
     // ------------------------------------------------------------------

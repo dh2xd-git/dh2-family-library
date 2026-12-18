@@ -1,4 +1,4 @@
-// =====================================================================
+﻿// =====================================================================
 //  dh2 Library (add-in người dùng) — LibraryWindow.cs
 //  Cửa sổ duyệt thư viện ngay trong Revit:
 //    trái  : cây thư mục (chỉ thư mục đã có family)
@@ -274,6 +274,7 @@ namespace Dh2.LibraryClient
         {
             if (Catalog == null) return;
             string[] words = Library.Fold(_search.Text).Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+            _words = words;
             // đang tìm thì tìm trong mọi thư mục (giống trang web)
             string folder = words.Length > 0 ? "" : _folder;
             var shown = Catalog.Families
@@ -292,6 +293,45 @@ namespace Dh2.LibraryClient
             if (shown.Count == 0) ShowDetail(null);
         }
 
+        string[] _words = new string[0];
+        static readonly Brush HitBrush = Frozen(new SolidColorBrush(Color.FromRgb(0xFF, 0x9F, 0x1C)));
+        static Brush Frozen(Brush b) { b.Freeze(); return b; }
+
+        /// <summary>Tên family với các ký tự khớp từ khoá tô nền cam (không phân biệt dấu, gõ liền cũng khớp).</summary>
+        static void HighlightName(TextBlock tb, string name, string[] words)
+        {
+            tb.Inlines.Clear();
+            if (string.IsNullOrEmpty(name) || words == null || words.Length == 0) { tb.Text = name ?? ""; return; }
+            var full = new System.Text.StringBuilder(); var fmap = new List<int>();
+            var comp = new System.Text.StringBuilder(); var cmap = new List<int>();
+            for (int i = 0; i < name.Length; i++)
+                foreach (char x in Library.Fold(name[i].ToString()))
+                {
+                    full.Append(x); fmap.Add(i);
+                    if (x != '-' && x != '_' && x != '.' && !char.IsWhiteSpace(x)) { comp.Append(x); cmap.Add(i); }
+                }
+            string fs = full.ToString(), cs = comp.ToString();
+            var on = new bool[name.Length];
+            foreach (string w in words)
+            {
+                bool found = false;
+                for (int k = fs.IndexOf(w, StringComparison.Ordinal); k >= 0; k = fs.IndexOf(w, k + 1, StringComparison.Ordinal))
+                { found = true; for (int m = k; m < k + w.Length; m++) on[fmap[m]] = true; }
+                if (!found)
+                    for (int k = cs.IndexOf(w, StringComparison.Ordinal); k >= 0; k = cs.IndexOf(w, k + 1, StringComparison.Ordinal))
+                        for (int m = k; m < k + w.Length; m++) on[cmap[m]] = true;
+            }
+            int start = 0;
+            for (int i = 1; i <= name.Length; i++)
+            {
+                if (i < name.Length && on[i] == on[start]) continue;
+                var run = new System.Windows.Documents.Run(name.Substring(start, i - start));
+                if (on[start]) { run.Background = HitBrush; run.Foreground = Brushes.Black; }
+                tb.Inlines.Add(run);
+                start = i;
+            }
+        }
+
         ListBoxItem Card(LibFamily f)
         {
             var g = new Grid { Margin = new Thickness(0) };
@@ -302,7 +342,9 @@ namespace Dh2.LibraryClient
             var frame = new Border { Child = img, BorderBrush = B(Mid), BorderThickness = new Thickness(1.5), CornerRadius = new CornerRadius(9), Width = 88, Height = 66, HorizontalAlignment = HorizontalAlignment.Left, Background = Brushes.White };
             g.Children.Add(frame);
             var txt = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(10, 0, 0, 0) };
-            txt.Children.Add(new TextBlock { Text = f.Name, FontWeight = FontWeights.Bold, FontSize = 14, TextTrimming = TextTrimming.CharacterEllipsis, ToolTip = f.Name });
+            var nameTb = new TextBlock { FontWeight = FontWeights.Bold, FontSize = 14, TextTrimming = TextTrimming.CharacterEllipsis, ToolTip = f.Name };
+            HighlightName(nameTb, f.Name, _words);
+            txt.Children.Add(nameTb);
             txt.Children.Add(new TextBlock { Text = f.File, Foreground = B(Mute), FontSize = 12, TextTrimming = TextTrimming.CharacterEllipsis });
             var tags = new WrapPanel { Margin = new Thickness(0, 4, 0, 0) };
             foreach (var t in new[] { f.Ver, f.Brand, f.TopFolder, f.IsRvt ? "Đối tượng hệ thống" : null }.Where(x => !string.IsNullOrEmpty(x))) tags.Children.Add(Chip(t));

@@ -10,7 +10,7 @@
     <RevitVersion Condition="'$(RevitVersion)' == ''">2024</RevitVersion>
     <AssemblyName>Dh2.LibraryClient</AssemblyName>
     <RootNamespace>Dh2.LibraryClient</RootNamespace>
-    <Version>1.2.0</Version>
+    <Version>1.2.1</Version>
     <Company>dh2</Company>
     <Product>dh2 Library</Product>
     <Description>dh2 Family Library - add-in Revit cho người dùng thư viện</Description>

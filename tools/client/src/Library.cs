@@ -1,4 +1,4 @@
-// =====================================================================
+﻿// =====================================================================
 //  dh2 Library (add-in người dùng) — Library.cs
 //  Kết nối thư viện trên web (GitHub Pages) — KHÔNG cần tài khoản hay token:
 //    <LibraryUrl>catalog.json   danh sách family
@@ -182,7 +182,7 @@ namespace Dh2.LibraryClient
                               : !string.IsNullOrWhiteSpace(f.Cat) ? f.Cat : "Khác";
                 f.Folder = string.Join("/", folder.Split('/').Select(x => x.Trim()).Where(x => x.Length > 0));
                 if (f.Folder.Length == 0) f.Folder = "Khác";
-                f.SearchText = Fold(string.Join(" ", new[] { f.Name, f.File, f.Brand, f.Cat, f.Folder, f.Ver }.Concat(f.Types)));
+                f.SearchText = Fold(string.Join(" ", new[] { f.Name, f.File, f.Brand, f.Cat, f.Folder, f.Ver, System.Text.RegularExpressions.Regex.Replace(f.Name ?? "", @"[-_.\s]+", "") }.Concat(f.Types)));   // + tên viết liền: gõ "cuadi4canh" vẫn ra
                 c.Families.Add(f);
             }
             return c;

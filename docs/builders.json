@@ -328,5 +328,43 @@
     "dh2-vp-cuadi4canhtruotgap-7d1a743d",
     "thang-th-p-c-l-ng-b-o-v-chi-u-ngh-13bfbd45",
     "dh2-lancan-codien1-99e5b071"
+  ],
+  "cats": [
+    {
+      "f": "Windows"
+    },
+    {
+      "f": "Doors"
+    },
+    {
+      "f": "Generic Annotations"
+    },
+    {
+      "f": "Plumbing Fixture"
+    },
+    {
+      "f": "Furniture 2D"
+    },
+    {
+      "f": "Generic Models"
+    },
+    {
+      "f": "Baluster",
+      "label": "Lan can"
+    },
+    {
+      "f": "Paking",
+      "label": "Đỗ xe"
+    },
+    {
+      "f": "Stairs",
+      "label": "Thang"
+    },
+    {
+      "f": "Floor"
+    },
+    {
+      "f": "Lighting Fixture"
+    }
   ]
 }
